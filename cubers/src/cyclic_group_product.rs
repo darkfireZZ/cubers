@@ -1,0 +1,164 @@
+/// Contains [`CyclicGroupProduct`].
+use {
+    crate::Permutation,
+    std::{
+        default::Default,
+        fmt::{self, Display, Formatter},
+        ops::{Add, AddAssign, Mul},
+    },
+};
+
+/// Represents the direct product of `N` cyclic groups of order `P`.
+///
+/// This type represents an abelian group of order `P^N`.
+/// It does not require `P` to be prime.
+///
+/// `P` must be non-zero. Otherwise this struct may not behave as expected.
+/// As of now, there are no run- or compile-time checks to enforce this constraint.
+///
+/// # Examples
+///
+/// ```
+/// # use cubers::CyclicGroupProduct;
+/// let elem1 = CyclicGroupProduct::<3, 7>::from([0, 1, 2]);
+/// let elem2 = CyclicGroupProduct::from([6, 6, 6]);
+/// let elem3 = CyclicGroupProduct::from([4, 1, 3]);
+///
+/// let elem1plus2 = CyclicGroupProduct::from([6, 0, 1]);
+/// assert_eq!(elem1 + elem2, elem1plus2);
+/// let elem2plus3 = CyclicGroupProduct::from([3, 0, 2]);
+/// assert_eq!(elem2 + elem3, elem2plus3);
+///
+/// // Addition is associative
+/// assert_eq!((elem1 + elem2) + elem3, elem1 + (elem2 + elem3));
+///
+/// // Addition with the identity leaves the group element unchanged.
+/// assert_eq!(elem1 + CyclicGroupProduct::IDENTITY, elem1);
+/// assert_eq!(CyclicGroupProduct::IDENTITY + elem1, elem1);
+///
+/// // Addition with the inverse produces the identity.
+/// assert_eq!(elem3 + elem3.inverse(), CyclicGroupProduct::IDENTITY);
+/// assert_eq!(elem3.inverse() + elem3, CyclicGroupProduct::IDENTITY);
+/// ```
+// FIXME: Enforce P > 0
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
+pub struct CyclicGroupProduct<const N: usize, const P: u8> {
+    // INVARIANT: all elements of this array are always < P
+    pub(crate) value: [u8; N],
+}
+
+impl<const N: usize, const P: u8> CyclicGroupProduct<N, P> {
+    /// The identity element of the group.
+    pub const IDENTITY: Self = Self { value: [0; N] };
+
+    /// Invert this group element in place.
+    ///
+    /// See [`Self::inverse`] for more information.
+    pub fn invert(&mut self) {
+        for elem in &mut self.value {
+            if *elem != 0 {
+                *elem = P - *elem;
+            }
+        }
+    }
+
+    /// Get the inverse of this group element.
+    ///
+    /// # Examples
+    ///
+    /// The inverse of the identity is the identity:
+    /// ```
+    /// # use cubers::CyclicGroupProduct;
+    /// assert_eq!(CyclicGroupProduct::<7, 5>::IDENTITY.inverse(), CyclicGroupProduct::IDENTITY);
+    /// ```
+    ///
+    /// And here is another example:
+    /// ```
+    /// # use cubers::CyclicGroupProduct;
+    /// let a = CyclicGroupProduct::<8, 4>::from([0, 1, 2, 3, 2, 0, 3, 0]);
+    /// let a_inverse = CyclicGroupProduct::from([0, 3, 2, 1, 2, 0, 1, 0]);
+    /// assert_eq!(a.inverse(), a_inverse);
+    /// assert_eq!(a + a_inverse, CyclicGroupProduct::IDENTITY);
+    /// assert_eq!(a_inverse + a, CyclicGroupProduct::IDENTITY);
+    /// ```
+    pub fn inverse(&self) -> Self {
+        let mut inverse = *self;
+        inverse.invert();
+        inverse
+    }
+}
+
+/* ============== operator overloads (group operations) ============== */
+
+impl<const N: usize, const P: u8> Add for CyclicGroupProduct<N, P> {
+    type Output = Self;
+
+    fn add(mut self, rhs: Self) -> Self {
+        self += rhs;
+        self
+    }
+}
+
+impl<const N: usize, const P: u8> Add for &CyclicGroupProduct<N, P> {
+    type Output = CyclicGroupProduct<N, P>;
+
+    fn add(self, rhs: Self) -> CyclicGroupProduct<N, P> {
+        let mut clone = *self;
+        clone += rhs;
+        clone
+    }
+}
+
+impl<const N: usize, const P: u8> AddAssign for CyclicGroupProduct<N, P> {
+    fn add_assign(&mut self, rhs: Self) {
+        *self += &rhs;
+    }
+}
+
+impl<const N: usize, const P: u8> AddAssign<&Self> for CyclicGroupProduct<N, P> {
+    fn add_assign(&mut self, rhs: &Self) {
+        for (elem, rhs_elem) in self.value.iter_mut().zip(&rhs.value) {
+            *elem = (*elem + rhs_elem) % P;
+        }
+    }
+}
+
+impl<const N: usize, const P: u8> Mul<&CyclicGroupProduct<N, P>> for &Permutation<N> {
+    type Output = CyclicGroupProduct<N, P>;
+    fn mul(self, rhs: &CyclicGroupProduct<N, P>) -> Self::Output {
+        CyclicGroupProduct {
+            value: self.permute_array(&rhs.value),
+        }
+    }
+}
+
+/* ============== other trait implementations ============== */
+
+impl<const N: usize, const P: u8> Default for CyclicGroupProduct<N, P> {
+    fn default() -> Self {
+        Self::IDENTITY
+    }
+}
+
+impl<const N: usize, const P: u8> Display for CyclicGroupProduct<N, P> {
+    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+        f.write_str("[")?;
+        for (i, elem) in self.value.iter().enumerate() {
+            if i != 0 {
+                f.write_str(", ")?;
+            }
+            elem.fmt(f)?;
+        }
+        f.write_str("]")
+    }
+}
+
+impl<const N: usize, const P: u8> From<[u8; N]> for CyclicGroupProduct<N, P> {
+    /// Creates a [`CyclicGroupProduct`] from an array (interpreted as vector of integers).
+    fn from(mut vec: [u8; N]) -> Self {
+        for elem in &mut vec {
+            *elem %= P;
+        }
+        Self { value: vec }
+    }
+}
