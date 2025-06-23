@@ -1,6 +1,7 @@
-/// Contains [`Orientation`].
+//! Contains [`Orientation`].
+
 use {
-    crate::{CyclicGroupProduct, Permutation},
+    crate::{CyclicGroupProduct, IndexableState, Permutation},
     std::{
         default::Default,
         error::Error,
@@ -21,10 +22,29 @@ pub struct Orientation<const N: usize, const P: u8> {
 }
 
 impl<const N: usize, const P: u8> Orientation<N, P> {
+    /// True exactly if `P^(N-1)` does not fit in a [`usize`].
+    const INDEX_BOUND_OVERFLOWS: bool = {
+        let pow_n2 = (P as usize).overflowing_pow((N - 2) as u32);
+        let pow_n1 = (P as usize).overflowing_pow((N - 1) as u32);
+        pow_n2.1 || (pow_n1.1 && pow_n1.0 != 0)
+    };
+
     /// The identity element of the group.
     pub const IDENTITY: Self = Self {
         inner: CyclicGroupProduct::IDENTITY,
     };
+
+    /// Creates an orientation from an array without validation.
+    ///
+    /// Use [`Self::try_from`] instead unless absolutely certain that the given array is a valid
+    /// orientation.
+    /// That is, it all entries of `perm` are less than `P` and the sum of all entries is a
+    /// multiple of `P`.
+    pub const fn from_array_unchecked(orientation: [u8; N]) -> Self {
+        Self {
+            inner: CyclicGroupProduct { value: orientation },
+        }
+    }
 
     /// Invert this group element in place.
     ///
@@ -143,46 +163,39 @@ impl Display for NotAnOrientation {
 
 impl Error for NotAnOrientation {}
 
-/// The following functions may only be used if `P^(N-1)` fits inside a [`usize`].
-impl<const N: usize, const P: u8> Orientation<N, P> {
-    /// True exactly if `P^(N-1)` does not fit in a [`usize`].
-    const INDEX_BOUND_OVERFLOWS: bool = {
-        let pow_n2 = (P as usize).overflowing_pow((N - 2) as u32);
-        let pow_n1 = (P as usize).overflowing_pow((N - 1) as u32);
-        pow_n2.1 || (pow_n1.1 && pow_n1.0 != 0)
-    };
-    const INDEX_BOUND: usize = (P as usize).wrapping_pow((N - 1) as u32).wrapping_sub(1);
+impl<const N: usize, const P: u8> IndexableState for Orientation<N, P> {
+    const MAX_INDEX: usize = (P as usize).wrapping_pow((N - 1) as u32).wrapping_sub(1);
 
     /// Maps this orientation to a unique index in `[0, P^(N-1))`.
-    /// Otherwise it's only testing 0..N, which misses most permutations.
+    ///
     /// The identity orientation is mapped to the index 0.
     /// ```
-    /// # use cubers::Orientation;
+    /// # use cubers::{IndexableState, Orientation};
     /// let id = Orientation::<7, 7>::IDENTITY;
-    /// assert_eq!(id.to_unique_index(), 0);
+    /// assert_eq!(id.to_index(), 0);
     /// ```
     ///
     /// # Panics
     ///
-    /// Panics if `P^(N-1)` does not fit in a [`usize`].
+    /// Panics if `P^(N-1) - 1` does not fit in a [`usize`].
     ///
     /// This is allowed:
     /// ```
-    /// # use cubers::Orientation;
+    /// # use cubers::{IndexableState, Orientation};
     /// let mut max_arr = [1; 65];
     /// max_arr[64] = 0;
     /// assert_eq!(
-    ///     Orientation::<{ (usize::BITS + 1) as usize }, 2>::try_from(max_arr).unwrap().to_unique_index(),
+    ///     Orientation::<{ (usize::BITS + 1) as usize }, 2>::try_from(max_arr).unwrap().to_index(),
     ///     usize::MAX,
     /// );
     /// ```
     ///
     /// While this will panic:
     /// ```should_panic
-    /// # use cubers::Orientation;
-    /// Orientation::<{ (usize::BITS + 2) as usize }, 2>::IDENTITY.to_unique_index();
+    /// # use cubers::{IndexableState, Orientation};
+    /// Orientation::<{ (usize::BITS + 2) as usize }, 2>::IDENTITY.to_index();
     /// ```
-    pub fn to_unique_index(&self) -> usize {
+    fn to_index(&self) -> usize {
         if Self::INDEX_BOUND_OVERFLOWS {
             panic!("(N, P) combination out of range");
         }
@@ -198,37 +211,37 @@ impl<const N: usize, const P: u8> Orientation<N, P> {
     ///
     /// Index 0 is mapped to the identity orientation.
     /// ```
-    /// # use cubers::Orientation;
+    /// # use cubers::{IndexableState, Orientation};
     /// let expected = Orientation::<9, 8>::IDENTITY;
-    /// let actual = Orientation::from_unique_index(0);
+    /// let actual = Orientation::from_index(0);
     /// assert_eq!(actual, expected);
     /// ```
     ///
     /// # Panics
     ///
-    /// Panics if `P^(N-1)` does not fit in a [`usize`].
+    /// Panics if `P^(N-1) - 1` does not fit in a [`usize`].
     ///
     /// This is allowed:
     /// ```
-    /// # use cubers::Orientation;
+    /// # use cubers::{IndexableState, Orientation};
     /// let mut max_arr = [1; 65];
     /// max_arr[64] = 0;
     /// assert_eq!(
-    ///     Orientation::<{ (usize::BITS + 1) as usize }, 2>::from_unique_index(usize::MAX),
+    ///     Orientation::<{ (usize::BITS + 1) as usize }, 2>::from_index(usize::MAX),
     ///     Orientation::try_from(max_arr).unwrap(),
     /// );
     /// ```
     ///
     /// While this will panic:
     /// ```should_panic
-    /// # use cubers::Orientation;
-    /// Orientation::<{ (usize::BITS + 2) as usize }, 2>::from_unique_index(0);
+    /// # use cubers::{IndexableState, Orientation};
+    /// Orientation::<{ (usize::BITS + 2) as usize }, 2>::from_index(0);
     /// ```
-    pub fn from_unique_index(mut index: usize) -> Self {
+    fn from_index(mut index: usize) -> Self {
         if Self::INDEX_BOUND_OVERFLOWS {
             panic!("(N, P) combination out of range");
         }
-        if index > Self::INDEX_BOUND {
+        if index > Self::MAX_INDEX {
             panic!("index out of range");
         }
 
@@ -249,21 +262,6 @@ impl<const N: usize, const P: u8> Orientation<N, P> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-
-    #[test]
-    fn to_and_from_unique_index_bijective() {
-        const N: usize = 7;
-        const P: u8 = 3;
-        for idx in 0..(P as usize).pow((N - 1) as u32) {
-            let bijected = Orientation::<N, P>::from_unique_index(idx).to_unique_index();
-            assert_eq!(idx, bijected);
-        }
-    }
-
-    #[test]
-    #[should_panic]
-    fn index_out_of_bounds() {
-        Orientation::<7, 3>::from_unique_index(3usize.pow(7 - 1));
-    }
+    use crate::indexable_state::indexable_state_tests;
+    indexable_state_tests! { crate::Orientation::<7, 3> }
 }

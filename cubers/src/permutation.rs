@@ -1,12 +1,12 @@
 //! Contains [`Permutation`].
 
 use {
-    crate::utils,
+    crate::{IndexableState, utils},
     std::{
         array,
         error::Error,
         fmt::{self, Display, Formatter},
-        ops::Mul,
+        ops::{Mul, MulAssign},
     },
 };
 
@@ -84,7 +84,7 @@ impl<const N: usize> Permutation<N> {
     /// Use [`Self::try_from`] instead unless absolutely certain that the given array is a valid
     /// permutation.
     /// That is, it contains every non-negative integer up to `N` exactly once.
-    pub fn from_array_unchecked(perm: [usize; N]) -> Self {
+    pub const fn from_array_unchecked(perm: [usize; N]) -> Self {
         Self { perm }
     }
 
@@ -94,13 +94,13 @@ impl<const N: usize> Permutation<N> {
     ///
     /// The inverse of the identity is the identity:
     /// ```
-    /// # use cubers::Permutation;
+    /// # use cubers::{IndexableState, Permutation};
     /// assert_eq!(Permutation::<7>::IDENTITY.inverse(), Permutation::IDENTITY);
     /// ```
     ///
     /// The inverse of a swap is itself:
     /// ```
-    /// # use cubers::Permutation;
+    /// # use cubers::{IndexableState, Permutation};
     /// let swap = Permutation::try_from([1, 0]).unwrap();
     /// assert_eq!(swap.inverse(), swap);
     /// // And of course, a permutation times its inverse is the identity
@@ -109,7 +109,7 @@ impl<const N: usize> Permutation<N> {
     ///
     /// And here is another example:
     /// ```
-    /// # use cubers::Permutation;
+    /// # use cubers::{IndexableState, Permutation};
     /// let perm = Permutation::try_from([5, 2, 1, 0, 4, 3]).unwrap();
     /// let inverse = Permutation::try_from([3, 2, 1, 5, 4, 0]).unwrap();
     /// assert_eq!(perm.inverse(), inverse);
@@ -134,15 +134,16 @@ impl<const N: usize> Permutation<N> {
     }
 }
 
-/// The following functions may only be used if `N!` (`N` factorial) fits inside a [`usize`].
-impl<const N: usize> Permutation<N> {
+impl<const N: usize> IndexableState for Permutation<N> {
+    const MAX_INDEX: usize = utils::factorial(N) - 1;
+
     /// Maps this permutation to a unique index in `[0, N!)`.
     ///
     /// The identity permutation is mapped to the index 0.
     /// ```
-    /// # use cubers::Permutation;
+    /// # use cubers::{IndexableState, Permutation};
     /// let id = Permutation::<{ cubers::utils::FACTORIAL_MAX_N }>::IDENTITY;
-    /// assert_eq!(id.to_unique_index(), 0);
+    /// assert_eq!(id.to_index(), 0);
     /// ```
     ///
     /// # Panics
@@ -151,10 +152,10 @@ impl<const N: usize> Permutation<N> {
     /// [`utils::FACTORIAL_MAX_N`] can be used to determine if it does.
     ///
     /// ```should_panic
-    /// # use cubers::Permutation;
-    /// Permutation::<{ cubers::utils::FACTORIAL_MAX_N + 1 }>::IDENTITY.to_unique_index();
+    /// # use cubers::{IndexableState, Permutation};
+    /// Permutation::<{ cubers::utils::FACTORIAL_MAX_N + 1 }>::IDENTITY.to_index();
     /// ```
-    pub fn to_unique_index(&self) -> usize {
+    fn to_index(&self) -> usize {
         if N > utils::FACTORIAL_MAX_N {
             panic!("N out of range");
         }
@@ -178,9 +179,9 @@ impl<const N: usize> Permutation<N> {
     ///
     /// Index 0 is mapped to the identity permutation.
     /// ```
-    /// # use cubers::Permutation;
+    /// # use cubers::{IndexableState, Permutation};
     /// let expected = Permutation::<{ cubers::utils::FACTORIAL_MAX_N }>::IDENTITY;
-    /// let actual = Permutation::from_unique_index(0);
+    /// let actual = Permutation::from_index(0);
     /// assert_eq!(actual, expected);
     /// ```
     ///
@@ -190,10 +191,10 @@ impl<const N: usize> Permutation<N> {
     /// [`utils::FACTORIAL_MAX_N`] can be used to determine if it does.
     ///
     /// ```should_panic
-    /// # use cubers::Permutation;
-    /// Permutation::<{ cubers::utils::FACTORIAL_MAX_N + 1 }>::from_unique_index(0);
+    /// # use cubers::{IndexableState, Permutation};
+    /// Permutation::<{ cubers::utils::FACTORIAL_MAX_N + 1 }>::from_index(0);
     /// ```
-    pub fn from_unique_index(mut index: usize) -> Self {
+    fn from_index(mut index: usize) -> Self {
         if N > utils::FACTORIAL_MAX_N {
             panic!("N out of range");
         }
@@ -226,6 +227,18 @@ impl<const N: usize> Mul for &Permutation<N> {
         Permutation {
             perm: self.permute_array(&rhs.perm),
         }
+    }
+}
+
+impl<const N: usize> MulAssign<&Self> for Permutation<N> {
+    fn mul_assign(&mut self, rhs: &Self) {
+        *self = &*self * rhs;
+    }
+}
+
+impl<const N: usize> MulAssign for Permutation<N> {
+    fn mul_assign(&mut self, rhs: Self) {
+        *self *= &rhs;
     }
 }
 
@@ -283,7 +296,7 @@ impl Error for NotAPermutation {}
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::{indexable_state::indexable_state_tests, utils};
 
     const MAX_N: usize = 8;
     const N: usize = if utils::FACTORIAL_MAX_N > MAX_N {
@@ -292,17 +305,5 @@ mod tests {
         utils::FACTORIAL_MAX_N
     };
 
-    #[test]
-    fn to_and_from_unique_index_bijective() {
-        for idx in 0..utils::factorial(N) {
-            let bijected = Permutation::<N>::from_unique_index(idx).to_unique_index();
-            assert_eq!(idx, bijected);
-        }
-    }
-
-    #[test]
-    #[should_panic]
-    fn index_out_of_bounds() {
-        Permutation::<N>::from_unique_index(utils::factorial(N));
-    }
+    indexable_state_tests! { crate::Permutation<{ N }> }
 }

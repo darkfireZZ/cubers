@@ -1,4 +1,4 @@
-/// Contains [`CyclicGroupProduct`].
+//! Contains [`CyclicGroupProduct`].
 use {
     crate::Permutation,
     std::{
