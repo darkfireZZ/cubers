@@ -112,7 +112,6 @@ impl TryFrom<&Rubiks2x2x2> for Fixed2x2x2 {
     }
 }
 
-#[allow(clippy::new_without_default)]
 #[derive(Clone, Debug)]
 pub struct MoveTable {
     orientation_table: Arc<[u16]>,
@@ -120,6 +119,7 @@ pub struct MoveTable {
 }
 
 impl MoveTable {
+    #[allow(clippy::new_without_default)]
     pub fn new() -> Self {
         let mut cube = Fixed2x2x2::IDENTITY;
         let moves = [

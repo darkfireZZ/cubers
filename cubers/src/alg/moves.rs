@@ -471,7 +471,7 @@ impl FromStr for Move {
         let error = || ParseMoveError {
             invalid_move: mov.to_owned(),
         };
-        let kind = match mov.as_bytes().get(0).ok_or_else(error)? {
+        let kind = match mov.as_bytes().first().ok_or_else(error)? {
             /* face turns */
             face @ (b'U' | b'R' | b'F' | b'D' | b'L' | b'B') => {
                 let face = match face {
@@ -494,7 +494,7 @@ impl FromStr for Move {
                 }
             }
             /* outer block moves */
-            b'0'..b'9' => {
+            b'0'..=b'9' => {
                 let face_pos = mov.find(['U', 'R', 'F', 'L', 'D', 'B']).ok_or_else(error)?;
                 let num_layers = mov[..face_pos].parse().map_err(|_| error())?;
                 if num_layers < 2 {

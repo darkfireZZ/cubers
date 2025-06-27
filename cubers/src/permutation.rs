@@ -125,10 +125,8 @@ impl<const N: usize> Permutation<N> {
     /// ```
     pub fn inverse(&self) -> Self {
         let mut inverse = [0; N];
-        let mut idx = 0;
-        for num in &self.perm {
+        for (idx, num) in self.perm.iter().enumerate() {
             inverse[*num] = idx;
-            idx += 1;
         }
         Self { perm: inverse }
     }

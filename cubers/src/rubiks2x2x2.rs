@@ -556,7 +556,7 @@ mod test {
         const REPS: usize = 500;
 
         let mut rng = ChaCha8Rng::seed_from_u64(42);
-        for rep in 0..REPS {
+        for _ in 0..REPS {
             let original: Rubiks2x2x2 = rng.random();
             let facelet_string = original.to_facelet_string();
             let clone =
