@@ -6,6 +6,7 @@ use {
         rubiks2x2x2::{DLB, DLF, DRB, DRF, Rubiks2x2x2, ULB, ULF, URB, URF},
     },
     std::{
+        cmp,
         ops::{Mul, MulAssign},
         sync::Arc,
     },
@@ -185,14 +186,31 @@ impl MoveTable {
 
 #[derive(Clone, Debug)]
 pub struct PatternDatabase {
-    pattern_db: Arc<[u8]>,
+    orientation_pattern_db: Arc<[u8]>,
+    permutation_pattern_db: Arc<[u8]>,
 }
 
 impl PatternDatabase {
     pub fn new(move_table: MoveTable) -> Self {
-        let mut pattern_db = Arc::new([u8::MAX; NUM_PERMUTATIONS]);
-        let db_mut = Arc::get_mut(&mut pattern_db).expect("no other references");
+        let mut orientation_pattern_db = Arc::new([u8::MAX; NUM_PERMUTATIONS]);
+        let db_mut = Arc::get_mut(&mut orientation_pattern_db).expect("no other references");
+        db_mut[Indexed2x2x2::IDENTITY.orientation as usize] = 0;
+        for depth in 1..=(MAX_SOLUTION_LENGTH as u8) {
+            for pattern in 0..NUM_ORIENTATIONS {
+                if db_mut[pattern] == depth - 1 {
+                    for mov in 0..NUM_MOVES {
+                        let orient =
+                            move_table.apply_move_orientation(pattern as u16, mov) as usize;
+                        if db_mut[orient] == u8::MAX {
+                            db_mut[orient] = depth;
+                        }
+                    }
+                }
+            }
+        }
 
+        let mut permutation_pattern_db = Arc::new([u8::MAX; NUM_PERMUTATIONS]);
+        let db_mut = Arc::get_mut(&mut permutation_pattern_db).expect("no other references");
         db_mut[Indexed2x2x2::IDENTITY.permutation as usize] = 0;
         for depth in 1..=(MAX_SOLUTION_LENGTH as u8) {
             for pattern in 0..NUM_PERMUTATIONS {
@@ -207,11 +225,17 @@ impl PatternDatabase {
             }
         }
 
-        Self { pattern_db }
+        Self {
+            orientation_pattern_db,
+            permutation_pattern_db,
+        }
     }
 
-    fn num_moves(&self, permutation: u16) -> usize {
-        self.pattern_db[permutation as usize] as usize
+    fn num_moves(&self, cube: Indexed2x2x2) -> usize {
+        cmp::max(
+            self.permutation_pattern_db[cube.permutation as usize],
+            self.orientation_pattern_db[cube.orientation as usize],
+        ) as usize
     }
 }
 
@@ -342,7 +366,7 @@ impl HeuristicSolver {
         max_depth: usize,
         solution: &mut [u8; MAX_SOLUTION_LENGTH],
     ) -> bool {
-        let heuristic = self.pattern_db.num_moves(cube.permutation);
+        let heuristic = self.pattern_db.num_moves(cube);
         if depth + heuristic > max_depth {
             return false;
         }
