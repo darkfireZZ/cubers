@@ -195,7 +195,8 @@ impl PatternDatabase {
         let mut orientation_pattern_db = Arc::new([u8::MAX; NUM_PERMUTATIONS]);
         let db_mut = Arc::get_mut(&mut orientation_pattern_db).expect("no other references");
         db_mut[Indexed2x2x2::IDENTITY.orientation as usize] = 0;
-        for depth in 1..=(MAX_SOLUTION_LENGTH as u8) {
+        for depth in 1.. {
+            let mut changed = false;
             for pattern in 0..NUM_ORIENTATIONS {
                 if db_mut[pattern] == depth - 1 {
                     for mov in 0..NUM_MOVES {
@@ -203,25 +204,34 @@ impl PatternDatabase {
                             move_table.apply_move_orientation(pattern as u16, mov) as usize;
                         if db_mut[orient] == u8::MAX {
                             db_mut[orient] = depth;
+                            changed = true;
                         }
                     }
                 }
+            }
+            if !changed {
+                break;
             }
         }
 
         let mut permutation_pattern_db = Arc::new([u8::MAX; NUM_PERMUTATIONS]);
         let db_mut = Arc::get_mut(&mut permutation_pattern_db).expect("no other references");
         db_mut[Indexed2x2x2::IDENTITY.permutation as usize] = 0;
-        for depth in 1..=(MAX_SOLUTION_LENGTH as u8) {
+        for depth in 1.. {
+            let mut changed = false;
             for pattern in 0..NUM_PERMUTATIONS {
                 if db_mut[pattern] == depth - 1 {
                     for mov in 0..NUM_MOVES {
                         let perm = move_table.apply_move_permutation(pattern as u16, mov) as usize;
                         if db_mut[perm] == u8::MAX {
                             db_mut[perm] = depth;
+                            changed = true;
                         }
                     }
                 }
+            }
+            if !changed {
+                break;
             }
         }
 
