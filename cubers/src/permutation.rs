@@ -10,6 +10,13 @@ use {
     },
 };
 
+#[cfg(feature = "rand")]
+use rand::{
+    Rng,
+    distr::{Distribution, StandardUniform},
+    seq::SliceRandom,
+};
+
 /// The symmetric group of degree `N`.
 ///
 /// The result of the multiplication operation is the concatenation of the two permutations.
@@ -124,6 +131,11 @@ impl<const N: usize> Permutation<N> {
             idx += 1;
         }
         Self { perm: inverse }
+    }
+
+    /// Returns the array representation of the permutation.
+    pub fn as_array(&self) -> &[usize; N] {
+        &self.perm
     }
 
     /// Apply the permutation to an array.
@@ -258,6 +270,15 @@ impl<const N: usize> Display for Permutation<N> {
             write!(f, "{elem} -> {i}")?;
         }
         f.write_str("]")
+    }
+}
+
+#[cfg(feature = "rand")]
+impl<const N: usize> Distribution<Permutation<N>> for StandardUniform {
+    fn sample<R: Rng + ?Sized>(&self, rng: &mut R) -> Permutation<N> {
+        let mut array = Permutation::<N>::IDENTITY.perm;
+        array.shuffle(rng);
+        Permutation::from_array_unchecked(array)
     }
 }
 

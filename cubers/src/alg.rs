@@ -34,7 +34,7 @@ pub use apply_move_error::{ApplyMoveError, ApplyMoveErrorKind};
 ///
 /// And of course, we can also apply algs to puzzles:
 /// ```
-/// use cubers::{alg::Alg, Rubiks2x2x2};
+/// use cubers::{alg::Alg, rubiks2x2x2::Rubiks2x2x2};
 /// let alg = "R F U' R2 U F' R U F2 R2".parse::<Alg>().expect("valid alg");
 /// let cube_in_a_cube = Rubiks2x2x2::new().apply_alg(alg).expect("alg is applicable to 2x2x2");
 /// ```
@@ -80,6 +80,18 @@ impl Alg {
 impl Default for Alg {
     fn default() -> Self {
         Self::new_empty()
+    }
+}
+
+impl Display for Alg {
+    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+        for (idx, mov) in self.moves.iter().enumerate() {
+            if idx != 0 {
+                write!(f, " ")?;
+            }
+            write!(f, "{mov}")?;
+        }
+        Ok(())
     }
 }
 

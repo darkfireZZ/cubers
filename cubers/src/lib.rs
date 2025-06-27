@@ -12,7 +12,6 @@ pub use orientation::Orientation;
 mod permutation;
 pub use permutation::Permutation;
 
-mod rubiks2x2x2;
-pub use rubiks2x2x2::Rubiks2x2x2;
+pub mod rubiks2x2x2;
 
 pub mod utils;

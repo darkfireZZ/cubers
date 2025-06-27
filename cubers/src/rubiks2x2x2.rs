@@ -6,30 +6,198 @@ use {
             moves::{Axis, Face, MoveKind},
         },
     },
+    solvers::Fixed2x2x2,
     std::ops::{Mul, MulAssign},
 };
+
+#[cfg(feature = "rand")]
+use rand::{
+    Rng,
+    distr::{Distribution, StandardUniform},
+};
+
+pub mod solvers;
 
 // TODO: Add documentation
 /// A 2x2x2 Rubik's Cube.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub struct Rubiks2x2x2 {
-    orientation: Orientation<8, 3>,
-    permutation: Permutation<8>,
+    pub(crate) orientation: Orientation<8, 3>,
+    pub(crate) permutation: Permutation<8>,
 }
 
-const URF: usize = 0;
-const ULF: usize = 1;
-const ULB: usize = 2;
-const URB: usize = 3;
-const DRF: usize = 4;
-const DLF: usize = 5;
-const DRB: usize = 6;
-const DLB: usize = 7;
+pub(crate) const URF: usize = 0;
+pub(crate) const ULF: usize = 1;
+pub(crate) const ULB: usize = 2;
+pub(crate) const URB: usize = 3;
+pub(crate) const DRF: usize = 4;
+pub(crate) const DLF: usize = 5;
+pub(crate) const DRB: usize = 6;
+pub(crate) const DLB: usize = 7;
+
+const U1: usize = 0;
+const U2: usize = 1;
+const U3: usize = 2;
+const U4: usize = 3;
+const R1: usize = 4;
+const R2: usize = 5;
+const R3: usize = 6;
+const R4: usize = 7;
+const F1: usize = 8;
+const F2: usize = 9;
+const F3: usize = 10;
+const F4: usize = 11;
+const D1: usize = 12;
+const D2: usize = 13;
+const D3: usize = 14;
+const D4: usize = 15;
+const L1: usize = 16;
+const L2: usize = 17;
+const L3: usize = 18;
+const L4: usize = 19;
+const B1: usize = 20;
+const B2: usize = 21;
+const B3: usize = 22;
+const B4: usize = 23;
+
+const FACELET_POSITIONS: [[usize; 3]; 8] = [
+    /* URF */ [U4, R1, F2],
+    /* ULF */ [U3, F1, L2],
+    /* ULB */ [U1, L1, B2],
+    /* URB */ [U2, B1, R2],
+    /* DRF */ [D2, F4, R3],
+    /* DLF */ [D1, L4, F3],
+    /* DRB */ [D4, R4, B3],
+    /* DLB */ [D3, B4, L3],
+];
+
+const FACELET_CHARS: [[char; 3]; 8] = [
+    /* URF */ ['U', 'R', 'F'],
+    /* ULF */ ['U', 'F', 'L'],
+    /* ULB */ ['U', 'L', 'B'],
+    /* URB */ ['U', 'B', 'R'],
+    /* DRF */ ['D', 'F', 'R'],
+    /* DLF */ ['D', 'L', 'F'],
+    /* DRB */ ['D', 'R', 'B'],
+    /* DLB */ ['D', 'B', 'L'],
+];
 
 impl Rubiks2x2x2 {
     /// Create a new [`Rubiks2x2x2`]. Returns [`Self::IDENTITY`].
     pub fn new() -> Self {
         Self::IDENTITY
+    }
+
+    // TODO: Finish documentation
+    /// Creates a cube from a facelet string.
+    ///
+    /// The facelet positions are defined as follows:
+    /// ```plaintext
+    ///          |********|
+    ///          |*U1**U2*|
+    ///          |********|
+    ///          |*U3**U4*|
+    ///          |********|
+    /// |********|********|********|********|
+    /// |*L1**L2*|*F1**F2*|*R1**R2*|*B1**B2*|
+    /// |********|********|********|********|
+    /// |*L3**L4*|*F3**F4*|*R3**R4*|*B3**B4*|
+    /// |********|********|********|********|
+    ///          |********|
+    ///          |*D1**D2*|
+    ///          |********|
+    ///          |*D3**D4*|
+    ///          |********|
+    /// ```
+    pub fn from_facelet_string(facelet_str: &str) -> Option<Self> {
+        let facelets = facelet_str.as_bytes();
+        if facelets.len() != 24 {
+            return None;
+        }
+
+        let mut permutation = [0; 8];
+        let mut orientation = [0; 8];
+
+        for i in 0..8 {
+            let mut cubie_facelets = FACELET_POSITIONS[i].map(|pos| facelets[pos]);
+
+            let mut rot = 0;
+            while cubie_facelets[0] != b'U' && cubie_facelets[0] != b'D' {
+                cubie_facelets.rotate_left(1);
+                rot += 1;
+                if rot == 3 {
+                    return None;
+                }
+            }
+
+            let (expected_facelet_2, cubie) = match (cubie_facelets[0], cubie_facelets[1]) {
+                (b'U', b'R') => (b'F', URF),
+                (b'U', b'F') => (b'L', ULF),
+                (b'U', b'L') => (b'B', ULB),
+                (b'U', b'B') => (b'R', URB),
+                (b'D', b'F') => (b'R', DRF),
+                (b'D', b'L') => (b'F', DLF),
+                (b'D', b'R') => (b'B', DRB),
+                (b'D', b'B') => (b'L', DLB),
+                _ => {
+                    return None;
+                }
+            };
+
+            if cubie_facelets[2] != expected_facelet_2 {
+                dbg!(
+                    char::from(cubie_facelets[2]),
+                    char::from(expected_facelet_2)
+                );
+                return None;
+            }
+
+            orientation[i] = rot;
+            permutation[i] = cubie;
+        }
+
+        Some(Self {
+            orientation: Orientation::try_from(orientation).ok()?,
+            permutation: Permutation::try_from(permutation).ok()?,
+        })
+    }
+
+    /// Return the facelet string of this cube.
+    ///
+    /// See [`Self::from_facelet_string`] for the definition of a facelet string.
+    pub fn to_facelet_string(&self) -> String {
+        let perm = self.permutation.as_array();
+        let orie = self.orientation.as_array();
+        let facelet =
+            |pos: usize, rot: u8| FACELET_CHARS[perm[pos]][(3 + rot - orie[pos]) as usize % 3];
+        [
+            /* U1 */ facelet(ULB, 0),
+            /* U2 */ facelet(URB, 0),
+            /* U3 */ facelet(ULF, 0),
+            /* U4 */ facelet(URF, 0),
+            /* R1 */ facelet(URF, 1),
+            /* R2 */ facelet(URB, 2),
+            /* R3 */ facelet(DRF, 2),
+            /* R4 */ facelet(DRB, 1),
+            /* F1 */ facelet(ULF, 1),
+            /* F2 */ facelet(URF, 2),
+            /* F3 */ facelet(DLF, 2),
+            /* F4 */ facelet(DRF, 1),
+            /* D1 */ facelet(DLF, 0),
+            /* D2 */ facelet(DRF, 0),
+            /* D3 */ facelet(DLB, 0),
+            /* D4 */ facelet(DRB, 0),
+            /* L1 */ facelet(ULB, 1),
+            /* L2 */ facelet(ULF, 2),
+            /* L3 */ facelet(DLB, 2),
+            /* L4 */ facelet(DLF, 1),
+            /* B1 */ facelet(URB, 1),
+            /* B2 */ facelet(ULB, 2),
+            /* B3 */ facelet(DRB, 2),
+            /* B4 */ facelet(DLB, 1),
+        ]
+        .into_iter()
+        .collect()
     }
 
     /// Apply a [`Move`] to the cube.
@@ -87,7 +255,7 @@ impl Rubiks2x2x2 {
     ///
     /// To test if a [`Rubiks2x2x2`] is solved, compare it to the identity element.
     /// ```
-    /// # use cubers::Rubiks2x2x2;
+    /// # use cubers::rubiks2x2x2::Rubiks2x2x2;
     /// fn is_solved(cube: Rubiks2x2x2) -> bool {
     ///     cube == Rubiks2x2x2::IDENTITY
     /// }
@@ -97,14 +265,14 @@ impl Rubiks2x2x2 {
     ///
     /// The identity times the identity is the identity.
     /// ```
-    /// # use cubers::Rubiks2x2x2;
+    /// # use cubers::rubiks2x2x2::Rubiks2x2x2;
     /// assert_eq!(Rubiks2x2x2::IDENTITY, Rubiks2x2x2::IDENTITY * Rubiks2x2x2::IDENTITY);
     /// ```
     ///
     /// An [`Alg`](crate::alg::Alg) that does not change the cube:
     /// ```
     /// # use {
-    /// #     cubers::{alg::Alg, Rubiks2x2x2},
+    /// #     cubers::{alg::Alg, rubiks2x2x2::Rubiks2x2x2},
     /// #     std::str::FromStr,
     /// # };
     /// #
@@ -122,7 +290,7 @@ impl Rubiks2x2x2 {
     /// Cube with the U-face rotated 90 degrees clockwise.
     ///
     /// ```
-    /// # use cubers::{alg::Move, Rubiks2x2x2};
+    /// # use cubers::{alg::Move, rubiks2x2x2::Rubiks2x2x2};
     /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::U1).unwrap();
     /// assert_eq!(cube, Rubiks2x2x2::U1);
     /// ```
@@ -130,10 +298,10 @@ impl Rubiks2x2x2 {
         permutation: Permutation::from_array_unchecked([URB, URF, ULF, ULB, DRF, DLF, DRB, DLB]),
         orientation: Orientation::IDENTITY,
     };
-    /// Cube with the U-face rotated 90 degrees clockwise.
+    /// Cube with the R-face rotated 90 degrees clockwise.
     ///
     /// ```
-    /// # use cubers::{alg::Move, Rubiks2x2x2};
+    /// # use cubers::{alg::Move, rubiks2x2x2::Rubiks2x2x2};
     /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::R1).unwrap();
     /// assert_eq!(cube, Rubiks2x2x2::R1);
     /// ```
@@ -141,10 +309,10 @@ impl Rubiks2x2x2 {
         permutation: Permutation::from_array_unchecked([DRF, ULF, ULB, URF, DRB, DLF, URB, DLB]),
         orientation: Orientation::from_array_unchecked([2, 0, 0, 1, 1, 0, 2, 0]),
     };
-    /// Cube with the U-face rotated 90 degrees clockwise.
+    /// Cube with the F-face rotated 90 degrees clockwise.
     ///
     /// ```
-    /// # use cubers::{alg::Move, Rubiks2x2x2};
+    /// # use cubers::{alg::Move, rubiks2x2x2::Rubiks2x2x2};
     /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::F1).unwrap();
     /// assert_eq!(cube, Rubiks2x2x2::F1);
     /// ```
@@ -152,10 +320,10 @@ impl Rubiks2x2x2 {
         permutation: Permutation::from_array_unchecked([ULF, DLF, ULB, URB, URF, DRF, DRB, DLB]),
         orientation: Orientation::from_array_unchecked([1, 2, 0, 0, 2, 1, 0, 0]),
     };
-    /// Cube with the U-face rotated 90 degrees clockwise.
+    /// Cube with the D-face rotated 90 degrees clockwise.
     ///
     /// ```
-    /// # use cubers::{alg::Move, Rubiks2x2x2};
+    /// # use cubers::{alg::Move, rubiks2x2x2::Rubiks2x2x2};
     /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::L1).unwrap();
     /// assert_eq!(cube, Rubiks2x2x2::L1);
     /// ```
@@ -163,10 +331,10 @@ impl Rubiks2x2x2 {
         permutation: Permutation::from_array_unchecked([URF, ULF, ULB, URB, DLF, DLB, DRF, DRB]),
         orientation: Orientation::IDENTITY,
     };
-    /// Cube with the U-face rotated 90 degrees clockwise.
+    /// Cube with the L-face rotated 90 degrees clockwise.
     ///
     /// ```
-    /// # use cubers::{alg::Move, Rubiks2x2x2};
+    /// # use cubers::{alg::Move, rubiks2x2x2::Rubiks2x2x2};
     /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::D1).unwrap();
     /// assert_eq!(cube, Rubiks2x2x2::D1);
     /// ```
@@ -174,10 +342,10 @@ impl Rubiks2x2x2 {
         permutation: Permutation::from_array_unchecked([URF, ULB, DLB, URB, DRF, ULF, DRB, DLF]),
         orientation: Orientation::from_array_unchecked([0, 1, 2, 0, 0, 2, 0, 1]),
     };
-    /// Cube with the U-face rotated 90 degrees clockwise.
+    /// Cube with the B-face rotated 90 degrees clockwise.
     ///
     /// ```
-    /// # use cubers::{alg::Move, Rubiks2x2x2};
+    /// # use cubers::{alg::Move, rubiks2x2x2::Rubiks2x2x2};
     /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::B1).unwrap();
     /// assert_eq!(cube, Rubiks2x2x2::B1);
     /// ```
@@ -190,6 +358,30 @@ impl Rubiks2x2x2 {
 impl Default for Rubiks2x2x2 {
     fn default() -> Self {
         Self::IDENTITY
+    }
+}
+
+#[cfg(feature = "rand")]
+impl Distribution<Rubiks2x2x2> for StandardUniform {
+    fn sample<R: Rng + ?Sized>(&self, rng: &mut R) -> Rubiks2x2x2 {
+        Rubiks2x2x2 {
+            orientation: rng.random(),
+            permutation: rng.random(),
+        }
+    }
+}
+
+impl From<Fixed2x2x2> for Rubiks2x2x2 {
+    fn from(fixed: Fixed2x2x2) -> Self {
+        let mut orientation = [0; 8];
+        orientation[0..7].copy_from_slice(fixed.orientation.as_array());
+        let mut permutation = [0; 8];
+        permutation[0..7].copy_from_slice(fixed.permutation.as_array());
+        permutation[7] = DLB;
+        Self {
+            orientation: Orientation::from_array_unchecked(orientation),
+            permutation: Permutation::from_array_unchecked(permutation),
+        }
     }
 }
 
@@ -212,6 +404,9 @@ impl MulAssign for Rubiks2x2x2 {
 #[cfg(test)]
 mod test {
     use {super::*, crate::alg::Alg, std::str::FromStr};
+
+    #[cfg(feature = "rand")]
+    use {rand::SeedableRng, rand_chacha::ChaCha8Rng};
 
     #[test]
     fn move_inverse_move() {
@@ -308,5 +503,65 @@ mod test {
             cube = cube.apply_move(mov).unwrap();
         }
         assert_eq!(cube, Rubiks2x2x2::IDENTITY);
+    }
+
+    #[test]
+    fn identity_to_facelet_string() {
+        assert_eq!(
+            &Rubiks2x2x2::IDENTITY.to_facelet_string(),
+            "UUUURRRRFFFFDDDDLLLLBBBB"
+        );
+    }
+
+    #[test]
+    fn alg_to_facelet_string() {
+        let expected = "LDBRURFFLBURLURUFDDBFDLB";
+        let alg = Alg::from_str("R U D2 F B2 U' L'").unwrap();
+        let cube = Rubiks2x2x2::new().apply_alg(alg).unwrap();
+        let actual = cube.to_facelet_string();
+        assert_eq!(actual, expected);
+    }
+
+    #[test]
+    fn from_facelet_string_identity() {
+        assert_eq!(
+            Rubiks2x2x2::from_facelet_string("UUUURRRRFFFFDDDDLLLLBBBB"),
+            Some(Rubiks2x2x2::IDENTITY)
+        );
+    }
+
+    #[test]
+    fn empty_string_from_facelet_string() {
+        assert!(Rubiks2x2x2::from_facelet_string("").is_none());
+    }
+
+    #[test]
+    fn from_facelet_string_invalid_length() {
+        assert!(Rubiks2x2x2::from_facelet_string("UUUURRRRFFFFDDDDLLLLBBB").is_none());
+    }
+
+    #[test]
+    fn from_facelet_string_duplicate_cubie() {
+        assert!(Rubiks2x2x2::from_facelet_string("UUUURRRRFFFFDDDDFLLLBLBB").is_none());
+    }
+
+    #[test]
+    fn from_facelet_string_invalid_cubie() {
+        assert!(Rubiks2x2x2::from_facelet_string("UUURURRRFFFFDDDDLLLLBBBB").is_none());
+    }
+
+    #[cfg(feature = "rand")]
+    #[test]
+    fn random_to_and_from_facelet_string_bijection() {
+        const REPS: usize = 500;
+
+        let mut rng = ChaCha8Rng::seed_from_u64(42);
+        for rep in 0..REPS {
+            let original: Rubiks2x2x2 = rng.random();
+            let facelet_string = original.to_facelet_string();
+            let clone =
+                Rubiks2x2x2::from_facelet_string(&facelet_string).expect("valid facelet string");
+            assert_eq!(clone, original);
+        }
     }
 }

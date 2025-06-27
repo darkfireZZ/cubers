@@ -86,6 +86,11 @@ impl<const N: usize, const P: u8> CyclicGroupProduct<N, P> {
         inverse.invert();
         inverse
     }
+
+    /// Returns the array representation of the group element.
+    pub fn as_array(&self) -> &[u8; N] {
+        &self.value
+    }
 }
 
 /* ============== operator overloads (group operations) ============== */

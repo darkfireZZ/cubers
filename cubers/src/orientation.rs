@@ -10,6 +10,12 @@ use {
     },
 };
 
+#[cfg(feature = "rand")]
+use rand::{
+    Rng,
+    distr::{Distribution, StandardUniform, Uniform},
+};
+
 /// Represents the direct product of `N` cyclic groups of order `P` with the additional constraint
 /// that all components sum up to a multiple of `P`.
 ///
@@ -60,6 +66,11 @@ impl<const N: usize, const P: u8> Orientation<N, P> {
         Self {
             inner: self.inner.inverse(),
         }
+    }
+
+    /// Returns the array representation of the orientation.
+    pub fn as_array(&self) -> &[u8; N] {
+        self.inner.as_array()
     }
 }
 
@@ -118,6 +129,22 @@ impl<const N: usize, const P: u8> Default for Orientation<N, P> {
 impl<const N: usize, const P: u8> Display for Orientation<N, P> {
     fn fmt(&self, f: &mut Formatter) -> fmt::Result {
         self.inner.fmt(f)
+    }
+}
+
+#[cfg(feature = "rand")]
+impl<const N: usize, const P: u8> Distribution<Orientation<N, P>> for StandardUniform {
+    fn sample<R: Rng + ?Sized>(&self, rng: &mut R) -> Orientation<N, P> {
+        let mut array = [0; N];
+        let distr = Uniform::new(0, P).expect("never fails");
+        let mut sum: u64 = 0;
+        for (idx, sample) in distr.sample_iter(rng).take(N - 1).enumerate() {
+            array[idx] = sample;
+            sum += sample as u64;
+        }
+        let sum_mod = (sum % (P as u64)) as u8;
+        array[N - 1] = if sum_mod == 0 { sum_mod } else { P - sum_mod };
+        Orientation::from_array_unchecked(array)
     }
 }
 
