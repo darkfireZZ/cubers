@@ -200,6 +200,12 @@ impl Rubiks2x2x2 {
         .collect()
     }
 
+    // TODO: Extend documentation
+    /// Test if this cube is solved.
+    pub fn is_solved(&self) -> bool {
+        self.resticker_to_fixed() == Fixed2x2x2::IDENTITY
+    }
+
     /// Apply a [`Move`] to the cube.
     pub fn apply_move(mut self, mov: Move) -> Result<Self, ApplyMoveError> {
         let turn = match mov.kind {
@@ -245,6 +251,48 @@ impl Rubiks2x2x2 {
         }
         Ok(self)
     }
+
+    // TODO: Document and make public
+    fn resticker_to_fixed(&self) -> Fixed2x2x2 {
+        let facelet_string = self.to_facelet_string();
+        let facelets = facelet_string.as_bytes();
+        let d3 = facelets[14];
+        let l3 = facelets[18];
+        let b4 = facelets[23];
+        let facelet_to_index = |facelet| match facelet {
+            b'U' => 0,
+            b'R' => 1,
+            b'F' => 2,
+            b'D' => 3,
+            b'L' => 4,
+            b'B' => 5,
+            _ => unreachable!(),
+        };
+        let mut mappings = [0; 6];
+        mappings[facelet_to_index(d3)] = b'D';
+        mappings[facelet_to_index(l3)] = b'L';
+        mappings[facelet_to_index(b4)] = b'B';
+        mappings[(facelet_to_index(d3) + 3) % 6] = b'U';
+        mappings[(facelet_to_index(l3) + 3) % 6] = b'R';
+        mappings[(facelet_to_index(b4) + 3) % 6] = b'F';
+        let restickered = facelets
+            .iter()
+            .map(|facelet| {
+                char::from(match facelet {
+                    b'U' => mappings[0],
+                    b'R' => mappings[1],
+                    b'F' => mappings[2],
+                    b'D' => mappings[3],
+                    b'L' => mappings[4],
+                    b'B' => mappings[5],
+                    _ => unreachable!(),
+                })
+            })
+            .collect::<String>();
+        (&Rubiks2x2x2::from_facelet_string(&restickered).expect("always a valid facelet string"))
+            .try_into()
+            .expect("always works after restickering")
+    }
 }
 
 /// Associated constants.
@@ -252,16 +300,6 @@ impl Rubiks2x2x2 {
     /// The identity element of the 2x2x2 Rubik's Cube group. This is the solved cube.
     ///
     /// # Examples
-    ///
-    /// To test if a [`Rubiks2x2x2`] is solved, compare it to the identity element.
-    /// ```
-    /// # use cubers::rubiks2x2x2::Rubiks2x2x2;
-    /// fn is_solved(cube: Rubiks2x2x2) -> bool {
-    ///     cube == Rubiks2x2x2::IDENTITY
-    /// }
-    ///
-    /// assert!(is_solved(Rubiks2x2x2::new()));
-    /// ```
     ///
     /// The identity times the identity is the identity.
     /// ```

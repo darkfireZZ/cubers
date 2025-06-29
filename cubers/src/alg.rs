@@ -72,7 +72,7 @@ impl Alg {
     }
 
     /// Gets an iterator over the moves.
-    pub fn iter(&self) -> Iter {
+    pub fn iter(&self) -> Iter<'_> {
         self.into_iter()
     }
 }
