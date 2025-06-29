@@ -266,13 +266,15 @@ impl DistanceTable {
         db_mut[0] = 0;
         for depth in 1..=(MAX_SOLUTION_LENGTH as u8) {
             for orientation in 0..NUM_ORIENTATIONS {
+                let mut new_orientations = [0; 9];
+                for mov in 0..9 {
+                    new_orientations[mov] = move_table.apply_move_orientation(orientation as u16, mov) as usize;
+                }
                 for permutation in 0..NUM_PERMUTATIONS {
                     let index = orientation * NUM_PERMUTATIONS + permutation;
                     if db_mut[index] == depth - 1 {
                         for mov in 0..NUM_MOVES {
-                            // FIXME: We can move one of these to an outer loop.
-                            let new_orientation =
-                                move_table.apply_move_orientation(orientation as u16, mov) as usize;
+                            let new_orientation = new_orientations[mov];
                             let new_permutation =
                                 move_table.apply_move_permutation(permutation as u16, mov) as usize;
                             let new_index = new_orientation * NUM_PERMUTATIONS + new_permutation;
