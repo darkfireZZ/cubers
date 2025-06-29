@@ -258,12 +258,11 @@ pub struct DistanceTable {
 
 impl DistanceTable {
     pub fn new(move_table: MoveTable) -> Self {
-        // FIXME: We can compress this by a factor 2
         // First creating a Vec avoids stack overflows.
-        let mut distance_table: Arc<[u8]> = vec![u8::MAX; NUM_PERMUTATIONS * NUM_ORIENTATIONS].into();
+        let mut distance_table: Arc<[u8]> = vec![0xFF; NUM_PERMUTATIONS * NUM_ORIENTATIONS / 2].into();
         let db_mut = Arc::get_mut(&mut distance_table).expect("no other references");
         // The solved state is at index 0 and is distance 0 away from the solved state.
-        db_mut[0] = 0;
+        db_mut[0] = 0xF0;
         for depth in 1..=(MAX_SOLUTION_LENGTH as u8) {
             for orientation in 0..NUM_ORIENTATIONS {
                 let mut new_orientations = [0; 9];
@@ -272,14 +271,15 @@ impl DistanceTable {
                 }
                 for permutation in 0..NUM_PERMUTATIONS {
                     let index = orientation * NUM_PERMUTATIONS + permutation;
-                    if db_mut[index] == depth - 1 {
+                    if (db_mut[index / 2] >> (4 * (index & 1))) & 0xF == depth - 1 {
                         for mov in 0..NUM_MOVES {
                             let new_orientation = new_orientations[mov];
                             let new_permutation =
                                 move_table.apply_move_permutation(permutation as u16, mov) as usize;
                             let new_index = new_orientation * NUM_PERMUTATIONS + new_permutation;
-                            if db_mut[new_index] == u8::MAX {
-                                db_mut[new_index] = depth;
+                            let shift = 4 * (new_index & 1);
+                            if (db_mut[new_index / 2] >> shift) & 0xF == 0xF {
+                                db_mut[new_index / 2] = (db_mut[new_index / 2] & !(0xF << shift)) | (depth << shift);
                             }
                         }
                     }
@@ -291,9 +291,8 @@ impl DistanceTable {
     }
 
     fn num_moves(&self, cube: Indexed2x2x2) -> usize {
-        self.distance_table
-            [(cube.orientation as usize) * NUM_PERMUTATIONS + (cube.permutation as usize)]
-            as usize
+        let index = (cube.orientation as usize) * NUM_PERMUTATIONS + (cube.permutation as usize);
+        ((self.distance_table[index / 2] >> (4 * (index & 1))) & 0xF) as usize
     }
 }
 
