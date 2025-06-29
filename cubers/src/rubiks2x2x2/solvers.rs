@@ -355,7 +355,7 @@ impl HeuristicSolver {
         let mut solution = [0; MAX_SOLUTION_LENGTH];
         let mut solution_length = MAX_SOLUTION_LENGTH + 1;
         for depth in 0..MAX_SOLUTION_LENGTH {
-            if self.solve_recursive(cube, 0, depth, &mut solution) {
+            if self.solve_recursive(cube, 0, depth, &mut solution, NUM_MOVES) {
                 solution_length = depth;
                 break;
             }
@@ -375,6 +375,7 @@ impl HeuristicSolver {
         depth: usize,
         max_depth: usize,
         solution: &mut [u8; MAX_SOLUTION_LENGTH],
+        prev_move: usize,
     ) -> bool {
         let heuristic = self.pattern_db.num_moves(cube);
         if depth + heuristic > max_depth {
@@ -385,8 +386,12 @@ impl HeuristicSolver {
         }
 
         for mov in 0..NUM_MOVES {
+            // No optimal solution will contain two turns of the same face in a row.
+            if mov / 3 == prev_move / 3 {
+                continue;
+            }
             let next_cube = self.move_table.apply_move(cube, mov);
-            if self.solve_recursive(next_cube, depth + 1, max_depth, solution) {
+            if self.solve_recursive(next_cube, depth + 1, max_depth, solution, mov) {
                 solution[depth] = mov as u8;
                 return true;
             }
