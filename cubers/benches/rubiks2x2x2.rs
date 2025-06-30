@@ -1,7 +1,8 @@
 use {
     criterion::{Criterion, criterion_group, criterion_main},
-    cubers::rubiks2x2x2::solvers::{
-        DistanceTable, DistanceTableSolver, HeuristicSolver, MoveTable, PatternDatabase,
+    cubers::rubiks2x2x2::{
+        DistanceTable, MoveTable, PatternDatabase,
+        solvers::{DistanceTableSolver, HeuristicSolver},
     },
     rand::{Rng, SeedableRng},
     rand_chacha::ChaCha8Rng,

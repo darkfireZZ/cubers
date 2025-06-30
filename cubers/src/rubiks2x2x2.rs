@@ -6,7 +6,6 @@ use {
             moves::{Axis, Face, MoveKind},
         },
     },
-    solvers::Fixed2x2x2,
     std::ops::{Mul, MulAssign},
 };
 
@@ -16,7 +15,27 @@ use rand::{
     distr::{Distribution, StandardUniform},
 };
 
+const NUM_ORIENTATIONS: usize = 729;
+const NUM_PERMUTATIONS: usize = 5040;
+const NUM_MOVES: usize = 9;
+const MAX_SOLUTION_LENGTH: usize = 11;
+
 pub mod solvers;
+
+mod distance_table;
+pub use distance_table::DistanceTable;
+
+mod fixed2x2x2;
+use fixed2x2x2::Fixed2x2x2;
+
+mod indexed2x2x2;
+use indexed2x2x2::Indexed2x2x2;
+
+mod move_table;
+pub use move_table::MoveTable;
+
+mod pattern_database;
+pub use pattern_database::PatternDatabase;
 
 // TODO: Add documentation
 /// A 2x2x2 Rubik's Cube.
