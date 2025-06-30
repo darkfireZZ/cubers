@@ -257,14 +257,21 @@ pub struct DistanceTable {
 }
 
 impl DistanceTable {
+    const DEPTH_FIRST_INIT_DEPTH: u8 = 7;
+
     pub fn new(move_table: MoveTable) -> Self {
         // First creating a Vec avoids stack overflows.
         let mut distance_table: Arc<[u8]> = vec![0xFF; NUM_PERMUTATIONS * NUM_ORIENTATIONS / 2].into();
         let db_mut = Arc::get_mut(&mut distance_table).expect("no other references");
         // The solved state is at index 0 and is distance 0 away from the solved state.
         db_mut[0] = 0xF0;
-        for depth in 1..=(MAX_SOLUTION_LENGTH as u8) {
+
+        Self::depth_first_init(db_mut, &move_table, 0, 0, 1, NUM_MOVES);
+
+        for depth in (Self::DEPTH_FIRST_INIT_DEPTH + 1)..=(MAX_SOLUTION_LENGTH as u8) {
             for orientation in 0..NUM_ORIENTATIONS {
+                // Store the possible next orientations together to improve memory locality and
+                // therefore reduce cache misses.
                 let mut new_orientations = [0; 9];
                 for mov in 0..9 {
                     new_orientations[mov] = move_table.apply_move_orientation(orientation as u16, mov) as usize;
@@ -288,6 +295,24 @@ impl DistanceTable {
         }
 
         Self { distance_table }
+    }
+
+    fn depth_first_init(distance_table: &mut [u8], move_table: &MoveTable, orientation: u16, permutation: u16, depth: u8, prev_move: usize) {
+        for mov in 0..9 {
+            if mov / 3 == prev_move / 3 {
+                continue;
+            }
+            let new_orientation = move_table.apply_move_orientation(orientation, mov);
+            let new_permutation = move_table.apply_move_permutation(permutation, mov);
+            let index = (new_orientation as usize) * NUM_PERMUTATIONS + (new_permutation as usize);
+            let shift = 4 * (index & 1);
+            if ((distance_table[index / 2] >> shift) & 0xF) > depth {
+                distance_table[index / 2] = (distance_table[index / 2] & !(0xF << shift)) | (depth << shift);
+            }
+            if depth < Self::DEPTH_FIRST_INIT_DEPTH {
+                Self::depth_first_init(distance_table, move_table, new_orientation, new_permutation, depth + 1, mov);
+            }
+        }
     }
 
     fn num_moves(&self, cube: Indexed2x2x2) -> usize {
