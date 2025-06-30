@@ -7,6 +7,14 @@ use crate::{
     },
 };
 
+/// Optimal 2x2x2 Rubik's Cube solver using pattern database heuristics.
+///
+/// [`HeuristicSolver`] uses an iterative-deepening A* search with [pattern database
+/// heuristics](https://doi.org/10.1111/0824-7935.00065) to find optimal solutions for the 2x2x2
+/// Rubik's Cube.
+///
+/// For a comparison between the different solvers refer to the [module-level
+/// documentation](crate::rubiks2x2x2#Solvers).
 #[derive(Clone, Debug)]
 pub struct HeuristicSolver {
     pub(crate) move_table: MoveTable,
@@ -14,14 +22,20 @@ pub struct HeuristicSolver {
 }
 
 impl HeuristicSolver {
+    /// Start building a new [`HeuristicSolver`].
+    ///
+    /// Refer to [`HeuristicSolverBuilder`] for how to finish constructing the solver.
     pub fn build() -> HeuristicSolverBuilder {
         HeuristicSolverBuilder::new()
     }
 
+    /// Find an [`Alg`] that solves the given [`Rubiks2x2x2`] in the least number of moves
+    /// possible.
     pub fn solve(&self, cube: &Rubiks2x2x2) -> Alg {
         self.solve_fixed(&cube.resticker_to_fixed())
     }
 
+    // TODO: Clean this up
     fn solve_fixed(&self, cube: &Fixed2x2x2) -> Alg {
         let orientation = cube.orientation.to_index() as u16;
         let permutation = cube.permutation.to_index() as u16;

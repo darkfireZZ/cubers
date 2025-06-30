@@ -1,3 +1,35 @@
+//! Everything related to the 2x2x2 Rubik's Cube.
+//!
+//! The core class of this module is of course [`Rubiks2x2x2`].
+//! An efficient implementation of a 2x2x2 Rubik's Cube.
+//! Please refer to the documentation of the struct for more details.
+//!
+//! # Solvers
+//!
+//! This module also provides solvers for the 2x2x2 Rubik's Cube.
+//! As the following table shows, the solvers are very performant and require only little
+//! resources.
+//!
+//! | Solver                  | Time per Solve | Memory Requirement | Optimal Solver |
+//! |-------------------------|----------------|--------------------|----------------|
+//! | [`HeuristicSolver`]     |       ~ 110 µs |                    |            yes |
+//! | [`DistanceTableSolver`] |       ~ 950 ns |                    |            yes |
+//!
+//! "Time per Solve" will obviously be different depending on the machine running the solver.
+//! That column only serves as a rough comparison of the relative performance of the solvers.
+//!
+//! Unless solving performance is crucial, a [`HeuristicSolver`] is a sane default to choose.
+//! The reason for this is that the faster [`DistanceTableSolver`] requires the creation of a
+//! [`DistanceTable`] which is an expensive operation that is likely to dominate the time needed to
+//! actually generate solutions.
+//! The [`HeuristicSolver`] on the other hand uses a [`PatternDatabase`] instead of a
+//! [`DistanceTable`], which is very cheap to build and also requires significantly less memory.
+//!
+//! Refer to the documentation of the solvers for more details on the implementations.
+//!
+// TODO: document memory requirement
+// TODO: Improve benchmark time documentation
+
 use {
     crate::{
         alg::{

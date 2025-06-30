@@ -7,9 +7,18 @@ use crate::{
     },
 };
 
-// TODO: Cleanup
-// TODO: Document everything
-
+/// Optimal 2x2x2 Rubik's Cube solver using precomputed distances to all cube positions.
+///
+/// [`DistanceTableSolver`] uses an table storing the shortest distance to the solved state for
+/// every possible state of the 2x2x2 Rubik's Cube.
+/// Such a [`DistanceTable`] reduces the problem of finding optimal solutions to a short sequence
+/// of table lookups, therefore enabling incredibly fast searches.
+/// However, this comes at the cost of around ~1.75 MiB of memory.
+/// Furthermore, the creation of a [`DistanceTable`] is an expensive operation that has to be
+/// performed beforehand.
+///
+/// For a comparison between the different solvers refer to the [module-level
+/// documentation](crate::rubiks2x2x2#Solvers).
 #[derive(Clone, Debug)]
 pub struct DistanceTableSolver {
     pub(crate) move_table: MoveTable,
@@ -17,10 +26,15 @@ pub struct DistanceTableSolver {
 }
 
 impl DistanceTableSolver {
+    /// Start building a new [`DistanceTableSolver`].
+    ///
+    /// Refer to [`DistanceTableSolverBuilder`] for how to finish constructing the solver.
     pub fn build() -> DistanceTableSolverBuilder {
         DistanceTableSolverBuilder::new()
     }
 
+    /// Find an [`Alg`] that solves the given [`Rubiks2x2x2`] in the least number of moves
+    /// possible.
     pub fn solve(&self, cube: &Rubiks2x2x2) -> Alg {
         self.solve_fixed(&cube.resticker_to_fixed())
     }
