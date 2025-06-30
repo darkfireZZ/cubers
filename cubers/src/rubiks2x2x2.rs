@@ -15,18 +15,23 @@ use rand::{
     distr::{Distribution, StandardUniform},
 };
 
-const NUM_ORIENTATIONS: usize = 729;
-const NUM_PERMUTATIONS: usize = 5040;
-const NUM_MOVES: usize = 9;
-const MAX_SOLUTION_LENGTH: usize = 11;
-
-pub mod solvers;
-
 mod distance_table;
 pub use distance_table::DistanceTable;
 
+mod distance_table_solver;
+pub use distance_table_solver::DistanceTableSolver;
+
+mod distance_table_solver_builder;
+pub use distance_table_solver_builder::DistanceTableSolverBuilder;
+
 mod fixed2x2x2;
 use fixed2x2x2::Fixed2x2x2;
+
+mod heuristic_solver;
+pub use heuristic_solver::HeuristicSolver;
+
+mod heuristic_solver_builder;
+pub use heuristic_solver_builder::HeuristicSolverBuilder;
 
 mod indexed2x2x2;
 use indexed2x2x2::Indexed2x2x2;
@@ -36,6 +41,23 @@ pub use move_table::MoveTable;
 
 mod pattern_database;
 pub use pattern_database::PatternDatabase;
+
+const NUM_ORIENTATIONS: usize = 729;
+const NUM_PERMUTATIONS: usize = 5040;
+const NUM_MOVES: usize = 9;
+const MAX_SOLUTION_LENGTH: usize = 11;
+
+const MOVES: [Move; NUM_MOVES] = [
+    Move::U1,
+    Move::U2,
+    Move::U3,
+    Move::R1,
+    Move::R2,
+    Move::R3,
+    Move::F1,
+    Move::F2,
+    Move::F3,
+];
 
 // TODO: Add documentation
 /// A 2x2x2 Rubik's Cube.
