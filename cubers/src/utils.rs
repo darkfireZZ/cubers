@@ -18,26 +18,10 @@ const fn max_n_for_unique_index() -> usize {
 
 /// Calculates the factorial of `n`.
 ///
-/// # Examples
-///
-/// ```
-/// use cubers::utils;
-/// assert_eq!(utils::factorial(0), 1);
-/// assert_eq!(utils::factorial(1), 1);
-/// assert_eq!(utils::factorial(2), 2);
-/// assert_eq!(utils::factorial(3), 6);
-/// assert_eq!(utils::factorial(7), 5040);
-/// assert_ne!(utils::factorial(utils::FACTORIAL_MAX_N), 0)
-/// ```
-///
 /// # Panics
 ///
 /// If `n > FACTORIAL_MAX_N`.
-/// ```should_panic
-/// use cubers::utils;
-/// utils::factorial(utils::FACTORIAL_MAX_N + 1);
-/// ```
-pub const fn factorial(n: usize) -> usize {
+pub(crate) const fn factorial(n: usize) -> usize {
     if n > FACTORIAL_MAX_N {
         panic!("n out of range");
     }
@@ -49,3 +33,25 @@ pub const fn factorial(n: usize) -> usize {
     }
     fac
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn factorial_test() {
+        assert_eq!(factorial(0), 1);
+        assert_eq!(factorial(1), 1);
+        assert_eq!(factorial(2), 2);
+        assert_eq!(factorial(3), 6);
+        assert_eq!(factorial(7), 5040);
+        assert_ne!(factorial(FACTORIAL_MAX_N), 0);
+    }
+
+    #[test]
+    #[should_panic]
+    fn factorial_panicks() {
+        factorial(FACTORIAL_MAX_N + 1);
+    }
+}
+
