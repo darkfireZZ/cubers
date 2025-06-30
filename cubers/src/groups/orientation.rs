@@ -1,7 +1,10 @@
 //! Contains [`Orientation`].
 
 use {
-    crate::{CyclicGroupProduct, IndexableState, Permutation},
+    crate::{
+        IndexableState,
+        groups::{CyclicGroupProduct, Permutation},
+    },
     std::{
         default::Default,
         error::Error,
@@ -159,7 +162,7 @@ impl<const N: usize, const P: u8> TryFrom<[u8; N]> for Orientation<N, P> {
     /// Otherwise an error is returned.
     ///
     /// ```
-    /// # use cubers::Orientation;
+    /// # use cubers::groups::Orientation;
     /// assert!(Orientation::<2, 2>::try_from([0, 1]).is_err());
     /// ```
     fn try_from(mut vec: [u8; N]) -> Result<Self, Self::Error> {
@@ -197,7 +200,7 @@ impl<const N: usize, const P: u8> IndexableState for Orientation<N, P> {
     ///
     /// The identity orientation is mapped to the index 0.
     /// ```
-    /// # use cubers::{IndexableState, Orientation};
+    /// # use cubers::{IndexableState, groups::Orientation};
     /// let id = Orientation::<7, 7>::IDENTITY;
     /// assert_eq!(id.to_index(), 0);
     /// ```
@@ -208,7 +211,7 @@ impl<const N: usize, const P: u8> IndexableState for Orientation<N, P> {
     ///
     /// This is allowed:
     /// ```
-    /// # use cubers::{IndexableState, Orientation};
+    /// # use cubers::{IndexableState, groups::Orientation};
     /// let mut max_arr = [1; 65];
     /// max_arr[64] = 0;
     /// assert_eq!(
@@ -219,7 +222,7 @@ impl<const N: usize, const P: u8> IndexableState for Orientation<N, P> {
     ///
     /// While this will panic:
     /// ```should_panic
-    /// # use cubers::{IndexableState, Orientation};
+    /// # use cubers::{IndexableState, groups::Orientation};
     /// Orientation::<{ (usize::BITS + 2) as usize }, 2>::IDENTITY.to_index();
     /// ```
     fn to_index(&self) -> usize {
@@ -238,7 +241,7 @@ impl<const N: usize, const P: u8> IndexableState for Orientation<N, P> {
     ///
     /// Index 0 is mapped to the identity orientation.
     /// ```
-    /// # use cubers::{IndexableState, Orientation};
+    /// # use cubers::{IndexableState, groups::Orientation};
     /// let expected = Orientation::<9, 8>::IDENTITY;
     /// let actual = Orientation::from_index(0);
     /// assert_eq!(actual, expected);
@@ -250,7 +253,7 @@ impl<const N: usize, const P: u8> IndexableState for Orientation<N, P> {
     ///
     /// This is allowed:
     /// ```
-    /// # use cubers::{IndexableState, Orientation};
+    /// # use cubers::{IndexableState, groups::Orientation};
     /// let mut max_arr = [1; 65];
     /// max_arr[64] = 0;
     /// assert_eq!(
@@ -261,7 +264,7 @@ impl<const N: usize, const P: u8> IndexableState for Orientation<N, P> {
     ///
     /// While this will panic:
     /// ```should_panic
-    /// # use cubers::{IndexableState, Orientation};
+    /// # use cubers::{IndexableState, groups::Orientation};
     /// Orientation::<{ (usize::BITS + 2) as usize }, 2>::from_index(0);
     /// ```
     fn from_index(mut index: usize) -> Self {
@@ -290,5 +293,5 @@ impl<const N: usize, const P: u8> IndexableState for Orientation<N, P> {
 #[cfg(test)]
 mod tests {
     use crate::indexable_state::indexable_state_tests;
-    indexable_state_tests! { crate::Orientation::<7, 3> }
+    indexable_state_tests! { crate::groups::Orientation::<7, 3> }
 }

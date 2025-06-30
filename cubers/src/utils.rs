@@ -54,4 +54,3 @@ mod tests {
         factorial(FACTORIAL_MAX_N + 1);
     }
 }
-

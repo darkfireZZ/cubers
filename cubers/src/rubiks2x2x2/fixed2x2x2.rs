@@ -1,6 +1,6 @@
 use {
     crate::{
-        Orientation, Permutation,
+        groups::{Orientation, Permutation},
         rubiks2x2x2::{DLB, DLF, DRB, DRF, Rubiks2x2x2, ULB, ULF, URB, URF},
     },
     std::ops::{Mul, MulAssign},

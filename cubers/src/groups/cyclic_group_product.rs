@@ -1,6 +1,6 @@
 //! Contains [`CyclicGroupProduct`].
 use {
-    crate::Permutation,
+    crate::groups::Permutation,
     std::{
         default::Default,
         fmt::{self, Display, Formatter},
@@ -19,7 +19,7 @@ use {
 /// # Examples
 ///
 /// ```
-/// # use cubers::CyclicGroupProduct;
+/// # use cubers::groups::CyclicGroupProduct;
 /// let elem1 = CyclicGroupProduct::<3, 7>::from([0, 1, 2]);
 /// let elem2 = CyclicGroupProduct::from([6, 6, 6]);
 /// let elem3 = CyclicGroupProduct::from([4, 1, 3]);
@@ -68,13 +68,13 @@ impl<const N: usize, const P: u8> CyclicGroupProduct<N, P> {
     ///
     /// The inverse of the identity is the identity:
     /// ```
-    /// # use cubers::CyclicGroupProduct;
+    /// # use cubers::groups::CyclicGroupProduct;
     /// assert_eq!(CyclicGroupProduct::<7, 5>::IDENTITY.inverse(), CyclicGroupProduct::IDENTITY);
     /// ```
     ///
     /// And here is another example:
     /// ```
-    /// # use cubers::CyclicGroupProduct;
+    /// # use cubers::groups::CyclicGroupProduct;
     /// let a = CyclicGroupProduct::<8, 4>::from([0, 1, 2, 3, 2, 0, 3, 0]);
     /// let a_inverse = CyclicGroupProduct::from([0, 3, 2, 1, 2, 0, 1, 0]);
     /// assert_eq!(a.inverse(), a_inverse);

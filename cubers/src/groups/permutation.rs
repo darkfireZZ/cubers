@@ -26,7 +26,7 @@ use rand::{
 /// # Examples
 ///
 /// ```
-/// # use cubers::Permutation;
+/// # use cubers::groups::Permutation;
 /// let perm1 = Permutation::try_from([2, 1, 0, 4, 3]).unwrap();
 /// assert_eq!(perm1.to_string(), "[2 -> 0, 1 -> 1, 0 -> 2, 4 -> 3, 3 -> 4]");
 /// let perm2 = Permutation::try_from([4, 0, 3, 2, 1]).unwrap();
@@ -101,13 +101,13 @@ impl<const N: usize> Permutation<N> {
     ///
     /// The inverse of the identity is the identity:
     /// ```
-    /// # use cubers::{IndexableState, Permutation};
+    /// # use cubers::{IndexableState, groups::Permutation};
     /// assert_eq!(Permutation::<7>::IDENTITY.inverse(), Permutation::IDENTITY);
     /// ```
     ///
     /// The inverse of a swap is itself:
     /// ```
-    /// # use cubers::{IndexableState, Permutation};
+    /// # use cubers::{IndexableState, groups::Permutation};
     /// let swap = Permutation::try_from([1, 0]).unwrap();
     /// assert_eq!(swap.inverse(), swap);
     /// // And of course, a permutation times its inverse is the identity
@@ -116,7 +116,7 @@ impl<const N: usize> Permutation<N> {
     ///
     /// And here is another example:
     /// ```
-    /// # use cubers::{IndexableState, Permutation};
+    /// # use cubers::{IndexableState, groups::Permutation};
     /// let perm = Permutation::try_from([5, 2, 1, 0, 4, 3]).unwrap();
     /// let inverse = Permutation::try_from([3, 2, 1, 5, 4, 0]).unwrap();
     /// assert_eq!(perm.inverse(), inverse);
@@ -151,7 +151,7 @@ impl<const N: usize> IndexableState for Permutation<N> {
     ///
     /// The identity permutation is mapped to the index 0.
     /// ```
-    /// # use cubers::{IndexableState, Permutation};
+    /// # use cubers::{IndexableState, groups::Permutation};
     /// let id = Permutation::<{ cubers::utils::FACTORIAL_MAX_N }>::IDENTITY;
     /// assert_eq!(id.to_index(), 0);
     /// ```
@@ -162,7 +162,7 @@ impl<const N: usize> IndexableState for Permutation<N> {
     /// [`utils::FACTORIAL_MAX_N`] can be used to determine if it does.
     ///
     /// ```should_panic
-    /// # use cubers::{IndexableState, Permutation};
+    /// # use cubers::{IndexableState, groups::Permutation};
     /// Permutation::<{ cubers::utils::FACTORIAL_MAX_N + 1 }>::IDENTITY.to_index();
     /// ```
     fn to_index(&self) -> usize {
@@ -189,7 +189,7 @@ impl<const N: usize> IndexableState for Permutation<N> {
     ///
     /// Index 0 is mapped to the identity permutation.
     /// ```
-    /// # use cubers::{IndexableState, Permutation};
+    /// # use cubers::{IndexableState, groups::Permutation};
     /// let expected = Permutation::<{ cubers::utils::FACTORIAL_MAX_N }>::IDENTITY;
     /// let actual = Permutation::from_index(0);
     /// assert_eq!(actual, expected);
@@ -201,7 +201,7 @@ impl<const N: usize> IndexableState for Permutation<N> {
     /// [`utils::FACTORIAL_MAX_N`] can be used to determine if it does.
     ///
     /// ```should_panic
-    /// # use cubers::{IndexableState, Permutation};
+    /// # use cubers::{IndexableState, groups::Permutation};
     /// Permutation::<{ cubers::utils::FACTORIAL_MAX_N + 1 }>::from_index(0);
     /// ```
     fn from_index(mut index: usize) -> Self {
@@ -324,5 +324,5 @@ mod tests {
         utils::FACTORIAL_MAX_N
     };
 
-    indexable_state_tests! { crate::Permutation<{ N }> }
+    indexable_state_tests! { crate::groups::Permutation<{ N }> }
 }

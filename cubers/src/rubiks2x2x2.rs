@@ -1,10 +1,10 @@
 use {
     crate::{
-        Orientation, Permutation,
         alg::{
             ApplyMoveError, ApplyMoveErrorKind, Move,
             moves::{Axis, Face, MoveKind},
         },
+        groups::{Orientation, Permutation},
     },
     std::ops::{Mul, MulAssign},
 };
