@@ -7,6 +7,16 @@ use {
     std::sync::Arc,
 };
 
+/// Stores precomputed move transitions of a 2x2x2 Rubik's Cube.
+///
+/// By computing the results of each move on each state of the cube in advance, solvers can be sped
+/// up immensely.
+///
+/// Constructing a [`MoveTable`] is a fairly expensive operation.
+/// If you have already computed a [`MoveTable`], you should clone that instead of using
+/// [`MoveTable::new`] to create a move table.
+/// Cloning will only copy the pointers and increase reference counters and is therefore
+/// significantly cheaper.
 #[derive(Clone, Debug)]
 pub struct MoveTable {
     orientation_table: Arc<[u16]>,
@@ -14,6 +24,11 @@ pub struct MoveTable {
 }
 
 impl MoveTable {
+    /// Create a new [`MoveTable`].
+    ///
+    /// This is an expensive operation and you should prefer [`MoveTable::clone`] if you already
+    /// have a [`MoveTable`] available.
+    /// See the [struct-level documentation](MoveTable) for more information.
     #[allow(clippy::new_without_default)]
     pub fn new() -> Self {
         let mut cube = Fixed2x2x2::IDENTITY;

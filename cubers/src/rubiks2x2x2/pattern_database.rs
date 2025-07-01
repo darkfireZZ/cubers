@@ -3,6 +3,10 @@ use {
     std::{cmp, sync::Arc},
 };
 
+/// Stores pattern databases used by [`HeuristicSolver`](crate::rubiks2x2x2::HeuristicSolver).
+///
+/// See [the original paper by Culberson and Schaeffer](https://doi.org/10.1111/0824-7935.00065)
+/// or refer to the source code for more information.
 #[derive(Clone, Debug)]
 pub struct PatternDatabase {
     orientation_pattern_db: Arc<[u8]>,
@@ -10,6 +14,12 @@ pub struct PatternDatabase {
 }
 
 impl PatternDatabase {
+    /// Creates a new [`PatternDatabase`].
+    ///
+    /// Note that this operation is somewhat costly.
+    /// If you already have a [`PatternDatabase`] object available, you should clone that.
+    /// Cloning is cheap, because it will only copy the pointers and increase a reference counters
+    /// instead of creating a copy of the entire table.
     pub fn new(move_table: MoveTable) -> Self {
         // First creating a Vec avoids stack overflows.
         let mut orientation_pattern_db: Arc<[u8]> = vec![u8::MAX; NUM_PERMUTATIONS].into();

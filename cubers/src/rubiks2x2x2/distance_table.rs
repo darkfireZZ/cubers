@@ -5,6 +5,19 @@ use {
     std::sync::Arc,
 };
 
+/// Stores the minimum distance to the solved state for each state of the 2x2x2 Rubik's Cube.
+///
+/// This is used by [`DistanceTableSolver`](crate::rubiks2x2x2::DistanceTableSolver) to rapidly
+/// find optimal solutions to the 2x2x2 cube.
+///
+/// In order to store all of this information ~1.75 MiB of memory is required.
+/// Furthermore, creating a [`DistanceTable`] using [`DistanceTable::new`] is an expensive
+/// operation.
+///
+/// However, once you have a [`DistanceTable`] available, you can cheaply create more by
+/// [`Clone::clone`]ing it.
+/// Cloning is cheap and preserves memory, because only the pointer to the actual table is copied
+/// and a reference counter is increased.
 #[derive(Clone, Debug)]
 pub struct DistanceTable {
     distance_table: Arc<[u8]>,
@@ -25,6 +38,11 @@ impl DistanceTable {
     /// Above depth nine, it is therefore more efficient to search backwards.
     const BREADTH_FIRST_INIT_DEPTH: u8 = 9;
 
+    /// Create a new [`DistanceTable`].
+    ///
+    /// Note that this is an expensive operation.
+    /// If you have already created a [`DistanceTable`], you should clone that.
+    /// See the [struct-level documentation](DistanceTable) for more information.
     pub fn new(move_table: MoveTable) -> Self {
         // Initialization is split into three phases as a performance optimization.
         // Depending on the distance to the solved cube, different initialization methods are more
