@@ -91,6 +91,7 @@ const MOVES: [Move; NUM_MOVES] = [
 ];
 
 // TODO: Add documentation
+// TODO: Implement inverse function
 /// A 2x2x2 Rubik's Cube.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub struct Rubiks2x2x2 {
@@ -434,8 +435,8 @@ impl Rubiks2x2x2 {
     ///
     /// ```
     /// # use cubers::{alg::Move, rubiks2x2x2::Rubiks2x2x2};
-    /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::L1).unwrap();
-    /// assert_eq!(cube, Rubiks2x2x2::L1);
+    /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::D1).unwrap();
+    /// assert_eq!(cube, Rubiks2x2x2::D1);
     /// ```
     pub const D1: Self = Self {
         permutation: Permutation::from_array_unchecked([URF, ULF, ULB, URB, DLF, DLB, DRF, DRB]),
@@ -445,8 +446,8 @@ impl Rubiks2x2x2 {
     ///
     /// ```
     /// # use cubers::{alg::Move, rubiks2x2x2::Rubiks2x2x2};
-    /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::D1).unwrap();
-    /// assert_eq!(cube, Rubiks2x2x2::D1);
+    /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::L1).unwrap();
+    /// assert_eq!(cube, Rubiks2x2x2::L1);
     /// ```
     pub const L1: Self = Self {
         permutation: Permutation::from_array_unchecked([URF, ULB, DLB, URB, DRF, ULF, DRB, DLF]),

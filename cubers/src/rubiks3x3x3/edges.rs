@@ -28,14 +28,22 @@ pub(crate) const FL: usize = 9;
 pub(crate) const BL: usize = 10;
 pub(crate) const BR: usize = 11;
 
+/// The edges of the top layer (U-layer).
+pub const U_EDGES: [usize; 4] = [UR, UF, UL, UB];
+/// The edges of the bottom layer (D-layer).
+pub const D_EDGES: [usize; 4] = [DR, DF, DL, DB];
+/// The edges of the equator slice (E-slice).
+pub const E_EDGES: [usize; 4] = [FR, FL, BL, BR];
+
+// TODO: Document
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub struct Edges {
-    orientation: Orientation<12, 2>,
-    permutation: Permutation<12>,
+    pub(crate) orientation: Orientation<12, 2>,
+    pub(crate) permutation: Permutation<12>,
 }
 
 impl Edges {
-    // TODO: Test this extensively (especially slice moves and rotations)
+    // FIXME: It would be nice to have this tested more thoroughly (especially slice moves and rotations)
     /// Apply a [`Move`] to the edges.
     pub fn apply_move(mut self, mov: Move) -> Result<Self, ApplyMoveError> {
         let turn = match mov.kind {

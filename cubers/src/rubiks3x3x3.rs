@@ -25,6 +25,11 @@ use rand::{
 mod edges;
 use edges::Edges;
 
+mod index_mappings;
+
+mod move_table;
+pub use move_table::MoveTable;
+
 const NUM_CORNER_PERMUTATIONS: usize = 40320;
 const NUM_CORNER_ORIENTATIONS: usize = 2187;
 const NUM_EDGE_ORIENTATIONS: usize = 2048;
@@ -52,6 +57,9 @@ const MOVES: [Move; NUM_MOVES] = [
 ];
 
 // TODO: Add documentation
+// TODO: Implement centers
+// TODO: Implement inverse function
+// TODO: Implement from facelet string
 /// A 3x3x3 Rubik's Cube.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub struct Rubiks3x3x3 {
@@ -67,7 +75,7 @@ impl Rubiks3x3x3 {
         Self::IDENTITY
     }
 
-    // TODO: Test this extensively for different moves
+    // FIXME: This function could be more thoroughly tested (especially wide moves and slice moves)
     /// Apply a [`Move`] to the cube.
     pub fn apply_move(self, mov: Move) -> Result<Self, ApplyMoveError> {
         Ok(Self {
@@ -115,6 +123,73 @@ impl Rubiks3x3x3 {
     pub const IDENTITY: Self = Self {
         corners: Corners::IDENTITY,
         edges: Edges::IDENTITY,
+    };
+
+    /// Cube with the U-face rotated 90 degrees clockwise.
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
+    /// let cube = Rubiks3x3x3::IDENTITY.apply_move(Move::U1).unwrap();
+    /// assert_eq!(cube, Rubiks3x3x3::U1);
+    /// ```
+    pub const U1: Self = Self {
+        corners: Corners::U1,
+        edges: Edges::U1,
+    };
+    /// Cube with the R-face rotated 90 degrees clockwise.
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
+    /// let cube = Rubiks3x3x3::IDENTITY.apply_move(Move::R1).unwrap();
+    /// assert_eq!(cube, Rubiks3x3x3::R1);
+    /// ```
+    pub const R1: Self = Self {
+        corners: Corners::R1,
+        edges: Edges::R1,
+    };
+    /// Cube with the F-face rotated 90 degrees clockwise.
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
+    /// let cube = Rubiks3x3x3::IDENTITY.apply_move(Move::F1).unwrap();
+    /// assert_eq!(cube, Rubiks3x3x3::F1);
+    /// ```
+    pub const F1: Self = Self {
+        corners: Corners::F1,
+        edges: Edges::F1,
+    };
+    /// Cube with the D-face rotated 90 degrees clockwise.
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
+    /// let cube = Rubiks3x3x3::IDENTITY.apply_move(Move::D1).unwrap();
+    /// assert_eq!(cube, Rubiks3x3x3::D1);
+    /// ```
+    pub const D1: Self = Self {
+        corners: Corners::D1,
+        edges: Edges::D1,
+    };
+    /// Cube with the L-face rotated 90 degrees clockwise.
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
+    /// let cube = Rubiks3x3x3::IDENTITY.apply_move(Move::L1).unwrap();
+    /// assert_eq!(cube, Rubiks3x3x3::L1);
+    /// ```
+    pub const L1: Self = Self {
+        corners: Corners::L1,
+        edges: Edges::L1,
+    };
+    /// Cube with the B-face rotated 90 degrees clockwise.
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
+    /// let cube = Rubiks3x3x3::IDENTITY.apply_move(Move::B1).unwrap();
+    /// assert_eq!(cube, Rubiks3x3x3::B1);
+    /// ```
+    pub const B1: Self = Self {
+        corners: Corners::B1,
+        edges: Edges::B1,
     };
 }
 

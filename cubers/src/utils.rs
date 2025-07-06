@@ -34,6 +34,27 @@ pub(crate) const fn factorial(n: usize) -> usize {
     fac
 }
 
+// FIXME: This works in all places where it is used, but we should maybe handle overflows somehow?
+/// Computes the binomial coefficient `n` choose `k`.
+///
+// FIXME: This may already produce wrong results even if the result fits in a [`usize`].
+/// Ignores overflows. Use only when you're sure the result (and the intermediate calculations)
+/// fit in a [`usize`].
+pub fn binomial_coefficient(n: usize, k: usize) -> usize {
+    if k > n {
+        return 0;
+    }
+
+    let mut result: usize = 1;
+    let k = k.min(n - k);
+
+    for i in 0..k {
+        result = result * (n - i) / (i + 1);
+    }
+
+    result
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -52,5 +73,22 @@ mod tests {
     #[should_panic]
     fn factorial_panicks() {
         factorial(FACTORIAL_MAX_N + 1);
+    }
+
+    #[test]
+    fn binomial_coefficient_test() {
+        assert_eq!(binomial_coefficient(5, 2), 10);
+        assert_eq!(binomial_coefficient(10, 0), 1);
+        assert_eq!(binomial_coefficient(10, 10), 1);
+        assert_eq!(binomial_coefficient(10, 11), 0);
+        assert_eq!(binomial_coefficient(0, 0), 1);
+        assert_eq!(binomial_coefficient(1, 0), 1);
+        assert_eq!(binomial_coefficient(1, 1), 1);
+        assert_eq!(binomial_coefficient(5, 2), 10);
+        assert_eq!(binomial_coefficient(6, 3), 20);
+        assert_eq!(binomial_coefficient(10, 5), 252);
+        assert_eq!(binomial_coefficient(12, 6), 924);
+        assert_eq!(binomial_coefficient(15, 7), 6435);
+        assert_eq!(binomial_coefficient(17, 8), 24310);
     }
 }

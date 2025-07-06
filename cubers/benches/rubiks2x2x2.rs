@@ -9,26 +9,28 @@ use {
 };
 
 pub fn move_table_new(c: &mut Criterion) {
-    c.bench_function("construct move table", |b| b.iter(|| MoveTable::new()));
+    c.bench_function("rubiks2x2x2::MoveTable::new", |b| {
+        b.iter(|| MoveTable::new())
+    });
 }
 
 pub fn pattern_database_new(c: &mut Criterion) {
     let move_table = MoveTable::new();
-    c.bench_function("construct pattern database", |b| {
+    c.bench_function("rubiks2x2x2::PatternDatabase::new", |b| {
         b.iter(|| PatternDatabase::new(move_table.clone()))
     });
 }
 
 pub fn distance_table_new(c: &mut Criterion) {
     let move_table = MoveTable::new();
-    c.bench_function("construct distance table", |b| {
+    c.bench_function("rubiks2x2x2::DistanceTable::new", |b| {
         b.iter(|| DistanceTable::new(move_table.clone()))
     });
 }
 
 pub fn heuristic_solver(c: &mut Criterion) {
     let solver = HeuristicSolver::build().finish();
-    c.bench_function("heuristic solver", |b| {
+    c.bench_function("rubiks2x2x2::HeuristicSolver::solve", |b| {
         b.iter_custom(|count| {
             let cubes = ChaCha8Rng::seed_from_u64(2025_06_27)
                 .random_iter()
@@ -46,7 +48,7 @@ pub fn heuristic_solver(c: &mut Criterion) {
 
 pub fn distance_table_solver(c: &mut Criterion) {
     let solver = DistanceTableSolver::build().finish();
-    c.bench_function("distance table solver", |b| {
+    c.bench_function("rubiks2x2x2::DistanceTableSolver::solve", |b| {
         b.iter_custom(|count| {
             let cubes = ChaCha8Rng::seed_from_u64(2025_06_29_22_53)
                 .random_iter()
@@ -63,11 +65,10 @@ pub fn distance_table_solver(c: &mut Criterion) {
 }
 
 criterion_group!(
-    benches,
+    rubiks2x2x2_group,
     move_table_new,
     pattern_database_new,
     distance_table_new,
     heuristic_solver,
     distance_table_solver,
 );
-criterion_main!(benches);
