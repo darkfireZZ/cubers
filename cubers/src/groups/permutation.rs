@@ -142,6 +142,17 @@ impl<const N: usize> Permutation<N> {
     pub fn permute_array<T: Clone>(&self, array: &[T; N]) -> [T; N] {
         array::from_fn(|idx| array[self.perm[idx]].clone())
     }
+
+    /// `const` [`Mul`] implementation.
+    pub(crate) const fn const_mul(&self, rhs: &Self) -> Self {
+        let mut result = [0; N];
+        let mut idx = 0;
+        while idx < N {
+            result[idx] = rhs.perm[self.perm[idx]];
+            idx += 1;
+        }
+        Self { perm: result }
+    }
 }
 
 impl<const N: usize> IndexableState for Permutation<N> {
@@ -315,7 +326,16 @@ impl Error for NotAPermutation {}
 
 #[cfg(test)]
 mod tests {
-    use crate::{indexable_state::indexable_state_tests, utils};
+    use {
+        super::*,
+        crate::{indexable_state::indexable_state_tests, utils},
+    };
+
+    #[cfg(feature = "rand")]
+    use {
+        rand::{Rng, SeedableRng},
+        rand_chacha::ChaCha8Rng,
+    };
 
     const MAX_N: usize = 8;
     const N: usize = if utils::FACTORIAL_MAX_N > MAX_N {
@@ -325,4 +345,30 @@ mod tests {
     };
 
     indexable_state_tests! { crate::groups::Permutation<{ N }> }
+
+    #[cfg(feature = "rand")]
+    #[test]
+    fn const_mul_consistent() {
+        const REPS: usize = 1000;
+        let mut rng = ChaCha8Rng::seed_from_u64(2025_07_06_20_44);
+        for _ in 0..REPS {
+            let p1: Permutation<11> = rng.random();
+            let p2: Permutation<11> = rng.random();
+            assert_eq!(&p1 * &p2, p1.const_mul(&p2));
+        }
+    }
+
+    #[cfg(feature = "rand")]
+    #[test]
+    fn mul_permute_array_consistent() {
+        const REPS: usize = 1000;
+        let mut rng = ChaCha8Rng::seed_from_u64(2025_07_06_20_49);
+        for _ in 0..REPS {
+            let p1: Permutation<13> = rng.random();
+            let p2: Permutation<13> = rng.random();
+            let permute_array_mul =
+                Permutation::from_array_unchecked(p1.permute_array(p2.as_array()));
+            assert_eq!(&p1 * &p2, permute_array_mul);
+        }
+    }
 }
