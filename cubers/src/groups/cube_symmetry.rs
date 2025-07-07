@@ -52,9 +52,10 @@ impl CubeSymmetry {
         while lhs < Self::ORDER_ORIENTATION_PRESERVING {
             let mut rhs = 0;
             while rhs < Self::ORDER_ORIENTATION_PRESERVING {
-                table[lhs * Self::ORDER_ORIENTATION_PRESERVING + rhs] = permutation_to_index(
-                    index_to_permutation(lhs as u8).const_mul(&index_to_permutation(rhs as u8)),
-                );
+                table[lhs * Self::ORDER_ORIENTATION_PRESERVING + rhs] =
+                    Permutation::<4>::from_index(lhs)
+                        .const_mul(&Permutation::from_index(rhs))
+                        .to_index() as u8;
                 rhs += 1;
             }
             lhs += 1;
@@ -199,7 +200,7 @@ impl CubeSymmetry {
 impl CubeSymmetry {
     /// A 90 degrees clockwise rotation around the x-Axis.
     pub const X1: Self = Self {
-        index: permutation_to_index(Permutation::from_array_unchecked([2, 3, 1, 0])) << 1,
+        index: (Permutation::from_array_unchecked([2, 3, 1, 0]).to_index() as u8) << 1,
     };
     /// A 180 degrees rotation around the x-Axis.
     pub const X2: Self = Self::X1.const_mul(Self::X1);
@@ -207,7 +208,7 @@ impl CubeSymmetry {
     pub const X3: Self = Self::X1.inverse();
     /// A 90 degrees clockwise rotation around the y-Axis.
     pub const Y1: Self = Self {
-        index: permutation_to_index(Permutation::from_array_unchecked([3, 0, 1, 2])) << 1,
+        index: (Permutation::from_array_unchecked([3, 0, 1, 2]).to_index() as u8) << 1,
     };
     /// A 180 degrees rotation around the y-Axis.
     pub const Y2: Self = Self::Y1.const_mul(Self::Y1);
@@ -215,7 +216,7 @@ impl CubeSymmetry {
     pub const Y3: Self = Self::Y1.inverse();
     /// A 90 degrees clockwise rotation around the z-Axis.
     pub const Z1: Self = Self {
-        index: permutation_to_index(Permutation::from_array_unchecked([1, 3, 0, 2])) << 1,
+        index: (Permutation::from_array_unchecked([1, 3, 0, 2]).to_index() as u8) << 1,
     };
     /// A 180 degrees rotation around the z-Axis.
     pub const Z2: Self = Self::Z1.const_mul(Self::Z1);
@@ -255,51 +256,9 @@ impl Distribution<CubeSymmetry> for StandardUniform {
     }
 }
 
-// TODO: Make Permutation::to_index const and use that instead
-const fn permutation_to_index(perm: Permutation<4>) -> u8 {
-    let mut perm = perm.perm;
-    let mut k = 3;
-    let mut idx = 0;
-    while k > 0 {
-        let mut i = 0;
-        loop {
-            if perm[i] == k {
-                break;
-            }
-            i += 1;
-        }
-        perm.swap(i, k);
-        idx = (idx + (k - i)) * k;
-        k -= 1;
-    }
-    idx as u8
-}
-
-// TODO: Make Permutation::from_index const and use that instead
-const fn index_to_permutation(perm_idx: u8) -> Permutation<4> {
-    let perm_idx = perm_idx as usize;
-    let i1 = perm_idx % 2;
-    let i2 = (perm_idx / 2) % 3;
-    let i3 = perm_idx / 6;
-    let mut perm = [0, 1, 2, 3];
-    perm.swap(1 - i1, 1);
-    perm.swap(2 - i2, 2);
-    perm.swap(3 - i3, 3);
-    Permutation::from_array_unchecked(perm)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn index_permutation_conversion_bijective() {
-        for idx in 0..CubeSymmetry::ORDER_ORIENTATION_PRESERVING as u8 {
-            let perm = index_to_permutation(idx);
-            let bijected = permutation_to_index(perm);
-            assert_eq!(idx, bijected);
-        }
-    }
 
     #[test]
     fn orientation_preserving_subgroup_closed_under_multiplication() {

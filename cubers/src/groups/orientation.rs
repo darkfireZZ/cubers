@@ -1,10 +1,7 @@
 //! Contains [`Orientation`].
 
 use {
-    crate::{
-        IndexableState,
-        groups::{CyclicGroupProduct, Permutation},
-    },
+    crate::groups::{CyclicGroupProduct, Permutation},
     std::{
         default::Default,
         error::Error,
@@ -74,6 +71,101 @@ impl<const N: usize, const P: u8> Orientation<N, P> {
     /// Returns the array representation of the orientation.
     pub fn as_array(&self) -> &[u8; N] {
         self.inner.as_array()
+    }
+
+    const MAX_INDEX: usize = (P as usize).wrapping_pow((N - 1) as u32).wrapping_sub(1);
+
+    /// Maps this orientation to a unique index in `[0, P^(N-1))`.
+    ///
+    /// The identity orientation is mapped to the index 0.
+    /// ```
+    /// # use cubers::groups::Orientation;
+    /// let id = Orientation::<7, 7>::IDENTITY;
+    /// assert_eq!(id.to_index(), 0);
+    /// ```
+    ///
+    /// # Panics
+    ///
+    /// Panics if `P^(N-1) - 1` does not fit in a [`usize`].
+    ///
+    /// This is allowed:
+    /// ```
+    /// # use cubers::groups::Orientation;
+    /// let mut max_arr = [1; 65];
+    /// max_arr[64] = 0;
+    /// assert_eq!(
+    ///     Orientation::<{ (usize::BITS + 1) as usize }, 2>::try_from(max_arr).unwrap().to_index(),
+    ///     usize::MAX,
+    /// );
+    /// ```
+    ///
+    /// While this will panic:
+    /// ```should_panic
+    /// # use cubers::groups::Orientation;
+    /// Orientation::<{ (usize::BITS + 2) as usize }, 2>::IDENTITY.to_index();
+    /// ```
+    pub fn to_index(&self) -> usize {
+        if Self::INDEX_BOUND_OVERFLOWS {
+            panic!("(N, P) combination out of range");
+        }
+
+        let mut index = 0;
+        for i in (0..(N - 1)).rev() {
+            index = index * (P as usize) + (self.inner.value[i] as usize);
+        }
+        index
+    }
+
+    /// Maps this orientation to a unique index in `[0, P^(N-1))`.
+    ///
+    /// Index 0 is mapped to the identity orientation.
+    /// ```
+    /// # use cubers::groups::Orientation;
+    /// let expected = Orientation::<9, 8>::IDENTITY;
+    /// let actual = Orientation::from_index(0);
+    /// assert_eq!(actual, expected);
+    /// ```
+    ///
+    /// # Panics
+    ///
+    /// Panics if `P^(N-1) - 1` does not fit in a [`usize`].
+    ///
+    /// This is allowed:
+    /// ```
+    /// # use cubers::groups::Orientation;
+    /// let mut max_arr = [1; 65];
+    /// max_arr[64] = 0;
+    /// assert_eq!(
+    ///     Orientation::<{ (usize::BITS + 1) as usize }, 2>::from_index(usize::MAX),
+    ///     Orientation::try_from(max_arr).unwrap(),
+    /// );
+    /// ```
+    ///
+    /// While this will panic:
+    /// ```should_panic
+    /// # use cubers::groups::Orientation;
+    /// Orientation::<{ (usize::BITS + 2) as usize }, 2>::from_index(0);
+    /// ```
+    pub fn from_index(mut index: usize) -> Self {
+        if Self::INDEX_BOUND_OVERFLOWS {
+            panic!("(N, P) combination out of range");
+        }
+        if index > Self::MAX_INDEX {
+            panic!("index out of range");
+        }
+
+        let mut value = [0; N];
+        let mut sum: usize = 0;
+        for i in 0..(N - 1) {
+            let val = index % (P as usize);
+            value[i] = val as u8;
+            sum += val;
+            index /= P as usize;
+        }
+        value[N - 1] = ((N * (P as usize) - sum) % (P as usize)) as u8;
+        Self {
+            inner: CyclicGroupProduct { value },
+        }
     }
 }
 
@@ -193,105 +285,16 @@ impl Display for NotAnOrientation {
 
 impl Error for NotAnOrientation {}
 
-impl<const N: usize, const P: u8> IndexableState for Orientation<N, P> {
-    const MAX_INDEX: usize = (P as usize).wrapping_pow((N - 1) as u32).wrapping_sub(1);
-
-    /// Maps this orientation to a unique index in `[0, P^(N-1))`.
-    ///
-    /// The identity orientation is mapped to the index 0.
-    /// ```
-    /// # use cubers::{IndexableState, groups::Orientation};
-    /// let id = Orientation::<7, 7>::IDENTITY;
-    /// assert_eq!(id.to_index(), 0);
-    /// ```
-    ///
-    /// # Panics
-    ///
-    /// Panics if `P^(N-1) - 1` does not fit in a [`usize`].
-    ///
-    /// This is allowed:
-    /// ```
-    /// # use cubers::{IndexableState, groups::Orientation};
-    /// let mut max_arr = [1; 65];
-    /// max_arr[64] = 0;
-    /// assert_eq!(
-    ///     Orientation::<{ (usize::BITS + 1) as usize }, 2>::try_from(max_arr).unwrap().to_index(),
-    ///     usize::MAX,
-    /// );
-    /// ```
-    ///
-    /// While this will panic:
-    /// ```should_panic
-    /// # use cubers::{IndexableState, groups::Orientation};
-    /// Orientation::<{ (usize::BITS + 2) as usize }, 2>::IDENTITY.to_index();
-    /// ```
-    fn to_index(&self) -> usize {
-        if Self::INDEX_BOUND_OVERFLOWS {
-            panic!("(N, P) combination out of range");
-        }
-
-        let mut index = 0;
-        for i in (0..(N - 1)).rev() {
-            index = index * (P as usize) + (self.inner.value[i] as usize);
-        }
-        index
-    }
-
-    /// Maps this orientation to a unique index in `[0, P^(N-1))`.
-    ///
-    /// Index 0 is mapped to the identity orientation.
-    /// ```
-    /// # use cubers::{IndexableState, groups::Orientation};
-    /// let expected = Orientation::<9, 8>::IDENTITY;
-    /// let actual = Orientation::from_index(0);
-    /// assert_eq!(actual, expected);
-    /// ```
-    ///
-    /// # Panics
-    ///
-    /// Panics if `P^(N-1) - 1` does not fit in a [`usize`].
-    ///
-    /// This is allowed:
-    /// ```
-    /// # use cubers::{IndexableState, groups::Orientation};
-    /// let mut max_arr = [1; 65];
-    /// max_arr[64] = 0;
-    /// assert_eq!(
-    ///     Orientation::<{ (usize::BITS + 1) as usize }, 2>::from_index(usize::MAX),
-    ///     Orientation::try_from(max_arr).unwrap(),
-    /// );
-    /// ```
-    ///
-    /// While this will panic:
-    /// ```should_panic
-    /// # use cubers::{IndexableState, groups::Orientation};
-    /// Orientation::<{ (usize::BITS + 2) as usize }, 2>::from_index(0);
-    /// ```
-    fn from_index(mut index: usize) -> Self {
-        if Self::INDEX_BOUND_OVERFLOWS {
-            panic!("(N, P) combination out of range");
-        }
-        if index > Self::MAX_INDEX {
-            panic!("index out of range");
-        }
-
-        let mut value = [0; N];
-        let mut sum: usize = 0;
-        for i in 0..(N - 1) {
-            let val = index % (P as usize);
-            value[i] = val as u8;
-            sum += val;
-            index /= P as usize;
-        }
-        value[N - 1] = ((N * (P as usize) - sum) % (P as usize)) as u8;
-        Self {
-            inner: CyclicGroupProduct { value },
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use crate::indexable_state::indexable_state_tests;
-    indexable_state_tests! { crate::groups::Orientation::<7, 3> }
+    use super::*;
+
+    #[test]
+    fn index_mapping_bijective() {
+        for idx in 0..=Orientation::<7, 3>::MAX_INDEX {
+            let orient = Orientation::<7, 3>::from_index(idx);
+            let bijected = orient.to_index();
+            assert_eq!(idx, bijected);
+        }
+    }
 }

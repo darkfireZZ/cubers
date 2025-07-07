@@ -1,7 +1,6 @@
 use {
     crate::{
         groups::{Orientation, Permutation},
-        indexable_state::IndexableState,
         rubiks3x3x3::{
             Corners, Edges, NUM_CORNER_ORIENTATIONS, NUM_CORNER_PERMUTATIONS,
             NUM_EDGE_ORIENTATIONS, NUM_MOVES, Rubiks3x3x3,

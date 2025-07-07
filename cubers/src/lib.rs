@@ -6,9 +6,6 @@ pub mod alg;
 
 pub mod groups;
 
-mod indexable_state;
-pub use indexable_state::IndexableState;
-
 pub mod rubiks2x2x2;
 
 pub mod rubiks3x3x3;

@@ -1,7 +1,6 @@
 use {
     crate::{
         groups::{Orientation, Permutation},
-        indexable_state::IndexableState,
         rubiks2x2x2::{Fixed2x2x2, Indexed2x2x2, NUM_MOVES, NUM_ORIENTATIONS, NUM_PERMUTATIONS},
     },
     std::sync::Arc,

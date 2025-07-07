@@ -1,6 +1,5 @@
 use crate::{
     alg::Alg,
-    indexable_state::IndexableState,
     rubiks2x2x2::{
         Fixed2x2x2, HeuristicSolverBuilder, Indexed2x2x2, MAX_SOLUTION_LENGTH, MOVES, MoveTable,
         NUM_MOVES, PatternDatabase, Rubiks2x2x2,

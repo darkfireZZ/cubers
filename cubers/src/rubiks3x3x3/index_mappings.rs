@@ -1,6 +1,5 @@
 use crate::{
     groups::Permutation,
-    indexable_state::IndexableState,
     rubiks3x3x3::edges::{BL, BR, DB, DF, DL, DR, E_EDGES, Edges, FL, FR, UB, UF, UL, UR},
     utils,
 };
