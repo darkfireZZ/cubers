@@ -43,6 +43,7 @@ impl MoveTable {
     /// This is an expensive operation and you should prefer [`MoveTable::clone`] if you already
     /// have a [`MoveTable`] available.
     /// See the [struct-level documentation](MoveTable) for more information.
+    #[allow(clippy::new_without_default)]
     pub fn new() -> Self {
         // TODO: Implement const multiplication
         let moves = [

@@ -231,9 +231,6 @@ impl MulAssign for Rubiks3x3x3 {
 mod test {
     use {super::*, crate::alg::Alg, std::str::FromStr};
 
-    #[cfg(feature = "rand")]
-    use {rand::SeedableRng, rand_chacha::ChaCha8Rng};
-
     #[test]
     fn move_inverse_move() {
         let moves = [

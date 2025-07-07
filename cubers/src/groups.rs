@@ -4,6 +4,10 @@
 //! groups.
 //! For instance, 2x2x2 and 3x3x3 Rubik's Cubes can be viewed as sets of semi-direct products of a
 //! [`Permutation`] applied to an [`Orientation`].
+// TODO: Update module-level docs
+
+mod cube_symmetry;
+pub use cube_symmetry::CubeSymmetry;
 
 mod cyclic_group_product;
 pub use cyclic_group_product::CyclicGroupProduct;

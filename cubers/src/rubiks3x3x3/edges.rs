@@ -216,9 +216,6 @@ impl MulAssign for Edges {
 mod test {
     use {super::*, crate::alg::Alg, std::str::FromStr};
 
-    #[cfg(feature = "rand")]
-    use {rand::SeedableRng, rand_chacha::ChaCha8Rng};
-
     #[test]
     fn move_inverse_move() {
         let moves = [

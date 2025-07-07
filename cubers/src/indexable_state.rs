@@ -1,8 +1,9 @@
 //! Contains [`IndexableState`].
 
-// FIXME: Currently, this trait is used, but all the implementors could also just implement the
+// TODO: Currently, this trait is used, but all the implementors could also just implement the
 // functions directly.
 // Doing so may be cleaner for the user.
+// Remove this trait!
 
 /// An object type that can be mapped one-to-one to an index in a contiguous range.
 ///

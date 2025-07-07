@@ -51,7 +51,7 @@ use rand::{
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub struct Permutation<const N: usize> {
-    perm: [usize; N],
+    pub(crate) perm: [usize; N],
 }
 
 impl<const N: usize> Permutation<N> {
@@ -132,7 +132,7 @@ impl<const N: usize> Permutation<N> {
     }
 
     /// Returns the array representation of the permutation.
-    pub fn as_array(&self) -> &[usize; N] {
+    pub const fn as_array(&self) -> &[usize; N] {
         &self.perm
     }
 
