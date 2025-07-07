@@ -182,18 +182,21 @@ impl<const N: usize> IndexableState for Permutation<N> {
         }
 
         let mut perm = self.perm;
-        let mut encoded = 0;
-        for i in 0..(N - 1) {
-            let idx = perm[i..]
-                .iter()
-                .position(|&item| item == i)
-                .expect("invariant violated");
-            perm[i..].rotate_left(idx);
-            debug_assert_eq!(perm[i], i);
-            encoded += idx * utils::factorial(N - 1 - i);
+        let mut k = N - 1;
+        let mut idx = 0;
+        while k > 0 {
+            let mut i = 0;
+            loop {
+                if perm[i] == k {
+                    break;
+                }
+                i += 1;
+            }
+            perm.swap(i, k);
+            idx = (idx + (k - i)) * k;
+            k -= 1;
         }
-        debug_assert!(encoded < utils::factorial(N));
-        encoded
+        idx
     }
 
     /// Maps this permutation to a unique index in `[0, N!)`.
@@ -223,14 +226,15 @@ impl<const N: usize> IndexableState for Permutation<N> {
             panic!("index out of range");
         }
 
-        let mut perm = Self::IDENTITY.perm;
-        for i in 1..N {
-            let rem = index % utils::factorial(i + 1);
-            index -= rem;
-            let rot_right = rem / utils::factorial(i);
-            perm[N - 1 - i..].rotate_right(rot_right);
+        let mut perm = Permutation::IDENTITY.perm;
+        let mut i = 1;
+        while i < N {
+            let pos = index % (i + 1);
+            perm.swap(i - pos, i);
+            index /= i + 1;
+            i += 1;
         }
-        Self { perm }
+        Permutation::from_array_unchecked(perm)
     }
 }
 
