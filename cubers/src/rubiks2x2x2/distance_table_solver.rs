@@ -39,13 +39,7 @@ impl DistanceTableSolver {
     }
 
     fn solve_fixed(&self, cube: &Fixed2x2x2) -> Alg {
-        let orientation = cube.orientation.to_index() as u16;
-        let permutation = cube.permutation.to_index() as u16;
-        let cube_indexed = Indexed2x2x2 {
-            orientation,
-            permutation,
-        };
-        self.solve_indexed(cube_indexed)
+        self.solve_indexed(cube.into())
     }
 
     fn solve_indexed(&self, mut cube: Indexed2x2x2) -> Alg {

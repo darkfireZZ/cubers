@@ -1,7 +1,7 @@
 use {
     crate::{
         groups::{Orientation, Permutation},
-        rubiks2x2x2::{DLB, DLF, DRB, DRF, Rubiks2x2x2, ULB, ULF, URB, URF},
+        rubiks2x2x2::{DLB, DLF, DRB, DRF, Indexed2x2x2, Rubiks2x2x2, ULB, ULF, URB, URF},
     },
     std::ops::{Mul, MulAssign},
 };
@@ -68,6 +68,15 @@ impl TryFrom<&Rubiks2x2x2> for Fixed2x2x2 {
             })
         } else {
             Err(())
+        }
+    }
+}
+
+impl From<Indexed2x2x2> for Fixed2x2x2 {
+    fn from(indexed: Indexed2x2x2) -> Self {
+        Self {
+            orientation: Orientation::from_index(indexed.orientation as usize),
+            permutation: Permutation::from_index(indexed.permutation as usize),
         }
     }
 }
