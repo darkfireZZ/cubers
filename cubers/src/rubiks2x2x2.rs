@@ -292,9 +292,10 @@ impl Rubiks2x2x2 {
     // TODO: Extend documentation
     /// Test if this cube is solved.
     pub fn is_solved(&self) -> bool {
-        self.resticker_to_fixed() == Fixed2x2x2::IDENTITY
+        self.to_fixed_isomorphic() == Fixed2x2x2::IDENTITY
     }
 
+    // TODO: Make more efficient using constmul
     /// Apply a [`Move`] to the cube.
     pub fn apply_move(mut self, mov: Move) -> Result<Self, ApplyMoveError> {
         let turn = match mov.kind {
@@ -341,8 +342,38 @@ impl Rubiks2x2x2 {
         Ok(self)
     }
 
-    // TODO: Document and make public
-    fn resticker_to_fixed(&self) -> Fixed2x2x2 {
+    /// Converts this 2x2x2 to an isomorphic [`Fixed2x2x2`] state.
+    ///
+    /// Essentially, what this function does is equivalent to changing the stickers of the `DLB`
+    /// corner such that this corner solved and then change the colors of all other stickers in an
+    /// analoguous fashion such that the puzzle remains the same up to a change of color scheme.
+    /// That is, a solution to the original puzzle will still be a solution to the resulting
+    /// puzzle.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use cubers::{rubiks2x2x2::Rubiks2x2x2, alg::Alg};
+    ///
+    /// // Set up a cube that can be solved using F' U' R'.
+    /// let scramble = "x2 y R U F".parse::<Alg>().unwrap();
+    /// let solution = "F' U' R'".parse::<Alg>().unwrap();
+    /// let cube = Rubiks2x2x2::new().apply_alg(&scramble).unwrap();
+    /// assert!(cube.apply_alg(&solution).unwrap().is_solved());
+    ///
+    /// let fixed = cube.to_fixed_isomorphic();
+    /// // The resulting cube is isomorphic to the original cube, that is, any solution to the
+    /// // original cube is also a solution to the new one.
+    /// assert!(fixed.apply_alg(&solution).unwrap().is_solved());
+    ///
+    /// // The difference between the original cube and the fixed one lies in a prior rotation:
+    /// // We take the same cube, but without a prior rotation ...
+    /// let scramble_no_rot = "R U F".parse::<Alg>().unwrap();
+    /// let cube_no_rot = Rubiks2x2x2::new().apply_alg(&scramble_no_rot).unwrap();
+    /// // ... and observe that fixing the cube is the same as removing the prior rotations.
+    /// assert_eq!(cube_no_rot, Rubiks2x2x2::from(fixed));
+    /// ```
+    pub fn to_fixed_isomorphic(&self) -> Fixed2x2x2 {
         let facelet_string = self.to_facelet_string();
         let facelets = facelet_string.as_bytes();
         let d3 = facelets[14];

@@ -1,5 +1,9 @@
 use {
     crate::{
+        alg::{
+            ApplyMoveError, ApplyMoveErrorKind, Move,
+            moves::{Face, MoveKind},
+        },
         groups::{Orientation, Permutation},
         rubiks2x2x2::{DLB, DLF, DRB, DRF, Indexed2x2x2, Rubiks2x2x2, ULB, ULF, URB, URF},
     },
@@ -16,7 +20,6 @@ use rand::{
     distr::{Distribution, StandardUniform},
 };
 
-// TODO: Support in solvers
 // TODO: Document
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub struct Fixed2x2x2 {
@@ -24,13 +27,70 @@ pub struct Fixed2x2x2 {
     pub(crate) permutation: Permutation<7>,
 }
 
-/// Associated constants.
 impl Fixed2x2x2 {
     /// The identity element of the 2x2x2 Rubik's Cube group. This is the solved cube.
     pub const IDENTITY: Self = Self {
         orientation: Orientation::IDENTITY,
         permutation: Permutation::IDENTITY,
     };
+
+    /// Test if this cube is solved.
+    ///
+    /// This is the same as comparing to [`Self::IDENTITY`].
+    pub fn is_solved(&self) -> bool {
+        *self == Self::IDENTITY
+    }
+
+    // TODO: Make more efficient
+    /// Apply a [`Move`] to the cube.
+    pub fn apply_move(mut self, mov: Move) -> Result<Self, ApplyMoveError> {
+        let turn = match mov.kind {
+            MoveKind::FaceTurn(face) => match face {
+                Face::U => Self::U1,
+                Face::R => Self::R1,
+                Face::F => Self::F1,
+                Face::D | Face::L | Face::B => {
+                    return Err(ApplyMoveError::with_message(
+                        ApplyMoveErrorKind::NotSupported,
+                        "Only U-, R- and F-layer moves are supported",
+                    ));
+                }
+            },
+            MoveKind::OuterBlockMove { .. } => {
+                return Err(ApplyMoveError::with_message(
+                    ApplyMoveErrorKind::NotCompatible,
+                    "Wide moves cannot be applied to a 2x2x2 Rubik's Cube",
+                ));
+            }
+            MoveKind::Rotation(_) => {
+                return Err(ApplyMoveError::with_message(
+                    ApplyMoveErrorKind::NotSupported,
+                    "Rotations are not supported",
+                ));
+            }
+            MoveKind::SliceMove(_) => {
+                return Err(ApplyMoveError::with_message(
+                    ApplyMoveErrorKind::NotCompatible,
+                    "Slice moves cannot be applied to a 2x2x2 Rubik's Cube",
+                ));
+            }
+        };
+        for _ in 0..mov.num_turns() {
+            self *= turn;
+        }
+        Ok(self)
+    }
+
+    /// Apply a sequence of [`Move`]s to the cube.
+    pub fn apply_alg<A: IntoIterator<Item = Move>>(
+        mut self,
+        alg: A,
+    ) -> Result<Self, ApplyMoveError> {
+        for mov in alg.into_iter() {
+            self = self.apply_move(mov)?;
+        }
+        Ok(self)
+    }
 
     pub(crate) const U1: Self = Self {
         permutation: Permutation::from_array_unchecked([URB, URF, ULF, ULB, DRF, DLF, DRB]),

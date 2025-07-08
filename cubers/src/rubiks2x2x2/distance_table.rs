@@ -188,6 +188,6 @@ impl DistanceTable {
     /// // TODO: Add an 11 move position here:
     /// ```
     pub fn distance(&self, cube: &Rubiks2x2x2) -> usize {
-        self.num_moves(cube.resticker_to_fixed().into())
+        self.num_moves(cube.to_fixed_isomorphic().into())
     }
 }

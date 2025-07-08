@@ -33,12 +33,14 @@ impl DistanceTableSolver {
     }
 
     /// Find an [`Alg`] that solves the given [`Rubiks2x2x2`] in the least number of moves
-    /// possible.
+    /// possible (measured in the half turn metric).
     pub fn solve(&self, cube: &Rubiks2x2x2) -> Alg {
-        self.solve_fixed(&cube.resticker_to_fixed())
+        self.solve_fixed(&cube.to_fixed_isomorphic())
     }
 
-    fn solve_fixed(&self, cube: &Fixed2x2x2) -> Alg {
+    /// Find an [`Alg`] that solves the given [`Fixed2x2x2`] in the least number of moves
+    /// possible (measured in the half turn metric).
+    pub fn solve_fixed(&self, cube: &Fixed2x2x2) -> Alg {
         self.solve_indexed(cube.into())
     }
 
