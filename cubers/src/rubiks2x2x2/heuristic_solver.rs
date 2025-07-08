@@ -157,16 +157,31 @@ mod tests {
         }
     }
 
-    /* TODO: Fix this test
     #[test]
     fn solve_11_move_state() {
-        let cube = Indexed2x2x2 {
-            orientation: 180,
-            permutation: 1184,
-        };
-        let solver = HeuristicSolver::build().finish();
-        let solution = solver.solve_indexed(cube);
-        assert_eq!(solution.iter().count(), 11);
+        let positions = [
+            "R U' R2 U' F' R' U F2 R U' F",
+            "R U2 R' U' F U2 R' F' R U' F2",
+            "R2 U' R U F R2 F U' R' U F'",
+            "R2 U R' F U F2 R' U F U2 F'",
+            "U R' U2 R' F' R' F U2 R U' F",
+            "U' R U R' F2 R F' R U R2 F2",
+            "U2 R' U2 R' F' R' F U2 R U' F",
+            "U F2 R' U R U F2 U F' R' F",
+            "U F' U R' U' F U2 F R F R'",
+            "U2 F' U R' U' F U2 F R F R'",
+        ]
+        .into_iter()
+        .map(|alg| {
+            Rubiks2x2x2::new()
+                .apply_alg(Alg::from_str(alg).unwrap())
+                .unwrap()
+        });
+
+        for pos in positions {
+            let solver = HeuristicSolver::build().finish();
+            let solution = solver.solve(&pos);
+            assert_eq!(solution.iter().count(), 11);
+        }
     }
-    */
 }
