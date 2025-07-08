@@ -1,6 +1,7 @@
 use {
     crate::rubiks2x2x2::{
-        Indexed2x2x2, MAX_SOLUTION_LENGTH, MoveTable, NUM_MOVES, NUM_ORIENTATIONS, NUM_PERMUTATIONS,
+        Indexed2x2x2, MAX_SOLUTION_LENGTH, MoveTable, NUM_MOVES, NUM_ORIENTATIONS,
+        NUM_PERMUTATIONS, Rubiks2x2x2,
     },
     std::sync::Arc,
 };
@@ -157,5 +158,36 @@ impl DistanceTable {
     pub(crate) fn num_moves(&self, cube: Indexed2x2x2) -> usize {
         let index = (cube.orientation as usize) * NUM_PERMUTATIONS + (cube.permutation as usize);
         ((self.distance_table[index / 2] >> (4 * (index & 1))) & 0xF) as usize
+    }
+
+    /// Returns the minimum number of moves required to solve `cube` (measured in the half turn
+    /// metric).
+    ///
+    /// The returned value will be between 0 and 11 (inclusive) since any state of the 2x2x2
+    /// Rubik's Cube can be solved in at most 11 half turn moves.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use cubers::{
+    ///     rubiks2x2x2::{DistanceTable, MoveTable, Rubiks2x2x2},
+    ///     alg::{Alg, Move},
+    /// };
+    ///
+    /// let distance_table = DistanceTable::new(MoveTable::new());
+    ///
+    /// // The solved cube requires 0 moves to solve.
+    /// let solved = Rubiks2x2x2::new();
+    /// assert_eq!(distance_table.distance(&solved), 0);
+    /// // A rotation of the solved cube is still solved.
+    /// let rotated_solved = Rubiks2x2x2::new().apply_move(Move::Z2).unwrap();
+    /// assert_eq!(distance_table.distance(&rotated_solved), 0);
+    /// // The sexy move requires 4 half turn moves to solve.
+    /// let sexy = Rubiks2x2x2::new().apply_alg("R U R' U'".parse::<Alg>().unwrap()).unwrap();
+    /// assert_eq!(distance_table.distance(&sexy), 4);
+    /// // TODO: Add an 11 move position here:
+    /// ```
+    pub fn distance(&self, cube: &Rubiks2x2x2) -> usize {
+        self.num_moves(cube.resticker_to_fixed().into())
     }
 }
