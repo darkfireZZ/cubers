@@ -56,7 +56,7 @@ mod distance_table_solver_builder;
 pub use distance_table_solver_builder::DistanceTableSolverBuilder;
 
 mod fixed2x2x2;
-use fixed2x2x2::Fixed2x2x2;
+pub use fixed2x2x2::Fixed2x2x2;
 
 mod heuristic_solver;
 pub use heuristic_solver::HeuristicSolver;
@@ -156,6 +156,22 @@ const FACELET_CHARS: [[char; 3]; 8] = [
 ];
 
 impl Rubiks2x2x2 {
+    /// The number of possible states of a 2x2x2 Rubik's Cube (including isomorphic states).
+    pub const NUM_STATES_ISOMORPHIC: usize = 88179840; // 8! * 3**7
+
+    /// The number of unique states of a 2x2x2 Rubik's Cube (excluding isomorphic states).
+    ///
+    /// The number of unique states is the total number of possible states including rotated
+    /// (isomorphic) states divided by the number of rotational symmetries.
+    /// ```
+    /// use cubers::{groups::CubeSymmetry, rubiks2x2x2::Rubiks2x2x2};
+    /// assert_eq!(
+    ///     Rubiks2x2x2::NUM_STATES_UNIQUE,
+    ///     Rubiks2x2x2::NUM_STATES_ISOMORPHIC / CubeSymmetry::ORDER_ORIENTATION_PRESERVING,
+    /// );
+    /// ```
+    pub const NUM_STATES_UNIQUE: usize = 3674160; // 7! * 3**6
+
     /// Create a new [`Rubiks2x2x2`]. Returns [`Self::IDENTITY`].
     pub fn new() -> Self {
         Self::IDENTITY
