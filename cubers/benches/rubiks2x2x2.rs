@@ -38,7 +38,7 @@ pub fn heuristic_solver(c: &mut Criterion) {
                 .collect::<Vec<_>>();
             let before = Instant::now();
             for cube in cubes {
-                solver.solve(black_box(&cube));
+                solver.solve_fixed(black_box(&cube));
             }
             let after = Instant::now();
             after - before
@@ -56,7 +56,7 @@ pub fn distance_table_solver(c: &mut Criterion) {
                 .collect::<Vec<_>>();
             let before = Instant::now();
             for cube in cubes {
-                solver.solve(black_box(&cube));
+                solver.solve_fixed(black_box(&cube));
             }
             let after = Instant::now();
             after - before
