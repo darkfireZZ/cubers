@@ -20,7 +20,22 @@ use rand::{
     distr::{Distribution, StandardUniform},
 };
 
-// TODO: Document
+/// A 2x2x2 cube with the `DLB` corner fixed in place.
+///
+/// [`Fixed2x2x2`] is a restricted 2x2x2 Rubik's Cube implementation.
+/// Fixing the `DLB` corner into place ensures that every state of the 2x2x2 Rubik's Cube can only
+/// be represented in one unique way (instead of 24 as in [`Rubiks2x2x2`]).
+///
+/// When should you use a [`Fixed2x2x2`] over a [`Rubiks2x2x2`]?
+/// 1. Almost never.
+///    For most purposes a [`Rubiks2x2x2`] does the job fine.
+///    If you don't have a good reason to use a [`Fixed2x2x2`], use a [`Rubiks2x2x2`].
+/// 2. If you care about performance.
+///    Some functions specialized for [`Fixed2x2x2`]s may outperform their [`Rubiks2x2x2`]
+///    counterparts.
+/// 3. If you care about the guarantees that a [`Fixed2x2x2`] gives you.
+///    For example, in cube solvers it is often useful to have a unique way of representing every
+///    state.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub struct Fixed2x2x2 {
     pub(crate) orientation: Orientation<7, 3>,
