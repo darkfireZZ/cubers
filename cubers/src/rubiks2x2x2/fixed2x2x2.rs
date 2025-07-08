@@ -5,7 +5,7 @@ use {
             moves::{Face, MoveKind},
         },
         groups::{Orientation, Permutation},
-        rubiks2x2x2::{DLB, DLF, DRB, DRF, Indexed2x2x2, Rubiks2x2x2, ULB, ULF, URB, URF},
+        rubiks2x2x2::{self, DLB, DLF, DRB, DRF, Indexed2x2x2, Rubiks2x2x2, ULB, ULF, URB, URF},
     },
     std::{
         error::Error,
@@ -43,6 +43,17 @@ pub struct Fixed2x2x2 {
 }
 
 impl Fixed2x2x2 {
+    /// The number of unique states of a 2x2x2 Rubik's Cube.
+    ///
+    /// States identical up to a rotation are counted once.
+    ///
+    /// This is the same as [`Rubiks2x2x2::NUM_STATES_UNIQUE`].
+    /// ```
+    /// # use cubers::rubiks2x2x2::{Rubiks2x2x2, Fixed2x2x2};
+    /// assert_eq!(Fixed2x2x2::NUM_STATES, Rubiks2x2x2::NUM_STATES_UNIQUE);
+    /// ```
+    pub const NUM_STATES: usize = 3674160;
+
     /// The identity element of the 2x2x2 Rubik's Cube group. This is the solved cube.
     pub const IDENTITY: Self = Self {
         orientation: Orientation::IDENTITY,
@@ -119,6 +130,43 @@ impl Fixed2x2x2 {
         permutation: Permutation::from_array_unchecked([ULF, DLF, ULB, URB, URF, DRF, DRB]),
         orientation: Orientation::from_array_unchecked([1, 2, 0, 0, 2, 1, 0]),
     };
+
+    /// Converts this 2x2x2 to a unique index between 0 and [`Self::NUM_STATES`] (exclusive).
+    ///
+    /// Index 0 corresponds to the identity element.
+    /// ```
+    /// # use cubers::rubiks2x2x2::Fixed2x2x2;
+    /// assert_eq!(Fixed2x2x2::IDENTITY.to_index(), 0);
+    /// ```
+    ///
+    /// See [`Fixed2x2x2::from_index`] for the mapping in the other direction.
+    pub fn to_index(&self) -> u32 {
+        (self.orientation.to_index() * rubiks2x2x2::NUM_PERMUTATIONS + self.permutation.to_index())
+            as u32
+    }
+
+    /// Initialize a [`Fixed2x2x2`] from a unique index between 0 and [`Self::NUM_STATES`]
+    /// (exclusive).
+    ///
+    /// Index 0 corresponds to the identity element.
+    /// ```
+    /// # use cubers::rubiks2x2x2::Fixed2x2x2;
+    /// assert_eq!(Fixed2x2x2::from_index(0), Fixed2x2x2::IDENTITY);
+    /// ```
+    ///
+    /// # Panics
+    ///
+    /// Panics if `index` is out of range.
+    /// ```should_panic
+    /// # use cubers::rubiks2x2x2::Fixed2x2x2;
+    /// Fixed2x2x2::from_index(Fixed2x2x2::NUM_STATES as u32);
+    /// ```
+    pub fn from_index(index: u32) -> Self {
+        Self {
+            orientation: Orientation::from_index(index as usize / rubiks2x2x2::NUM_PERMUTATIONS),
+            permutation: Permutation::from_index(index as usize % rubiks2x2x2::NUM_PERMUTATIONS),
+        }
+    }
 }
 
 impl Mul for Fixed2x2x2 {
@@ -185,6 +233,19 @@ impl Distribution<Fixed2x2x2> for StandardUniform {
         Fixed2x2x2 {
             orientation: rng.random(),
             permutation: rng.random(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn index_mapping_bijective() {
+        for index in 0..Fixed2x2x2::NUM_STATES as u32 {
+            let bijected = Fixed2x2x2::from_index(index).to_index();
+            assert_eq!(index, bijected);
         }
     }
 }

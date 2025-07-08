@@ -1,6 +1,6 @@
 use {
     crate::rubiks2x2x2::{
-        Indexed2x2x2, MAX_SOLUTION_LENGTH, MoveTable, NUM_MOVES, NUM_ORIENTATIONS,
+        Fixed2x2x2, Indexed2x2x2, MAX_SOLUTION_LENGTH, MoveTable, NUM_MOVES, NUM_ORIENTATIONS,
         NUM_PERMUTATIONS, Rubiks2x2x2,
     },
     std::sync::Arc,
@@ -188,6 +188,15 @@ impl DistanceTable {
     /// // TODO: Add an 11 move position here:
     /// ```
     pub fn distance(&self, cube: &Rubiks2x2x2) -> usize {
-        self.num_moves(cube.to_fixed_isomorphic().into())
+        self.distance_fixed(&cube.to_fixed_isomorphic())
+    }
+
+    /// Returns the minimum number of moves required to solve `cube` (measured in the half turn
+    /// metric).
+    ///
+    /// This function is analoguous to [`Self::distance`].
+    /// See [`Self::distance`] more information.
+    pub fn distance_fixed(&self, cube: &Fixed2x2x2) -> usize {
+        self.num_moves(cube.into())
     }
 }
