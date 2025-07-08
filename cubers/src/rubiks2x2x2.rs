@@ -12,8 +12,8 @@
 //!
 //! | Solver                  | Time per Solve | Memory Requirement | Optimal Solver |
 //! |-------------------------|----------------|--------------------|----------------|
-//! | [`HeuristicSolver`]     |       ~ 110 µs |            107 KiB |            yes |
-//! | [`DistanceTableSolver`] |       ~ 950 ns |           1.85 MiB |            yes |
+//! | [`HeuristicSolver`]     |       ~ 100 µs |            107 KiB |            yes |
+//! | [`DistanceTableSolver`] |       ~ 360 ns |           1.85 MiB |            yes |
 //!
 //! "Time per Solve" will obviously be different depending on the machine running the solver.
 //! That column only serves as a rough comparison of the relative performance of the solvers.
