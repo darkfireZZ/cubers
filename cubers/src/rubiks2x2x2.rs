@@ -295,17 +295,29 @@ impl Rubiks2x2x2 {
         self.to_fixed_isomorphic() == Fixed2x2x2::IDENTITY
     }
 
-    // TODO: Make more efficient using constmul
     /// Apply a [`Move`] to the cube.
-    pub fn apply_move(mut self, mov: Move) -> Result<Self, ApplyMoveError> {
+    pub fn apply_move(self, mov: Move) -> Result<Self, ApplyMoveError> {
         let turn = match mov.kind {
-            MoveKind::FaceTurn(face) => match face {
-                Face::U => Self::U1,
-                Face::R => Self::R1,
-                Face::F => Self::F1,
-                Face::D => Self::D1,
-                Face::L => Self::L1,
-                Face::B => Self::B1,
+            MoveKind::FaceTurn(face) => match (face, mov.num_turns()) {
+                (Face::U, 1) => Self::U1,
+                (Face::U, 2) => Self::U2,
+                (Face::U, 3) => Self::U3,
+                (Face::R, 1) => Self::R1,
+                (Face::R, 2) => Self::R2,
+                (Face::R, 3) => Self::R3,
+                (Face::F, 1) => Self::F1,
+                (Face::F, 2) => Self::F2,
+                (Face::F, 3) => Self::F3,
+                (Face::D, 1) => Self::D1,
+                (Face::D, 2) => Self::D2,
+                (Face::D, 3) => Self::D3,
+                (Face::L, 1) => Self::L1,
+                (Face::L, 2) => Self::L2,
+                (Face::L, 3) => Self::L3,
+                (Face::B, 1) => Self::B1,
+                (Face::B, 2) => Self::B2,
+                (Face::B, 3) => Self::B3,
+                _ => unreachable!(),
             },
             MoveKind::OuterBlockMove { .. } => {
                 return Err(ApplyMoveError::with_message(
@@ -313,10 +325,17 @@ impl Rubiks2x2x2 {
                     "Wide moves cannot be applied to a 2x2x2 Rubik's Cube",
                 ));
             }
-            MoveKind::Rotation(axis) => match axis {
-                Axis::X => Self::R1 * Self::L1 * Self::L1 * Self::L1,
-                Axis::Y => Self::U1 * Self::D1 * Self::D1 * Self::D1,
-                Axis::Z => Self::F1 * Self::B1 * Self::B1 * Self::B1,
+            MoveKind::Rotation(axis) => match (axis, mov.num_turns()) {
+                (Axis::X, 1) => Self::R1 * Self::L3,
+                (Axis::X, 2) => Self::R2 * Self::L2,
+                (Axis::X, 3) => Self::R3 * Self::L1,
+                (Axis::Y, 1) => Self::U1 * Self::D3,
+                (Axis::Y, 2) => Self::U2 * Self::D2,
+                (Axis::Y, 3) => Self::U3 * Self::D1,
+                (Axis::Z, 1) => Self::F1 * Self::B3,
+                (Axis::Z, 2) => Self::F2 * Self::B2,
+                (Axis::Z, 3) => Self::F3 * Self::B1,
+                _ => unreachable!(),
             },
             MoveKind::SliceMove(_) => {
                 return Err(ApplyMoveError::with_message(
@@ -325,10 +344,7 @@ impl Rubiks2x2x2 {
                 ));
             }
         };
-        for _ in 0..mov.num_turns() {
-            self *= turn;
-        }
-        Ok(self)
+        Ok(self * turn)
     }
 
     /// Apply a sequence of [`Move`]s to the cube.

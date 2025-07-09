@@ -3,10 +3,11 @@ use {
     cubers::{
         alg::Move,
         rubiks2x2x2::{
-            DistanceTable, DistanceTableSolver, HeuristicSolver, MoveTable, PatternDatabase, Rubiks2x2x2,
-        }
+            DistanceTable, DistanceTableSolver, HeuristicSolver, MoveTable, PatternDatabase,
+            Rubiks2x2x2,
+        },
     },
-    rand::{distr::Uniform, Rng, SeedableRng},
+    rand::{Rng, SeedableRng, distr::Uniform},
     rand_chacha::ChaCha8Rng,
     std::{hint::black_box, time::Instant},
 };
