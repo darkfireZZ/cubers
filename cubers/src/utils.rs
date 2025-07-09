@@ -40,7 +40,7 @@ pub(crate) const fn factorial(n: usize) -> usize {
 // FIXME: This may already produce wrong results even if the result fits in a [`usize`].
 /// Ignores overflows. Use only when you're sure the result (and the intermediate calculations)
 /// fit in a [`usize`].
-pub fn binomial_coefficient(n: usize, k: usize) -> usize {
+pub(crate) fn binomial_coefficient(n: usize, k: usize) -> usize {
     if k > n {
         return 0;
     }
