@@ -185,7 +185,9 @@ impl DistanceTable {
     /// // The sexy move requires 4 half turn moves to solve.
     /// let sexy = Rubiks2x2x2::new().apply_alg("R U R' U'".parse::<Alg>().unwrap()).unwrap();
     /// assert_eq!(distance_table.distance(&sexy), 4);
-    /// // TODO: Add an 11 move position here:
+    /// // And this is one of the hard 11-move posiitons.
+    /// let hard = Rubiks2x2x2::new().apply_alg("R2 U R' F U F2 R' U F U2 F'".parse::<Alg>().unwrap()).unwrap();
+    /// assert_eq!(distance_table.distance(&hard), 11);
     /// ```
     pub fn distance(&self, cube: &Rubiks2x2x2) -> usize {
         self.distance_fixed(&cube.to_fixed_isomorphic())
