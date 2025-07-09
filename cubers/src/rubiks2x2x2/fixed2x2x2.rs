@@ -119,15 +119,15 @@ impl Fixed2x2x2 {
     }
 
     pub(crate) const U1: Self = Self {
-        permutation: Permutation::from_array_unchecked([URB, URF, ULF, ULB, DRF, DLF, DRB]),
+        permutation: Permutation::from_array([URB, URF, ULF, ULB, DRF, DLF, DRB]),
         orientation: Orientation::IDENTITY,
     };
     pub(crate) const R1: Self = Self {
-        permutation: Permutation::from_array_unchecked([DRF, ULF, ULB, URF, DRB, DLF, URB]),
+        permutation: Permutation::from_array([DRF, ULF, ULB, URF, DRB, DLF, URB]),
         orientation: Orientation::from_array_unchecked([2, 0, 0, 1, 1, 0, 2]),
     };
     pub(crate) const F1: Self = Self {
-        permutation: Permutation::from_array_unchecked([ULF, DLF, ULB, URB, URF, DRF, DRB]),
+        permutation: Permutation::from_array([ULF, DLF, ULB, URB, URF, DRF, DRB]),
         orientation: Orientation::from_array_unchecked([1, 2, 0, 0, 2, 1, 0]),
     };
 
@@ -196,9 +196,11 @@ impl TryFrom<&Rubiks2x2x2> for Fixed2x2x2 {
                 orientation: Orientation::from_array_unchecked(
                     orientation[0..7].try_into().expect("is slice of length 7"),
                 ),
-                permutation: Permutation::from_array_unchecked(
-                    permutation[0..7].try_into().expect("is slice of length 7"),
-                ),
+                permutation: unsafe {
+                    Permutation::from_array_unchecked(
+                        permutation[0..7].try_into().expect("is slice of length 7"),
+                    )
+                },
             })
         } else {
             Err(NotConvertibleToFixed2x2x2)

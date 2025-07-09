@@ -200,7 +200,7 @@ impl CubeSymmetry {
 impl CubeSymmetry {
     /// A 90 degrees clockwise rotation around the x-Axis.
     pub const X1: Self = Self {
-        index: (Permutation::from_array_unchecked([2, 3, 1, 0]).to_index() as u8) << 1,
+        index: (Permutation::from_array([2, 3, 1, 0]).to_index() as u8) << 1,
     };
     /// A 180 degrees rotation around the x-Axis.
     pub const X2: Self = Self::X1.const_mul(Self::X1);
@@ -208,7 +208,7 @@ impl CubeSymmetry {
     pub const X3: Self = Self::X1.inverse();
     /// A 90 degrees clockwise rotation around the y-Axis.
     pub const Y1: Self = Self {
-        index: (Permutation::from_array_unchecked([3, 0, 1, 2]).to_index() as u8) << 1,
+        index: (Permutation::from_array([3, 0, 1, 2]).to_index() as u8) << 1,
     };
     /// A 180 degrees rotation around the y-Axis.
     pub const Y2: Self = Self::Y1.const_mul(Self::Y1);
@@ -216,7 +216,7 @@ impl CubeSymmetry {
     pub const Y3: Self = Self::Y1.inverse();
     /// A 90 degrees clockwise rotation around the z-Axis.
     pub const Z1: Self = Self {
-        index: (Permutation::from_array_unchecked([1, 3, 0, 2]).to_index() as u8) << 1,
+        index: (Permutation::from_array([1, 3, 0, 2]).to_index() as u8) << 1,
     };
     /// A 180 degrees rotation around the z-Axis.
     pub const Z2: Self = Self::Z1.const_mul(Self::Z1);

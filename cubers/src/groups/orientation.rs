@@ -68,6 +68,18 @@ impl<const N: usize, const P: u8> Orientation<N, P> {
         }
     }
 
+    /// `const` [`Mul`] implementation.
+    pub(crate) const fn const_mul(lhs: &Permutation<N>, rhs: &Self) -> Self {
+        Self {
+            inner: CyclicGroupProduct::const_mul(lhs, &rhs.inner),
+        }
+    }
+
+    /// `const` [`AddAssign`] implementation
+    pub(crate) const fn const_add(&mut self, rhs: &Self) {
+        self.inner.const_add(&rhs.inner)
+    }
+
     /// Returns the array representation of the orientation.
     pub fn as_array(&self) -> &[u8; N] {
         self.inner.as_array()

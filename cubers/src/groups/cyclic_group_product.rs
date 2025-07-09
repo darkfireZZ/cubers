@@ -62,6 +62,22 @@ impl<const N: usize, const P: u8> CyclicGroupProduct<N, P> {
         }
     }
 
+    /// `const` in-place addition.
+    pub(crate) const fn const_add(&mut self, rhs: &Self) {
+        let mut i = 0;
+        while i < N {
+            self.value[i] = (self.value[i] + rhs.value[i]) % P;
+            i += 1;
+        }
+    }
+
+    /// `const` [`Mul`] implementation.
+    pub(crate) const fn const_mul(lhs: &Permutation<N>, rhs: &Self) -> Self {
+        Self {
+            value: lhs.const_permute_array(&rhs.value),
+        }
+    }
+
     /// Get the inverse of this group element.
     ///
     /// # Examples
@@ -122,9 +138,7 @@ impl<const N: usize, const P: u8> AddAssign for CyclicGroupProduct<N, P> {
 
 impl<const N: usize, const P: u8> AddAssign<&Self> for CyclicGroupProduct<N, P> {
     fn add_assign(&mut self, rhs: &Self) {
-        for (elem, rhs_elem) in self.value.iter_mut().zip(&rhs.value) {
-            *elem = (*elem + rhs_elem) % P;
-        }
+        self.const_add(rhs)
     }
 }
 

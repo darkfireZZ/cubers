@@ -6,7 +6,9 @@ use {
         array,
         error::Error,
         fmt::{self, Display, Formatter},
+        mem::MaybeUninit,
         ops::{Mul, MulAssign},
+        ptr,
     },
 };
 
@@ -69,14 +71,16 @@ impl<const N: usize> Permutation<N> {
     }
 
     /// Returns true if the given array contains every integer up to `N` exactly once.
-    fn array_is_permutation(perm: &[usize; N]) -> bool {
+    const fn array_is_permutation(perm: &[usize; N]) -> bool {
         let mut contained = [false; N];
-        for num in perm {
-            if contained[*num] {
+        let mut i = 0;
+        while i < N {
+            if contained[perm[i]] {
                 return false;
             } else {
-                contained[*num] = true;
+                contained[perm[i]] = true;
             }
+            i += 1;
         }
         true
     }
@@ -86,12 +90,48 @@ impl<const N: usize> Permutation<N> {
     /// The identity permutation.
     pub const IDENTITY: Self = Self::identity();
 
+    /// Creates a permutation from an array.
+    ///
+    /// The array should specify at each position what index of the permuted object is placed at that
+    /// position.
+    ///
+    /// # Errors
+    ///
+    /// The given array must contain every non-negative integer up to `N` exactly once.
+    /// Otherwise an error is returned.
+    pub const fn try_from_array(perm: [usize; N]) -> Result<Self, NotAPermutation> {
+        if Self::array_is_permutation(&perm) {
+            Ok(Self { perm })
+        } else {
+            Err(NotAPermutation {})
+        }
+    }
+
+    /// Panicking version of [`Self::try_from_array`].
+    ///
+    /// See [`Self::try_from_array`] for more information.
+    ///
+    /// # Panics
+    ///
+    /// This function panics whenever [`Self::try_from_array`] would return an error.
+    pub const fn from_array(perm: [usize; N]) -> Self {
+        match Self::try_from_array(perm) {
+            Ok(perm) => perm,
+            Err(_) => panic!("Not a valid permutation"),
+        }
+    }
+
     /// Creates a permutation from an array without validation.
     ///
-    /// Use [`Self::try_from`] instead unless absolutely certain that the given array is a valid
+    /// Use [`Self::from_array`] instead unless absolutely certain that the given array is a valid
     /// permutation.
     /// That is, it contains every non-negative integer up to `N` exactly once.
-    pub const fn from_array_unchecked(perm: [usize; N]) -> Self {
+    ///
+    /// # Safety
+    ///
+    /// This function is safe as long as the given array contains every non-negative integer up to
+    /// `N` exactly once.
+    pub const unsafe fn from_array_unchecked(perm: [usize; N]) -> Self {
         Self { perm }
     }
 
@@ -141,6 +181,17 @@ impl<const N: usize> Permutation<N> {
     /// All elements of the array are cloned once in the process.
     pub fn permute_array<T: Clone>(&self, array: &[T; N]) -> [T; N] {
         array::from_fn(|idx| array[self.perm[idx]].clone())
+    }
+
+    /// `const` implementation of [`Self::permute_array`].
+    pub(crate) const fn const_permute_array<T: Copy>(&self, array: &[T; N]) -> [T; N] {
+        let mut result: [MaybeUninit<T>; N] = [const { MaybeUninit::uninit() }; N];
+        let mut i = 0;
+        while i < N {
+            result[i].write(array[self.perm[i]]);
+            i += 1;
+        }
+        unsafe { ptr::read(&result as *const _ as *const [T; N]) }
     }
 
     /// `const` [`Mul`] implementation.
@@ -230,7 +281,7 @@ impl<const N: usize> Permutation<N> {
             index /= i + 1;
             i += 1;
         }
-        Self::from_array_unchecked(perm)
+        Self { perm }
     }
 }
 
@@ -287,28 +338,15 @@ impl<const N: usize> Distribution<Permutation<N>> for StandardUniform {
     fn sample<R: Rng + ?Sized>(&self, rng: &mut R) -> Permutation<N> {
         let mut array = Permutation::<N>::IDENTITY.perm;
         array.shuffle(rng);
-        Permutation::from_array_unchecked(array)
+        Permutation { perm: array }
     }
 }
 
 impl<const N: usize> TryFrom<[usize; N]> for Permutation<N> {
     type Error = NotAPermutation;
 
-    /// Creates a permutation from an array.
-    ///
-    /// The array should specify at each position what index of the permuted object is placed at that
-    /// position.
-    ///
-    /// # Errors
-    ///
-    /// The given array must contain every non-negative integer up to `N` exactly once.
-    /// Otherwise an error is returned.
     fn try_from(perm: [usize; N]) -> Result<Self, Self::Error> {
-        if Self::array_is_permutation(&perm) {
-            Ok(Self { perm })
-        } else {
-            Err(NotAPermutation {})
-        }
+        Self::try_from_array(perm)
     }
 }
 
@@ -370,8 +408,7 @@ mod tests {
         for _ in 0..REPS {
             let p1: Permutation<13> = rng.random();
             let p2: Permutation<13> = rng.random();
-            let permute_array_mul =
-                Permutation::from_array_unchecked(p1.permute_array(p2.as_array()));
+            let permute_array_mul = Permutation::from_array(p1.permute_array(p2.as_array()));
             assert_eq!(&p1 * &p2, permute_array_mul);
         }
     }

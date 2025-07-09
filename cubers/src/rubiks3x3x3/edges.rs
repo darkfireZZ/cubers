@@ -117,65 +117,47 @@ impl Edges {
 
     /// Edges with the U-face rotated 90 degrees clockwise.
     pub const U1: Self = Self {
-        permutation: Permutation::from_array_unchecked([
-            UB, UR, UF, UL, DR, DF, DL, DB, FR, FL, BL, BR,
-        ]),
+        permutation: Permutation::from_array([UB, UR, UF, UL, DR, DF, DL, DB, FR, FL, BL, BR]),
         orientation: Orientation::IDENTITY,
     };
     /// Edges with the R-face rotated 90 degrees clockwise.
     pub const R1: Self = Self {
-        permutation: Permutation::from_array_unchecked([
-            FR, UF, UL, UB, BR, DF, DL, DB, DR, FL, BL, UR,
-        ]),
+        permutation: Permutation::from_array([FR, UF, UL, UB, BR, DF, DL, DB, DR, FL, BL, UR]),
         orientation: Orientation::IDENTITY,
     };
     /// Edges with the F-face rotated 90 degrees clockwise.
     pub const F1: Self = Self {
-        permutation: Permutation::from_array_unchecked([
-            UR, FL, UL, UB, DR, FR, DL, DB, UF, DF, BL, BR,
-        ]),
+        permutation: Permutation::from_array([UR, FL, UL, UB, DR, FR, DL, DB, UF, DF, BL, BR]),
         orientation: Orientation::from_array_unchecked([0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0]),
     };
     /// Edges with the D-face rotated 90 degrees clockwise.
     pub const D1: Self = Self {
-        permutation: Permutation::from_array_unchecked([
-            UR, UF, UL, UB, DF, DL, DB, DR, FR, FL, BL, BR,
-        ]),
+        permutation: Permutation::from_array([UR, UF, UL, UB, DF, DL, DB, DR, FR, FL, BL, BR]),
         orientation: Orientation::IDENTITY,
     };
     /// Edges with the L-face rotated 90 degrees clockwise.
     pub const L1: Self = Self {
-        permutation: Permutation::from_array_unchecked([
-            UR, UF, BL, UB, DR, DF, FL, DB, FR, UL, DL, BR,
-        ]),
+        permutation: Permutation::from_array([UR, UF, BL, UB, DR, DF, FL, DB, FR, UL, DL, BR]),
         orientation: Orientation::IDENTITY,
     };
     /// Edges with the B-face rotated 90 degrees clockwise.
     pub const B1: Self = Self {
-        permutation: Permutation::from_array_unchecked([
-            UR, UF, UL, BR, DR, DF, DL, BL, FR, FL, UB, DB,
-        ]),
+        permutation: Permutation::from_array([UR, UF, UL, BR, DR, DF, DL, BL, FR, FL, UB, DB]),
         orientation: Orientation::from_array_unchecked([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1]),
     };
     /// Edges with the E-slice turned once.
     pub const E1: Self = Self {
-        permutation: Permutation::from_array_unchecked([
-            UR, UF, UL, UB, DR, DF, DL, DB, FL, BL, BR, FR,
-        ]),
+        permutation: Permutation::from_array([UR, UF, UL, UB, DR, DF, DL, DB, FL, BL, BR, FR]),
         orientation: Orientation::from_array_unchecked([0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1]),
     };
     /// Edges with the M-slice turned once.
     pub const M1: Self = Self {
-        permutation: Permutation::from_array_unchecked([
-            UR, UB, UL, DB, DR, UF, DL, DF, FR, FL, BL, BR,
-        ]),
+        permutation: Permutation::from_array([UR, UB, UL, DB, DR, UF, DL, DF, FR, FL, BL, BR]),
         orientation: Orientation::from_array_unchecked([0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0]),
     };
     /// Edges with the S-slice turned once.
     pub const S1: Self = Self {
-        permutation: Permutation::from_array_unchecked([
-            UL, UF, DL, UB, UR, DF, DR, DB, FR, FL, BL, BR,
-        ]),
+        permutation: Permutation::from_array([UL, UF, DL, UB, UR, DF, DR, DB, FR, FL, BL, BR]),
         orientation: Orientation::from_array_unchecked([1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0]),
     };
 }

@@ -27,12 +27,10 @@ impl Edges {
             self.get_e_slice_permutation_index() < 24,
             "E-slice edges not all located in E-slice"
         );
-        Permutation::<8>::from_array_unchecked(
-            self.permutation.as_array()[0..8]
-                .try_into()
-                .expect("is always of length 8"),
-        )
-        .to_index()
+        let perm = self.permutation.as_array()[0..8]
+            .try_into()
+            .expect("is always of length 8");
+        unsafe { Permutation::<8>::from_array_unchecked(perm) }.to_index()
     }
 
     /// Decode the positions of the U- and D-layer edges from a unique index.
@@ -48,7 +46,7 @@ impl Edges {
         perm[0..8].copy_from_slice(ud_edge_perm.as_array());
         // We also need to set the E-slice edges to leave the permutation in a valid state.
         perm[8..12].copy_from_slice(&E_EDGES);
-        self.permutation = Permutation::from_array_unchecked(perm);
+        self.permutation = unsafe { Permutation::from_array_unchecked(perm) };
     }
 
     /// Encode the positions of the E-slice edges FR, FL, BL, BR in a unique index.
@@ -126,7 +124,7 @@ impl Edges {
             }
         }
 
-        self.permutation = Permutation::from_array_unchecked(permutation);
+        self.permutation = unsafe { Permutation::from_array_unchecked(permutation) };
     }
 
     /// Encode the positions of the U-layer edges UR, UF, UL, UB in a unique index.
@@ -215,7 +213,7 @@ impl Edges {
 
         permutation.rotate_left(4);
 
-        self.permutation = Permutation::from_array_unchecked(permutation);
+        self.permutation = unsafe { Permutation::from_array_unchecked(permutation) };
     }
 
     /// Encode the positions of the D-layer edges DR, DF, DL, DB in a unique index.
@@ -301,7 +299,7 @@ impl Edges {
 
         permutation.rotate_left(4);
 
-        self.permutation = Permutation::from_array_unchecked(permutation);
+        self.permutation = unsafe { Permutation::from_array_unchecked(permutation) };
     }
 }
 
