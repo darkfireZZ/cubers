@@ -73,7 +73,7 @@ impl Fixed2x2x2 {
     }
 
     /// Apply a [`Move`] to the cube.
-    pub fn apply_move(mut self, mov: Move) -> Result<Self, ApplyMoveError> {
+    pub fn apply_move(self, mov: Move) -> Result<Self, ApplyMoveError> {
         let turn = match mov.kind {
             MoveKind::FaceTurn(face) => match (face, mov.num_turns()) {
                 (Face::U, 1) => Self::U1,

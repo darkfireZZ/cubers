@@ -3,7 +3,6 @@ use {
     std::ops::{Mul, MulAssign},
 };
 
-// TODO: Simplify inverse to a bitflip operation
 // TODO: Document internal implementation
 
 #[cfg(feature = "rand")]
