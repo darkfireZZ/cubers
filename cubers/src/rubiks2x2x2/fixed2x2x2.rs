@@ -60,6 +60,11 @@ impl Fixed2x2x2 {
         permutation: Permutation::IDENTITY,
     };
 
+    /// Create a new [`Fixed2x2x2`]. Returns [`Self::IDENTITY`].
+    pub const fn new() -> Self {
+        Self::IDENTITY
+    }
+
     /// Test if this cube is solved.
     ///
     /// This is the same as comparing to [`Self::IDENTITY`].
@@ -166,6 +171,12 @@ impl Fixed2x2x2 {
             orientation: Orientation::from_index(index as usize / rubiks2x2x2::NUM_PERMUTATIONS),
             permutation: Permutation::from_index(index as usize % rubiks2x2x2::NUM_PERMUTATIONS),
         }
+    }
+}
+
+impl Default for Fixed2x2x2 {
+    fn default() -> Self {
+        Self::IDENTITY
     }
 }
 

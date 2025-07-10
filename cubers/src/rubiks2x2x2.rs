@@ -173,7 +173,7 @@ impl Rubiks2x2x2 {
     pub const NUM_STATES_UNIQUE: usize = 3674160; // 7! * 3**6
 
     /// Create a new [`Rubiks2x2x2`]. Returns [`Self::IDENTITY`].
-    pub fn new() -> Self {
+    pub const fn new() -> Self {
         Self::IDENTITY
     }
 
