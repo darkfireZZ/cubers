@@ -72,20 +72,26 @@ impl Fixed2x2x2 {
         *self == Self::IDENTITY
     }
 
-    // TODO: Make more efficient
     /// Apply a [`Move`] to the cube.
     pub fn apply_move(mut self, mov: Move) -> Result<Self, ApplyMoveError> {
         let turn = match mov.kind {
-            MoveKind::FaceTurn(face) => match face {
-                Face::U => Self::U1,
-                Face::R => Self::R1,
-                Face::F => Self::F1,
-                Face::D | Face::L | Face::B => {
+            MoveKind::FaceTurn(face) => match (face, mov.num_turns()) {
+                (Face::U, 1) => Self::U1,
+                (Face::U, 2) => Self::U2,
+                (Face::U, 3) => Self::U3,
+                (Face::R, 1) => Self::R1,
+                (Face::R, 2) => Self::R2,
+                (Face::R, 3) => Self::R3,
+                (Face::F, 1) => Self::F1,
+                (Face::F, 2) => Self::F2,
+                (Face::F, 3) => Self::F3,
+                (Face::D | Face::L | Face::B, _) => {
                     return Err(ApplyMoveError::with_message(
                         ApplyMoveErrorKind::NotSupported,
                         "Only U-, R- and F-layer moves are supported",
                     ));
                 }
+                _ => unreachable!(),
             },
             MoveKind::OuterBlockMove { .. } => {
                 return Err(ApplyMoveError::with_message(
@@ -106,10 +112,7 @@ impl Fixed2x2x2 {
                 ));
             }
         };
-        for _ in 0..mov.num_turns() {
-            self *= turn;
-        }
-        Ok(self)
+        Ok(self * turn)
     }
 
     /// Apply a sequence of [`Move`]s to the cube.
@@ -123,17 +126,55 @@ impl Fixed2x2x2 {
         Ok(self)
     }
 
+    /// `const` [`Mul`] implementation
+    const fn const_mul(&mut self, rhs: &Self) {
+        let mut new_orientation = rhs.orientation;
+        new_orientation.const_add(&Orientation::const_mul(&rhs.permutation, &self.orientation));
+        self.orientation = new_orientation;
+        self.permutation = rhs.permutation.const_mul(&self.permutation);
+    }
+
     pub(crate) const U1: Self = Self {
         permutation: Permutation::from_array([URB, URF, ULF, ULB, DRF, DLF, DRB]),
         orientation: Orientation::IDENTITY,
+    };
+    pub(crate) const U2: Self = {
+        let mut u2 = Self::U1;
+        u2.const_mul(&Self::U1);
+        u2
+    };
+    pub(crate) const U3: Self = {
+        let mut u3 = Self::U2;
+        u3.const_mul(&Self::U1);
+        u3
     };
     pub(crate) const R1: Self = Self {
         permutation: Permutation::from_array([DRF, ULF, ULB, URF, DRB, DLF, URB]),
         orientation: Orientation::from_array_unchecked([2, 0, 0, 1, 1, 0, 2]),
     };
+    pub(crate) const R2: Self = {
+        let mut r2 = Self::R1;
+        r2.const_mul(&Self::R1);
+        r2
+    };
+    pub(crate) const R3: Self = {
+        let mut r3 = Self::R2;
+        r3.const_mul(&Self::R1);
+        r3
+    };
     pub(crate) const F1: Self = Self {
         permutation: Permutation::from_array([ULF, DLF, ULB, URB, URF, DRF, DRB]),
         orientation: Orientation::from_array_unchecked([1, 2, 0, 0, 2, 1, 0]),
+    };
+    pub(crate) const F2: Self = {
+        let mut f2 = Self::F1;
+        f2.const_mul(&Self::F1);
+        f2
+    };
+    pub(crate) const F3: Self = {
+        let mut f3 = Self::F2;
+        f3.const_mul(&Self::F1);
+        f3
     };
 
     /// Converts this 2x2x2 to a unique index between 0 and [`Self::NUM_STATES`] (exclusive).
