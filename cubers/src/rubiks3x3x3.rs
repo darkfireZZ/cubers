@@ -106,6 +106,12 @@ impl Rubiks3x3x3 {
         }
         Ok(self)
     }
+
+    /// `const` [`Mul`] implementation
+    const fn const_mul(&mut self, rhs: &Self) {
+        self.corners.const_mul(&rhs.corners);
+        self.edges.const_mul(&rhs.edges);
+    }
 }
 
 /// Associated constants.
@@ -136,6 +142,28 @@ impl Rubiks3x3x3 {
         corners: Corners::U1,
         edges: Edges::U1,
     };
+    /// Cube with the U-face rotated 180 degrees.
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
+    /// let cube = Rubiks3x3x3::IDENTITY.apply_move(Move::U2).unwrap();
+    /// assert_eq!(cube, Rubiks3x3x3::U2);
+    /// ```
+    pub const U2: Self = Self {
+        corners: Corners::U2,
+        edges: Edges::U2,
+    };
+    /// Cube with the U-face rotated 90 degrees counterclockwise.
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
+    /// let cube = Rubiks3x3x3::IDENTITY.apply_move(Move::U3).unwrap();
+    /// assert_eq!(cube, Rubiks3x3x3::U3);
+    /// ```
+    pub const U3: Self = Self {
+        corners: Corners::U3,
+        edges: Edges::U3,
+    };
     /// Cube with the R-face rotated 90 degrees clockwise.
     ///
     /// ```
@@ -146,6 +174,28 @@ impl Rubiks3x3x3 {
     pub const R1: Self = Self {
         corners: Corners::R1,
         edges: Edges::R1,
+    };
+    /// Cube with the R-face rotated 180 degrees.
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
+    /// let cube = Rubiks3x3x3::IDENTITY.apply_move(Move::R2).unwrap();
+    /// assert_eq!(cube, Rubiks3x3x3::R2);
+    /// ```
+    pub const R2: Self = Self {
+        corners: Corners::R2,
+        edges: Edges::R2,
+    };
+    /// Cube with the R-face rotated 90 degrees counterclockwise.
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
+    /// let cube = Rubiks3x3x3::IDENTITY.apply_move(Move::R3).unwrap();
+    /// assert_eq!(cube, Rubiks3x3x3::R3);
+    /// ```
+    pub const R3: Self = Self {
+        corners: Corners::R3,
+        edges: Edges::R3,
     };
     /// Cube with the F-face rotated 90 degrees clockwise.
     ///
@@ -158,6 +208,28 @@ impl Rubiks3x3x3 {
         corners: Corners::F1,
         edges: Edges::F1,
     };
+    /// Cube with the F-face rotated 180 degrees.
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
+    /// let cube = Rubiks3x3x3::IDENTITY.apply_move(Move::F2).unwrap();
+    /// assert_eq!(cube, Rubiks3x3x3::F2);
+    /// ```
+    pub const F2: Self = Self {
+        corners: Corners::F2,
+        edges: Edges::F2,
+    };
+    /// Cube with the F-face rotated 90 degrees counterclockwise.
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
+    /// let cube = Rubiks3x3x3::IDENTITY.apply_move(Move::F3).unwrap();
+    /// assert_eq!(cube, Rubiks3x3x3::F3);
+    /// ```
+    pub const F3: Self = Self {
+        corners: Corners::F3,
+        edges: Edges::F3,
+    };
     /// Cube with the D-face rotated 90 degrees clockwise.
     ///
     /// ```
@@ -168,6 +240,28 @@ impl Rubiks3x3x3 {
     pub const D1: Self = Self {
         corners: Corners::D1,
         edges: Edges::D1,
+    };
+    /// Cube with the D-face rotated 180 degrees.
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
+    /// let cube = Rubiks3x3x3::IDENTITY.apply_move(Move::D2).unwrap();
+    /// assert_eq!(cube, Rubiks3x3x3::D2);
+    /// ```
+    pub const D2: Self = Self {
+        corners: Corners::D2,
+        edges: Edges::D2,
+    };
+    /// Cube with the D-face rotated 90 degrees counterclockwise.
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
+    /// let cube = Rubiks3x3x3::IDENTITY.apply_move(Move::D3).unwrap();
+    /// assert_eq!(cube, Rubiks3x3x3::D3);
+    /// ```
+    pub const D3: Self = Self {
+        corners: Corners::D3,
+        edges: Edges::D3,
     };
     /// Cube with the L-face rotated 90 degrees clockwise.
     ///
@@ -180,6 +274,28 @@ impl Rubiks3x3x3 {
         corners: Corners::L1,
         edges: Edges::L1,
     };
+    /// Cube with the L-face rotated 180 degrees.
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
+    /// let cube = Rubiks3x3x3::IDENTITY.apply_move(Move::L2).unwrap();
+    /// assert_eq!(cube, Rubiks3x3x3::L2);
+    /// ```
+    pub const L2: Self = Self {
+        corners: Corners::L2,
+        edges: Edges::L2,
+    };
+    /// Cube with the L-face rotated 90 degrees counterclockwise.
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
+    /// let cube = Rubiks3x3x3::IDENTITY.apply_move(Move::L3).unwrap();
+    /// assert_eq!(cube, Rubiks3x3x3::L3);
+    /// ```
+    pub const L3: Self = Self {
+        corners: Corners::L3,
+        edges: Edges::L3,
+    };
     /// Cube with the B-face rotated 90 degrees clockwise.
     ///
     /// ```
@@ -191,6 +307,29 @@ impl Rubiks3x3x3 {
         corners: Corners::B1,
         edges: Edges::B1,
     };
+    /// Cube with the B-face rotated 180 degrees.
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
+    /// let cube = Rubiks3x3x3::IDENTITY.apply_move(Move::B2).unwrap();
+    /// assert_eq!(cube, Rubiks3x3x3::B2);
+    /// ```
+    pub const B2: Self = Self {
+        corners: Corners::B2,
+        edges: Edges::B2,
+    };
+    /// Cube with the B-face rotated 90 degrees counterclockwise.
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
+    /// let cube = Rubiks3x3x3::IDENTITY.apply_move(Move::B3).unwrap();
+    /// assert_eq!(cube, Rubiks3x3x3::B3);
+    /// ```
+    pub const B3: Self = Self {
+        corners: Corners::B3,
+        edges: Edges::B3,
+    };
+    // FIXME: Add slice moves here?
 }
 
 impl Default for Rubiks3x3x3 {

@@ -33,14 +33,14 @@ impl MoveTable {
         let mut cube = Fixed2x2x2::IDENTITY;
         let moves = [
             Fixed2x2x2::U1,
-            Fixed2x2x2::U1 * Fixed2x2x2::U1,
-            Fixed2x2x2::U1 * Fixed2x2x2::U1 * Fixed2x2x2::U1,
+            Fixed2x2x2::U2,
+            Fixed2x2x2::U3,
             Fixed2x2x2::R1,
-            Fixed2x2x2::R1 * Fixed2x2x2::R1,
-            Fixed2x2x2::R1 * Fixed2x2x2::R1 * Fixed2x2x2::R1,
+            Fixed2x2x2::R2,
+            Fixed2x2x2::R3,
             Fixed2x2x2::F1,
-            Fixed2x2x2::F1 * Fixed2x2x2::F1,
-            Fixed2x2x2::F1 * Fixed2x2x2::F1 * Fixed2x2x2::F1,
+            Fixed2x2x2::F2,
+            Fixed2x2x2::F3,
         ];
 
         let mut orientation_table = Arc::new_uninit_slice(NUM_PERMUTATIONS * NUM_MOVES);

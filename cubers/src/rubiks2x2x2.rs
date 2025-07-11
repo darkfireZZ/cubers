@@ -431,7 +431,7 @@ impl Rubiks2x2x2 {
     }
 
     /// `const` [`Mul`] implementation
-    const fn const_mul(&mut self, rhs: &Self) {
+    pub(crate) const fn const_mul(&mut self, rhs: &Self) {
         let mut new_orientation = rhs.orientation;
         new_orientation.const_add(&Orientation::const_mul(&rhs.permutation, &self.orientation));
         self.orientation = new_orientation;

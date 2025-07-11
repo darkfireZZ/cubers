@@ -44,26 +44,25 @@ impl MoveTable {
     /// See the [struct-level documentation](MoveTable) for more information.
     #[allow(clippy::new_without_default)]
     pub fn new() -> Self {
-        // TODO: Implement const multiplication
         let moves = [
             Rubiks3x3x3::U1,
-            Rubiks3x3x3::U1 * Rubiks3x3x3::U1,
-            Rubiks3x3x3::U1 * Rubiks3x3x3::U1 * Rubiks3x3x3::U1,
+            Rubiks3x3x3::U2,
+            Rubiks3x3x3::U3,
             Rubiks3x3x3::R1,
-            Rubiks3x3x3::R1 * Rubiks3x3x3::R1,
-            Rubiks3x3x3::R1 * Rubiks3x3x3::R1 * Rubiks3x3x3::R1,
+            Rubiks3x3x3::R2,
+            Rubiks3x3x3::R3,
             Rubiks3x3x3::F1,
-            Rubiks3x3x3::F1 * Rubiks3x3x3::F1,
-            Rubiks3x3x3::F1 * Rubiks3x3x3::F1 * Rubiks3x3x3::F1,
+            Rubiks3x3x3::F2,
+            Rubiks3x3x3::F3,
             Rubiks3x3x3::D1,
-            Rubiks3x3x3::D1 * Rubiks3x3x3::D1,
-            Rubiks3x3x3::D1 * Rubiks3x3x3::D1 * Rubiks3x3x3::D1,
+            Rubiks3x3x3::D2,
+            Rubiks3x3x3::D3,
             Rubiks3x3x3::L1,
-            Rubiks3x3x3::L1 * Rubiks3x3x3::L1,
-            Rubiks3x3x3::L1 * Rubiks3x3x3::L1 * Rubiks3x3x3::L1,
+            Rubiks3x3x3::L2,
+            Rubiks3x3x3::L3,
             Rubiks3x3x3::B1,
-            Rubiks3x3x3::B1 * Rubiks3x3x3::B1,
-            Rubiks3x3x3::B1 * Rubiks3x3x3::B1 * Rubiks3x3x3::B1,
+            Rubiks3x3x3::B2,
+            Rubiks3x3x3::B3,
         ];
 
         let mut corners = Corners::IDENTITY;
