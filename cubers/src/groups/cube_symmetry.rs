@@ -3,8 +3,6 @@ use {
     std::ops::{Mul, MulAssign},
 };
 
-// TODO: Document internal implementation
-
 #[cfg(feature = "rand")]
 use rand::{
     Rng,
@@ -17,6 +15,15 @@ use rand::{
 /// This group is typically called the _octahedral group_ or _cube group_.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub struct CubeSymmetry {
+    // Internally, we represent a symmetry by an index from 0 to 48 (exclusive).
+    //
+    // In order to generate the indices we use the fact that the cube group is isometric to
+    // S_4 x Z_2 where S_4 corresponds to the permutation of the 4 corner-corner axes and Z_2
+    // corresponds to whether the group element is orientation preserving.
+    //
+    // We map group elements to unique indices by encoding in the first bit of the index whether
+    // the group element is orientation preserving and adding to that the unique index of the
+    // permutation of the axes left-shifted by one.
     index: u8,
 }
 
