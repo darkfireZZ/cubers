@@ -47,13 +47,26 @@ impl Edges {
     /// Apply a [`Move`] to the edges.
     pub fn apply_move(mut self, mov: Move) -> Result<Self, ApplyMoveError> {
         let turn = match mov.kind {
-            MoveKind::FaceTurn(face) => match face {
-                Face::U => Self::U1,
-                Face::R => Self::R1,
-                Face::F => Self::F1,
-                Face::D => Self::D1,
-                Face::L => Self::L1,
-                Face::B => Self::B1,
+            MoveKind::FaceTurn(face) => match (face, mov.num_turns()) {
+                (Face::U, 1) => Self::U1,
+                (Face::U, 2) => Self::U2,
+                (Face::U, 3) => Self::U3,
+                (Face::R, 1) => Self::R1,
+                (Face::R, 2) => Self::R2,
+                (Face::R, 3) => Self::R3,
+                (Face::F, 1) => Self::F1,
+                (Face::F, 2) => Self::F2,
+                (Face::F, 3) => Self::F3,
+                (Face::D, 1) => Self::D1,
+                (Face::D, 2) => Self::D2,
+                (Face::D, 3) => Self::D3,
+                (Face::L, 1) => Self::L1,
+                (Face::L, 2) => Self::L2,
+                (Face::L, 3) => Self::L3,
+                (Face::B, 1) => Self::B1,
+                (Face::B, 2) => Self::B2,
+                (Face::B, 3) => Self::B3,
+                _ => unreachable!(),
             },
             MoveKind::OuterBlockMove { face, num_layers } => {
                 if num_layers != 2 {
@@ -63,36 +76,54 @@ impl Edges {
                     ));
                 }
                 debug_assert_eq!(num_layers, 2);
-                match face {
-                    Face::U => Self::U1 * Self::E1 * Self::E1 * Self::E1,
-                    Face::R => Self::R1 * Self::M1 * Self::M1 * Self::M1,
-                    Face::F => Self::F1 * Self::S1,
-                    Face::D => Self::D1 * Self::E1,
-                    Face::L => Self::L1 * Self::M1,
-                    Face::B => Self::B1 * Self::S1 * Self::S1 * Self::S1,
+                match (face, mov.num_turns()) {
+                    (Face::U, 1) => Self::U1 * Self::E3,
+                    (Face::U, 2) => Self::U2 * Self::E2,
+                    (Face::U, 3) => Self::U3 * Self::E1,
+                    (Face::R, 1) => Self::R1 * Self::M3,
+                    (Face::R, 2) => Self::R2 * Self::M2,
+                    (Face::R, 3) => Self::R3 * Self::M1,
+                    (Face::F, 1) => Self::F1 * Self::S1,
+                    (Face::F, 2) => Self::F2 * Self::S2,
+                    (Face::F, 3) => Self::F3 * Self::S3,
+                    (Face::D, 1) => Self::D1 * Self::E1,
+                    (Face::D, 2) => Self::D2 * Self::E2,
+                    (Face::D, 3) => Self::D3 * Self::E3,
+                    (Face::L, 1) => Self::L1 * Self::M1,
+                    (Face::L, 2) => Self::L2 * Self::M2,
+                    (Face::L, 3) => Self::L3 * Self::M3,
+                    (Face::B, 1) => Self::B1 * Self::S3,
+                    (Face::B, 2) => Self::B2 * Self::S2,
+                    (Face::B, 3) => Self::B3 * Self::S1,
+                    _ => unreachable!(),
                 }
             }
-            MoveKind::Rotation(axis) => match axis {
-                Axis::X => {
-                    let l_wide = Self::L1 * Self::M1;
-                    Self::R1 * l_wide * l_wide * l_wide
-                }
-                Axis::Y => {
-                    let d_wide = Self::D1 * Self::E1;
-                    Self::U1 * d_wide * d_wide * d_wide
-                }
-                Axis::Z => Self::F1 * Self::S1 * Self::B1 * Self::B1 * Self::B1,
+            MoveKind::Rotation(axis) => match (axis, mov.num_turns()) {
+                (Axis::X, 1) => Self::X1,
+                (Axis::X, 2) => Self::X2,
+                (Axis::X, 3) => Self::X3,
+                (Axis::Y, 1) => Self::Y1,
+                (Axis::Y, 2) => Self::Y2,
+                (Axis::Y, 3) => Self::Y3,
+                (Axis::Z, 1) => Self::Z1,
+                (Axis::Z, 2) => Self::Z2,
+                (Axis::Z, 3) => Self::Z3,
+                _ => unreachable!(),
             },
-            MoveKind::SliceMove(slice) => match slice {
-                Slice::E => Self::E1,
-                Slice::M => Self::M1,
-                Slice::S => Self::S1,
+            MoveKind::SliceMove(slice) => match (slice, mov.num_turns()) {
+                (Slice::E, 1) => Self::E1,
+                (Slice::E, 2) => Self::E2,
+                (Slice::E, 3) => Self::E3,
+                (Slice::M, 1) => Self::M1,
+                (Slice::M, 2) => Self::M2,
+                (Slice::M, 3) => Self::M3,
+                (Slice::S, 1) => Self::S1,
+                (Slice::S, 2) => Self::S2,
+                (Slice::S, 3) => Self::S3,
+                _ => unreachable!(),
             },
         };
-        for _ in 0..mov.num_turns() {
-            self *= turn;
-        }
-        Ok(self)
+        Ok(self * turn)
     }
 
     /// Apply a sequence of [`Move`]s to the edges.
@@ -275,6 +306,64 @@ impl Edges {
         let mut s3 = Self::S2;
         s3.const_mul(&Self::S1);
         s3
+    };
+
+    /// Edges rotated 90 degrees around the x-Axis (following the turn of the R face).
+    pub const X1: Self = {
+        let mut x1 = Self::M3;
+        x1.const_mul(&Self::R1);
+        x1.const_mul(&Self::L3);
+        x1
+    };
+    /// Edges rotated 180 degrees around the x-Axis.
+    pub const X2: Self = {
+        let mut x2 = Self::X1;
+        x2.const_mul(&Self::X1);
+        x2
+    };
+    /// Edges rotated 270 degrees around the x-Axis (following the turn of the R face).
+    pub const X3: Self = {
+        let mut x3 = Self::X2;
+        x3.const_mul(&Self::X1);
+        x3
+    };
+    /// Edges rotated 90 degrees around the y-Axis (following the turn of the U face).
+    pub const Y1: Self = {
+        let mut y1 = Self::E3;
+        y1.const_mul(&Self::U1);
+        y1.const_mul(&Self::D3);
+        y1
+    };
+    /// Edges rotated 180 degrees around the y-Axis.
+    pub const Y2: Self = {
+        let mut y2 = Self::Y1;
+        y2.const_mul(&Self::Y1);
+        y2
+    };
+    /// Edges rotated 270 degrees around the y-Axis (following the turn of the U face).
+    pub const Y3: Self = {
+        let mut y3 = Self::Y2;
+        y3.const_mul(&Self::Y1);
+        y3
+    };
+    /// Edges rotated 90 degrees around the z-Axis (following the turn of the F face).
+    pub const Z1: Self = {
+        let mut z1 = Self::S1;
+        z1.const_mul(&Self::F1);
+        z1.const_mul(&Self::B3);
+        z1
+    };
+    /// Edges rotated 180 degrees around the z-Axis.
+    pub const Z2: Self = {
+        let mut z2 = Self::Z1;
+        z2.const_mul(&Self::Z1);
+        z2
+    };
+    /// Edges rotated 270 degrees around the z-Axis (following the turn of the F face).
+    pub const Z3: Self = {
+        let mut z3 = Self::Z2;
+        z3.const_mul(&Self::Z1);
+        z3
     };
 }
 

@@ -1,6 +1,9 @@
 use {
     crate::groups::Permutation,
-    std::ops::{Mul, MulAssign},
+    std::{
+        fmt::{self, Debug, Formatter},
+        ops::{Mul, MulAssign},
+    },
 };
 
 #[cfg(feature = "rand")]
@@ -13,7 +16,7 @@ use rand::{
 ///
 /// A [`CubeSymmetry`] represents a linear transformation that maps a cube onto itself.
 /// This group is typically called the _octahedral group_ or _cube group_.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
+#[derive(Clone, Copy, Eq, PartialEq, Hash)]
 pub struct CubeSymmetry {
     // Internally, we represent a symmetry by an index from 0 to 48 (exclusive).
     //
@@ -237,6 +240,34 @@ impl CubeSymmetry {
     pub const XZ_PLANE_REFLECTION: Self = Self::Y2.const_mul(Self::POINT_REFLECTION);
     /// Reflection through the x-y-plane.
     pub const XY_PLANE_REFLECTION: Self = Self::Z2.const_mul(Self::POINT_REFLECTION);
+}
+
+impl Debug for CubeSymmetry {
+    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+        let output = match *self {
+            Self::IDENTITY => "CubeSymmetry::IDENTITY",
+            Self::X1 => "CubeSymmetry::X1",
+            Self::X2 => "CubeSymmetry::X2",
+            Self::X3 => "CubeSymmetry::X3",
+            Self::Y1 => "CubeSymmetry::Y1",
+            Self::Y2 => "CubeSymmetry::Y2",
+            Self::Y3 => "CubeSymmetry::Y3",
+            Self::Z1 => "CubeSymmetry::Z1",
+            Self::Z2 => "CubeSymmetry::Z2",
+            Self::Z3 => "CubeSymmetry::Z3",
+            Self::POINT_REFLECTION => "CubeSymmetry::POINT_REFLECTION",
+            Self::YZ_PLANE_REFLECTION => "CubeSymmetry::YZ_PLANE_REFLECTION",
+            Self::XZ_PLANE_REFLECTION => "CubeSymmetry::XZ_PLANE_REFLECTION",
+            Self::XY_PLANE_REFLECTION => "CubeSymmetry::XY_PLANE_REFLECTION",
+            _ => {
+                return f
+                    .debug_struct("CubeSymmetry")
+                    .field("index", &self.index)
+                    .finish();
+            }
+        };
+        f.write_str(output)
+    }
 }
 
 impl Mul for CubeSymmetry {

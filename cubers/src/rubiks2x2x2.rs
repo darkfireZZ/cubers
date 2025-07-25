@@ -37,7 +37,10 @@ use {
         },
         groups::{Orientation, Permutation},
     },
-    std::ops::{Mul, MulAssign},
+    std::{
+        fmt::{self, Debug, Formatter},
+        ops::{Mul, MulAssign},
+    },
 };
 
 #[cfg(feature = "rand")]
@@ -93,7 +96,7 @@ const MOVES: [Move; NUM_MOVES] = [
 // TODO: Add documentation
 // TODO: Implement inverse function
 /// A 2x2x2 Rubik's Cube.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
+#[derive(Clone, Copy, Eq, PartialEq, Hash)]
 pub struct Rubiks2x2x2 {
     pub(crate) orientation: Orientation<8, 3>,
     pub(crate) permutation: Permutation<8>,
@@ -234,10 +237,6 @@ impl Rubiks2x2x2 {
             };
 
             if cubie_facelets[2] != expected_facelet_2 {
-                dbg!(
-                    char::from(cubie_facelets[2]),
-                    char::from(expected_facelet_2)
-                );
                 return None;
             }
 
@@ -326,15 +325,15 @@ impl Rubiks2x2x2 {
                 ));
             }
             MoveKind::Rotation(axis) => match (axis, mov.num_turns()) {
-                (Axis::X, 1) => Self::R1 * Self::L3,
-                (Axis::X, 2) => Self::R2 * Self::L2,
-                (Axis::X, 3) => Self::R3 * Self::L1,
-                (Axis::Y, 1) => Self::U1 * Self::D3,
-                (Axis::Y, 2) => Self::U2 * Self::D2,
-                (Axis::Y, 3) => Self::U3 * Self::D1,
-                (Axis::Z, 1) => Self::F1 * Self::B3,
-                (Axis::Z, 2) => Self::F2 * Self::B2,
-                (Axis::Z, 3) => Self::F3 * Self::B1,
+                (Axis::X, 1) => Self::X1,
+                (Axis::X, 2) => Self::X2,
+                (Axis::X, 3) => Self::X3,
+                (Axis::Y, 1) => Self::Y1,
+                (Axis::Y, 2) => Self::Y2,
+                (Axis::Y, 3) => Self::Y3,
+                (Axis::Z, 1) => Self::Z1,
+                (Axis::Z, 2) => Self::Z2,
+                (Axis::Z, 3) => Self::Z3,
                 _ => unreachable!(),
             },
             MoveKind::SliceMove(_) => {
@@ -679,6 +678,127 @@ impl Rubiks2x2x2 {
         b3.const_mul(&Self::B1);
         b3
     };
+    /// Cube rotated 90 degrees around the x-Axis (following the turn of the R face).
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks2x2x2::Rubiks2x2x2};
+    /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::X1).unwrap();
+    /// assert_eq!(cube, Rubiks2x2x2::X1);
+    /// ```
+    pub const X1: Self = {
+        let mut x1 = Self::R1;
+        x1.const_mul(&Self::L3);
+        x1
+    };
+    /// Cube rotated 180 degrees around the x-Axis.
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks2x2x2::Rubiks2x2x2};
+    /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::X2).unwrap();
+    /// assert_eq!(cube, Rubiks2x2x2::X2);
+    /// ```
+    pub const X2: Self = {
+        let mut x2 = Self::X1;
+        x2.const_mul(&Self::X1);
+        x2
+    };
+    /// Cube rotated 270 degrees around the x-Axis (following the turn of the R face).
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks2x2x2::Rubiks2x2x2};
+    /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::X3).unwrap();
+    /// assert_eq!(cube, Rubiks2x2x2::X3);
+    /// ```
+    pub const X3: Self = {
+        let mut x3 = Self::X2;
+        x3.const_mul(&Self::X1);
+        x3
+    };
+    /// Cube rotated 90 degrees around the y-Axis (following the turn of the U face).
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks2x2x2::Rubiks2x2x2};
+    /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::Y1).unwrap();
+    /// assert_eq!(cube, Rubiks2x2x2::Y1);
+    /// ```
+    pub const Y1: Self = {
+        let mut y1 = Self::U1;
+        y1.const_mul(&Self::D3);
+        y1
+    };
+    /// Cube rotated 180 degrees around the y-Axis.
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks2x2x2::Rubiks2x2x2};
+    /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::Y2).unwrap();
+    /// assert_eq!(cube, Rubiks2x2x2::Y2);
+    /// ```
+    pub const Y2: Self = {
+        let mut y2 = Self::Y1;
+        y2.const_mul(&Self::Y1);
+        y2
+    };
+    /// Cube rotated 270 degrees around the y-Axis (following the turn of the U face).
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks2x2x2::Rubiks2x2x2};
+    /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::Y3).unwrap();
+    /// assert_eq!(cube, Rubiks2x2x2::Y3);
+    /// ```
+    pub const Y3: Self = {
+        let mut y3 = Self::Y2;
+        y3.const_mul(&Self::Y1);
+        y3
+    };
+    /// Cube rotated 90 degrees around the z-Axis (following the turn of the F face).
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks2x2x2::Rubiks2x2x2};
+    /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::Z1).unwrap();
+    /// assert_eq!(cube, Rubiks2x2x2::Z1);
+    /// ```
+    pub const Z1: Self = {
+        let mut z1 = Self::F1;
+        z1.const_mul(&Self::B3);
+        z1
+    };
+    /// Cube rotated 180 degrees around the z-Axis.
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks2x2x2::Rubiks2x2x2};
+    /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::Z2).unwrap();
+    /// assert_eq!(cube, Rubiks2x2x2::Z2);
+    /// ```
+    pub const Z2: Self = {
+        let mut z2 = Self::Z1;
+        z2.const_mul(&Self::Z1);
+        z2
+    };
+    /// Cube rotated 270 degrees around the z-Axis (following the turn of the F face).
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks2x2x2::Rubiks2x2x2};
+    /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::Z3).unwrap();
+    /// assert_eq!(cube, Rubiks2x2x2::Z3);
+    /// ```
+    pub const Z3: Self = {
+        let mut z3 = Self::Z2;
+        z3.const_mul(&Self::Z1);
+        z3
+    };
+}
+
+impl Debug for Rubiks2x2x2 {
+    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+        if *self == Self::IDENTITY {
+            f.write_str("Rubiks2x2x2::IDENTITY")
+        } else {
+            f.debug_struct("Rubiks2x2x2")
+                .field("orientation", &self.orientation)
+                .field("permutation", &self.permutation)
+                .finish()
+        }
+    }
 }
 
 impl Default for Rubiks2x2x2 {

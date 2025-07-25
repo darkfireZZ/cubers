@@ -5,7 +5,7 @@ use {
     std::{
         default::Default,
         error::Error,
-        fmt::{self, Display, Formatter},
+        fmt::{self, Debug, Display, Formatter},
         ops::{Add, AddAssign, Mul},
     },
 };
@@ -21,7 +21,7 @@ use rand::{
 ///
 /// Note that this is just a restricted wrapper of [`CyclicGroupProduct`].
 /// Please refer to the documentation of [`CyclicGroupProduct`] for details.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
+#[derive(Clone, Copy, Eq, PartialEq, Hash)]
 pub struct Orientation<const N: usize, const P: u8> {
     // INVARIANT: the sum of all components always sum up to a multiple of P
     inner: CyclicGroupProduct<N, P>,
@@ -233,9 +233,21 @@ impl<const N: usize, const P: u8> Default for Orientation<N, P> {
     }
 }
 
+impl<const N: usize, const P: u8> Debug for Orientation<N, P> {
+    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+        if *self == Self::IDENTITY {
+            f.write_str("Self::IDENTITY")
+        } else {
+            f.debug_struct("Orientation")
+                .field("inner", &self.inner)
+                .finish()
+        }
+    }
+}
+
 impl<const N: usize, const P: u8> Display for Orientation<N, P> {
     fn fmt(&self, f: &mut Formatter) -> fmt::Result {
-        self.inner.fmt(f)
+        Display::fmt(&self.inner, f)
     }
 }
 

@@ -11,9 +11,13 @@
 use {
     crate::{
         alg::{ApplyMoveError, Move, moves::MoveKind},
+        groups::CubeSymmetry,
         rubiks2x2x2::Rubiks2x2x2,
     },
-    std::ops::{Mul, MulAssign},
+    std::{
+        fmt::{self, Debug, Formatter},
+        ops::{Mul, MulAssign},
+    },
 };
 
 #[cfg(feature = "rand")]
@@ -61,7 +65,7 @@ const MOVES: [Move; NUM_MOVES] = [
 // TODO: Implement inverse function
 // TODO: Implement from facelet string
 /// A 3x3x3 Rubik's Cube.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
+#[derive(Clone, Copy, Eq, PartialEq, Hash)]
 pub struct Rubiks3x3x3 {
     corners: Corners,
     edges: Edges,
@@ -73,6 +77,57 @@ impl Rubiks3x3x3 {
     /// Create a new [`Rubiks3x3x3`]. Returns [`Self::IDENTITY`].
     pub fn new() -> Self {
         Self::IDENTITY
+    }
+
+    // FIXME: Add more documentation
+    // TODO: Update this function once the centers of the cube are implemented.
+    /// Test if this cube is solved.
+    pub fn is_solved(&self) -> bool {
+        self == &Self::IDENTITY
+    }
+
+    const SYM_TO_CUBE_TABLE: [Self; CubeSymmetry::ORDER] = {
+        let mut table = [Self::IDENTITY; CubeSymmetry::ORDER];
+
+        // 120 degree clockwise rotation around the URF corner
+        let mut urf_cube = Self::X1;
+        urf_cube.const_mul(&Self::Y1);
+
+        let urf_sym = CubeSymmetry::X1.const_mul(CubeSymmetry::Y1);
+
+        let mut cube = Self::IDENTITY;
+        let mut sym = CubeSymmetry::IDENTITY;
+
+        let mut n_urf = 0;
+        while n_urf < 3 {
+            let mut n_z2 = 0;
+            while n_z2 < 2 {
+                let mut n_y1 = 0;
+                while n_y1 < 4 {
+                    table[sym.to_index() as usize] = cube;
+
+                    sym = sym.const_mul(CubeSymmetry::Y1);
+                    cube.const_mul(&Self::Y1);
+                    n_y1 += 1;
+                }
+                sym = sym.const_mul(CubeSymmetry::Z2);
+                cube.const_mul(&Self::Z2);
+                n_z2 += 1;
+            }
+            sym = sym.const_mul(urf_sym);
+            cube.const_mul(&urf_cube);
+            n_urf += 1;
+        }
+
+        table
+    };
+    pub const fn from_symmetry(sym: CubeSymmetry) -> Self {
+        if !sym.is_orientation_preserving() {
+            // TODO: Implement / handle
+            // TODO: When handled also add to tests
+            panic!("We don't know how to handle this yet")
+        }
+        Self::SYM_TO_CUBE_TABLE[sym.to_index() as usize]
     }
 
     // FIXME: This function could be more thoroughly tested (especially wide moves and slice moves)
@@ -329,7 +384,121 @@ impl Rubiks3x3x3 {
         corners: Corners::B3,
         edges: Edges::B3,
     };
+
+    /// Cube rotated 90 degrees around the x-Axis (following the turn of the R face).
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
+    /// let cube = Rubiks3x3x3::IDENTITY.apply_move(Move::X1).unwrap();
+    /// assert_eq!(cube, Rubiks3x3x3::X1);
+    /// ```
+    pub const X1: Self = Self {
+        corners: Corners::X1,
+        edges: Edges::X1,
+    };
+    /// Cube rotated 180 degrees around the x-Axis.
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
+    /// let cube = Rubiks3x3x3::IDENTITY.apply_move(Move::X2).unwrap();
+    /// assert_eq!(cube, Rubiks3x3x3::X2);
+    /// ```
+    pub const X2: Self = Self {
+        corners: Corners::X2,
+        edges: Edges::X2,
+    };
+    /// Cube rotated 270 degrees around the x-Axis (following the turn of the R face).
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
+    /// let cube = Rubiks3x3x3::IDENTITY.apply_move(Move::X3).unwrap();
+    /// assert_eq!(cube, Rubiks3x3x3::X3);
+    /// ```
+    pub const X3: Self = Self {
+        corners: Corners::X3,
+        edges: Edges::X3,
+    };
+    /// Cube rotated 90 degrees around the y-Axis (following the turn of the U face).
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
+    /// let cube = Rubiks3x3x3::IDENTITY.apply_move(Move::Y1).unwrap();
+    /// assert_eq!(cube, Rubiks3x3x3::Y1);
+    /// ```
+    pub const Y1: Self = Self {
+        corners: Corners::Y1,
+        edges: Edges::Y1,
+    };
+    /// Cube rotated 180 degrees around the y-Axis.
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
+    /// let cube = Rubiks3x3x3::IDENTITY.apply_move(Move::Y2).unwrap();
+    /// assert_eq!(cube, Rubiks3x3x3::Y2);
+    /// ```
+    pub const Y2: Self = Self {
+        corners: Corners::Y2,
+        edges: Edges::Y2,
+    };
+    /// Cube rotated 270 degrees around the y-Axis (following the turn of the U face).
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
+    /// let cube = Rubiks3x3x3::IDENTITY.apply_move(Move::Y3).unwrap();
+    /// assert_eq!(cube, Rubiks3x3x3::Y3);
+    /// ```
+    pub const Y3: Self = Self {
+        corners: Corners::Y3,
+        edges: Edges::Y3,
+    };
+    /// Cube rotated 90 degrees around the z-Axis (following the turn of the F face).
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
+    /// let cube = Rubiks3x3x3::IDENTITY.apply_move(Move::Z1).unwrap();
+    /// assert_eq!(cube, Rubiks3x3x3::Z1);
+    /// ```
+    pub const Z1: Self = Self {
+        corners: Corners::Z1,
+        edges: Edges::Z1,
+    };
+    /// Cube rotated 180 degrees around the z-Axis.
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
+    /// let cube = Rubiks3x3x3::IDENTITY.apply_move(Move::Z2).unwrap();
+    /// assert_eq!(cube, Rubiks3x3x3::Z2);
+    /// ```
+    pub const Z2: Self = Self {
+        corners: Corners::Z2,
+        edges: Edges::Z2,
+    };
+    /// Cube rotated 270 degrees around the z-Axis (following the turn of the F face).
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
+    /// let cube = Rubiks3x3x3::IDENTITY.apply_move(Move::Z3).unwrap();
+    /// assert_eq!(cube, Rubiks3x3x3::Z3);
+    /// ```
+    pub const Z3: Self = Self {
+        corners: Corners::Z3,
+        edges: Edges::Z3,
+    };
     // FIXME: Add slice moves here?
+}
+
+impl Debug for Rubiks3x3x3 {
+    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+        if *self == Self::IDENTITY {
+            f.write_str("Rubiks3x3x3::IDENTITY")
+        } else {
+            // TODO: Update once we add the centers
+            f.debug_struct("Rubiks3x3x3")
+                .field("corners", &self.corners)
+                .field("edges", &self.edges)
+                .finish()
+        }
+    }
 }
 
 impl Default for Rubiks3x3x3 {
@@ -461,6 +630,95 @@ mod test {
                 cube = cube.apply_move(mov).unwrap();
             }
             assert_eq!(cube, Rubiks3x3x3::IDENTITY);
+        }
+    }
+
+    mod from_symmetry {
+        use super::*;
+
+        #[test]
+        fn sym_to_cube_table_fully_init() {
+            for i in 1..CubeSymmetry::ORDER {
+                if !CubeSymmetry::from_index(i as u8).is_orientation_preserving() {
+                    // TODO: Remove
+                    continue;
+                }
+                assert_ne!(Rubiks3x3x3::SYM_TO_CUBE_TABLE[i], Rubiks3x3x3::IDENTITY);
+            }
+        }
+
+        // TODO: Fix this test
+        #[test]
+        fn solved() {
+            for sym_idx in 0..(CubeSymmetry::ORDER as u8) {
+                let sym = CubeSymmetry::from_index(sym_idx);
+                if !sym.is_orientation_preserving() {
+                    // TODO: Remove
+                    continue;
+                }
+                let cube = Rubiks3x3x3::from_symmetry(sym);
+                assert!(cube.is_solved());
+            }
+        }
+
+        #[test]
+        fn all_different() {
+            for sym_idx_1 in 0..(CubeSymmetry::ORDER as u8) {
+                let sym_1 = CubeSymmetry::from_index(sym_idx_1);
+                if !sym_1.is_orientation_preserving() {
+                    // TODO: Remove
+                    continue;
+                }
+                let cube_1 = Rubiks3x3x3::from_symmetry(sym_1);
+                for sym_idx_2 in 0..(CubeSymmetry::ORDER as u8) {
+                    if sym_idx_2 == sym_idx_1 {
+                        continue;
+                    }
+                    let sym_2 = CubeSymmetry::from_index(sym_idx_2);
+                    if !sym_2.is_orientation_preserving() {
+                        // TODO: Remove
+                        continue;
+                    }
+                    let cube_2 = Rubiks3x3x3::from_symmetry(sym_2);
+                    assert_ne!(cube_1, cube_2);
+                }
+            }
+        }
+
+        #[test]
+        fn regression_x1_z2() {
+            let sym = CubeSymmetry::X1 * CubeSymmetry::Z2;
+            assert_eq!(sym.to_index(), 2);
+            assert_eq!(sym * sym, CubeSymmetry::IDENTITY);
+            let cube = Rubiks3x3x3::from_symmetry(sym);
+            assert_eq!(cube, Rubiks3x3x3::X1 * Rubiks3x3x3::Z2);
+            assert_eq!(cube * cube, Rubiks3x3x3::IDENTITY);
+        }
+
+        #[test]
+        fn homomorphism() {
+            for sym_idx_1 in 0..(CubeSymmetry::ORDER as u8) {
+                let sym_1 = CubeSymmetry::from_index(sym_idx_1);
+                if !sym_1.is_orientation_preserving() {
+                    // TODO: Remove
+                    continue;
+                }
+                let cube_1 = Rubiks3x3x3::from_symmetry(sym_1);
+                for sym_idx_2 in 0..(CubeSymmetry::ORDER as u8) {
+                    let sym_2 = CubeSymmetry::from_index(sym_idx_2);
+                    if !sym_2.is_orientation_preserving() {
+                        // TODO: Remove
+                        continue;
+                    }
+                    let cube_2 = Rubiks3x3x3::from_symmetry(sym_2);
+
+                    let res_sym = sym_1 * sym_2;
+                    let res_cube = cube_1 * cube_2;
+                    let sym_cube = Rubiks3x3x3::from_symmetry(res_sym);
+
+                    assert_eq!(res_cube, sym_cube);
+                }
+            }
         }
     }
 }
