@@ -10,7 +10,10 @@
 
 use {
     crate::{
-        alg::{ApplyMoveError, Move, moves::MoveKind},
+        alg::{
+            ApplyMoveError, Move,
+            moves::{Axis, Face, MoveKind, Slice},
+        },
         groups::CubeSymmetry,
         rubiks2x2x2::Rubiks2x2x2,
     },
@@ -25,6 +28,8 @@ use rand::{
     Rng,
     distr::{Distribution, StandardUniform},
 };
+
+type Corners = Rubiks2x2x2;
 
 mod edges;
 use edges::Edges;
@@ -61,7 +66,6 @@ const MOVES: [Move; NUM_MOVES] = [
 ];
 
 // TODO: Add documentation
-// TODO: Implement centers
 // TODO: Implement inverse function
 // TODO: Implement from facelet string
 /// A 3x3x3 Rubik's Cube.
@@ -69,9 +73,8 @@ const MOVES: [Move; NUM_MOVES] = [
 pub struct Rubiks3x3x3 {
     corners: Corners,
     edges: Edges,
+    centers: CubeSymmetry,
 }
-
-type Corners = Rubiks2x2x2;
 
 impl Rubiks3x3x3 {
     /// Create a new [`Rubiks3x3x3`]. Returns [`Self::IDENTITY`].
@@ -79,11 +82,29 @@ impl Rubiks3x3x3 {
         Self::IDENTITY
     }
 
-    // FIXME: Add more documentation
-    // TODO: Update this function once the centers of the cube are implemented.
+    // TODO: Add more documentation
     /// Test if this cube is solved.
     pub fn is_solved(&self) -> bool {
-        self == &Self::IDENTITY
+        // Rotate the cube such that the centers are solved.
+        // If the rotated cube is the identity of the Rubik's Cube group, the cube is solved.
+        *self * Self::from_symmetry(self.centers.inverse()) == Self::IDENTITY
+    }
+
+    /// Returns true if this cube is reflected (mirrored).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # use {cubers::{rubiks3x3x3::Rubiks3x3x3, alg::Alg}, std::str::FromStr};
+    /// // Cubes generated from algs are not reflected.
+    /// let alg = Alg::from_str("R' U R' U' y R' F' R2 U' R' U R' F R F").unwrap();
+    /// let v_perm = Rubiks3x3x3::new().apply_alg(&alg).unwrap();
+    /// assert!(!v_perm.is_reflected());
+    /// // The point reflection is a reflected cube.
+    /// assert!(Rubiks3x3x3::POINT_REFLECTION.is_reflected());
+    /// ```
+    pub const fn is_reflected(&self) -> bool {
+        !self.centers.is_orientation_preserving()
     }
 
     const SYM_TO_CUBE_TABLE: [Self; CubeSymmetry::ORDER] = {
@@ -104,8 +125,14 @@ impl Rubiks3x3x3 {
             while n_z2 < 2 {
                 let mut n_y1 = 0;
                 while n_y1 < 4 {
-                    table[sym.to_index() as usize] = cube;
+                    let mut n_mirror = 0;
+                    while n_mirror < 2 {
+                        table[sym.to_index() as usize] = cube;
 
+                        sym = sym.const_mul(CubeSymmetry::POINT_REFLECTION);
+                        cube.const_mul(&Self::POINT_REFLECTION);
+                        n_mirror += 1;
+                    }
                     sym = sym.const_mul(CubeSymmetry::Y1);
                     cube.const_mul(&Self::Y1);
                     n_y1 += 1;
@@ -121,12 +148,38 @@ impl Rubiks3x3x3 {
 
         table
     };
+
+    /// Returns the Rubik's Cube rotation + reflection that corresponds to the given
+    /// [`CubeSymmetry`].
+    ///
+    /// This is an isomorphism between the two groups.
+    ///
+    /// Note that the cube returned by this function will be reflected if the given symmetry is not
+    /// orientation preserving.
+    /// This is an operation that is physically impossible on a real Rubik's Cube.
+    /// It essentially corresponds to creating a cube like you would see it in a mirror.
+    /// Multiplication of such a reflected cube with a cube that is not reflected may return
+    /// unintuitive results.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use cubers::{rubiks3x3x3::Rubiks3x3x3, groups::CubeSymmetry};
+    ///
+    /// assert_eq!(
+    ///     Rubiks3x3x3::from_symmetry(CubeSymmetry::IDENTITY),
+    ///     Rubiks3x3x3::IDENTITY,
+    /// );
+    ///
+    /// assert_eq!(Rubiks3x3x3::from_symmetry(CubeSymmetry::X2), Rubiks3x3x3::X2);
+    /// assert_eq!(Rubiks3x3x3::from_symmetry(CubeSymmetry::Z1), Rubiks3x3x3::Z1);
+    ///
+    /// assert_eq!(
+    ///     Rubiks3x3x3::from_symmetry(CubeSymmetry::POINT_REFLECTION),
+    ///     Rubiks3x3x3::POINT_REFLECTION,
+    /// );
+    /// ```
     pub const fn from_symmetry(sym: CubeSymmetry) -> Self {
-        if !sym.is_orientation_preserving() {
-            // TODO: Implement / handle
-            // TODO: When handled also add to tests
-            panic!("We don't know how to handle this yet")
-        }
         Self::SYM_TO_CUBE_TABLE[sym.to_index() as usize]
     }
 
@@ -148,6 +201,66 @@ impl Rubiks3x3x3 {
                     })?
                 }
             },
+            centers: match mov.kind {
+                MoveKind::FaceTurn(_) => self.centers,
+                MoveKind::Rotation(axis) => {
+                    let rot = match (axis, mov.num_turns()) {
+                        (Axis::X, 1) => CubeSymmetry::X1,
+                        (Axis::X, 2) => CubeSymmetry::X2,
+                        (Axis::X, 3) => CubeSymmetry::X3,
+                        (Axis::Y, 1) => CubeSymmetry::Y1,
+                        (Axis::Y, 2) => CubeSymmetry::Y2,
+                        (Axis::Y, 3) => CubeSymmetry::Y3,
+                        (Axis::Z, 1) => CubeSymmetry::Z1,
+                        (Axis::Z, 2) => CubeSymmetry::Z2,
+                        (Axis::Z, 3) => CubeSymmetry::Z3,
+                        _ => unreachable!(),
+                    };
+                    self.centers * rot
+                }
+                MoveKind::SliceMove(slice) => {
+                    let rot = match (slice, mov.num_turns()) {
+                        (Slice::E, 1) => CubeSymmetry::Y3,
+                        (Slice::E, 2) => CubeSymmetry::Y2,
+                        (Slice::E, 3) => CubeSymmetry::Y1,
+                        (Slice::M, 1) => CubeSymmetry::X3,
+                        (Slice::M, 2) => CubeSymmetry::X2,
+                        (Slice::M, 3) => CubeSymmetry::X1,
+                        (Slice::S, 1) => CubeSymmetry::Z1,
+                        (Slice::S, 2) => CubeSymmetry::Z2,
+                        (Slice::S, 3) => CubeSymmetry::Z3,
+                        _ => unreachable!(),
+                    };
+                    self.centers * rot
+                }
+                MoveKind::OuterBlockMove { face, num_layers } => {
+                    // num_layers should always be 2 here because edges.apply_move will return an
+                    // error if num_layers is > 2
+                    debug_assert_eq!(num_layers, 2);
+                    let rot = match (face, mov.num_turns()) {
+                        (Face::U, 1) => CubeSymmetry::Y1,
+                        (Face::U, 2) => CubeSymmetry::Y2,
+                        (Face::U, 3) => CubeSymmetry::Y3,
+                        (Face::R, 1) => CubeSymmetry::X1,
+                        (Face::R, 2) => CubeSymmetry::X2,
+                        (Face::R, 3) => CubeSymmetry::X3,
+                        (Face::F, 1) => CubeSymmetry::Z1,
+                        (Face::F, 2) => CubeSymmetry::Z2,
+                        (Face::F, 3) => CubeSymmetry::Z3,
+                        (Face::D, 1) => CubeSymmetry::Y3,
+                        (Face::D, 2) => CubeSymmetry::Y2,
+                        (Face::D, 3) => CubeSymmetry::Y1,
+                        (Face::L, 1) => CubeSymmetry::X3,
+                        (Face::L, 2) => CubeSymmetry::X2,
+                        (Face::L, 3) => CubeSymmetry::X1,
+                        (Face::B, 1) => CubeSymmetry::Z3,
+                        (Face::B, 2) => CubeSymmetry::Z2,
+                        (Face::B, 3) => CubeSymmetry::Z1,
+                        _ => unreachable!(),
+                    };
+                    self.centers * rot
+                }
+            },
         })
     }
 
@@ -164,8 +277,13 @@ impl Rubiks3x3x3 {
 
     /// `const` [`Mul`] implementation
     const fn const_mul(&mut self, rhs: &Self) {
-        self.corners.const_mul(&rhs.corners);
+        let mut rhs_corners = rhs.corners;
+        if self.is_reflected() {
+            rhs_corners.orientation.invert();
+        }
+        self.corners.const_mul(&rhs_corners);
         self.edges.const_mul(&rhs.edges);
+        self.centers = self.centers.const_mul(rhs.centers);
     }
 }
 
@@ -182,6 +300,7 @@ impl Rubiks3x3x3 {
     /// assert_eq!(Rubiks3x3x3::IDENTITY, Rubiks3x3x3::IDENTITY * Rubiks3x3x3::IDENTITY);
     /// ```
     pub const IDENTITY: Self = Self {
+        centers: CubeSymmetry::IDENTITY,
         corners: Corners::IDENTITY,
         edges: Edges::IDENTITY,
     };
@@ -194,6 +313,7 @@ impl Rubiks3x3x3 {
     /// assert_eq!(cube, Rubiks3x3x3::U1);
     /// ```
     pub const U1: Self = Self {
+        centers: CubeSymmetry::IDENTITY,
         corners: Corners::U1,
         edges: Edges::U1,
     };
@@ -205,6 +325,7 @@ impl Rubiks3x3x3 {
     /// assert_eq!(cube, Rubiks3x3x3::U2);
     /// ```
     pub const U2: Self = Self {
+        centers: CubeSymmetry::IDENTITY,
         corners: Corners::U2,
         edges: Edges::U2,
     };
@@ -216,6 +337,7 @@ impl Rubiks3x3x3 {
     /// assert_eq!(cube, Rubiks3x3x3::U3);
     /// ```
     pub const U3: Self = Self {
+        centers: CubeSymmetry::IDENTITY,
         corners: Corners::U3,
         edges: Edges::U3,
     };
@@ -227,6 +349,7 @@ impl Rubiks3x3x3 {
     /// assert_eq!(cube, Rubiks3x3x3::R1);
     /// ```
     pub const R1: Self = Self {
+        centers: CubeSymmetry::IDENTITY,
         corners: Corners::R1,
         edges: Edges::R1,
     };
@@ -238,6 +361,7 @@ impl Rubiks3x3x3 {
     /// assert_eq!(cube, Rubiks3x3x3::R2);
     /// ```
     pub const R2: Self = Self {
+        centers: CubeSymmetry::IDENTITY,
         corners: Corners::R2,
         edges: Edges::R2,
     };
@@ -249,6 +373,7 @@ impl Rubiks3x3x3 {
     /// assert_eq!(cube, Rubiks3x3x3::R3);
     /// ```
     pub const R3: Self = Self {
+        centers: CubeSymmetry::IDENTITY,
         corners: Corners::R3,
         edges: Edges::R3,
     };
@@ -260,6 +385,7 @@ impl Rubiks3x3x3 {
     /// assert_eq!(cube, Rubiks3x3x3::F1);
     /// ```
     pub const F1: Self = Self {
+        centers: CubeSymmetry::IDENTITY,
         corners: Corners::F1,
         edges: Edges::F1,
     };
@@ -271,6 +397,7 @@ impl Rubiks3x3x3 {
     /// assert_eq!(cube, Rubiks3x3x3::F2);
     /// ```
     pub const F2: Self = Self {
+        centers: CubeSymmetry::IDENTITY,
         corners: Corners::F2,
         edges: Edges::F2,
     };
@@ -282,6 +409,7 @@ impl Rubiks3x3x3 {
     /// assert_eq!(cube, Rubiks3x3x3::F3);
     /// ```
     pub const F3: Self = Self {
+        centers: CubeSymmetry::IDENTITY,
         corners: Corners::F3,
         edges: Edges::F3,
     };
@@ -293,6 +421,7 @@ impl Rubiks3x3x3 {
     /// assert_eq!(cube, Rubiks3x3x3::D1);
     /// ```
     pub const D1: Self = Self {
+        centers: CubeSymmetry::IDENTITY,
         corners: Corners::D1,
         edges: Edges::D1,
     };
@@ -304,6 +433,7 @@ impl Rubiks3x3x3 {
     /// assert_eq!(cube, Rubiks3x3x3::D2);
     /// ```
     pub const D2: Self = Self {
+        centers: CubeSymmetry::IDENTITY,
         corners: Corners::D2,
         edges: Edges::D2,
     };
@@ -315,6 +445,7 @@ impl Rubiks3x3x3 {
     /// assert_eq!(cube, Rubiks3x3x3::D3);
     /// ```
     pub const D3: Self = Self {
+        centers: CubeSymmetry::IDENTITY,
         corners: Corners::D3,
         edges: Edges::D3,
     };
@@ -326,6 +457,7 @@ impl Rubiks3x3x3 {
     /// assert_eq!(cube, Rubiks3x3x3::L1);
     /// ```
     pub const L1: Self = Self {
+        centers: CubeSymmetry::IDENTITY,
         corners: Corners::L1,
         edges: Edges::L1,
     };
@@ -337,6 +469,7 @@ impl Rubiks3x3x3 {
     /// assert_eq!(cube, Rubiks3x3x3::L2);
     /// ```
     pub const L2: Self = Self {
+        centers: CubeSymmetry::IDENTITY,
         corners: Corners::L2,
         edges: Edges::L2,
     };
@@ -348,6 +481,7 @@ impl Rubiks3x3x3 {
     /// assert_eq!(cube, Rubiks3x3x3::L3);
     /// ```
     pub const L3: Self = Self {
+        centers: CubeSymmetry::IDENTITY,
         corners: Corners::L3,
         edges: Edges::L3,
     };
@@ -359,6 +493,7 @@ impl Rubiks3x3x3 {
     /// assert_eq!(cube, Rubiks3x3x3::B1);
     /// ```
     pub const B1: Self = Self {
+        centers: CubeSymmetry::IDENTITY,
         corners: Corners::B1,
         edges: Edges::B1,
     };
@@ -370,6 +505,7 @@ impl Rubiks3x3x3 {
     /// assert_eq!(cube, Rubiks3x3x3::B2);
     /// ```
     pub const B2: Self = Self {
+        centers: CubeSymmetry::IDENTITY,
         corners: Corners::B2,
         edges: Edges::B2,
     };
@@ -381,6 +517,7 @@ impl Rubiks3x3x3 {
     /// assert_eq!(cube, Rubiks3x3x3::B3);
     /// ```
     pub const B3: Self = Self {
+        centers: CubeSymmetry::IDENTITY,
         corners: Corners::B3,
         edges: Edges::B3,
     };
@@ -393,6 +530,7 @@ impl Rubiks3x3x3 {
     /// assert_eq!(cube, Rubiks3x3x3::X1);
     /// ```
     pub const X1: Self = Self {
+        centers: CubeSymmetry::X1,
         corners: Corners::X1,
         edges: Edges::X1,
     };
@@ -404,6 +542,7 @@ impl Rubiks3x3x3 {
     /// assert_eq!(cube, Rubiks3x3x3::X2);
     /// ```
     pub const X2: Self = Self {
+        centers: CubeSymmetry::X2,
         corners: Corners::X2,
         edges: Edges::X2,
     };
@@ -415,6 +554,7 @@ impl Rubiks3x3x3 {
     /// assert_eq!(cube, Rubiks3x3x3::X3);
     /// ```
     pub const X3: Self = Self {
+        centers: CubeSymmetry::X3,
         corners: Corners::X3,
         edges: Edges::X3,
     };
@@ -426,6 +566,7 @@ impl Rubiks3x3x3 {
     /// assert_eq!(cube, Rubiks3x3x3::Y1);
     /// ```
     pub const Y1: Self = Self {
+        centers: CubeSymmetry::Y1,
         corners: Corners::Y1,
         edges: Edges::Y1,
     };
@@ -437,6 +578,7 @@ impl Rubiks3x3x3 {
     /// assert_eq!(cube, Rubiks3x3x3::Y2);
     /// ```
     pub const Y2: Self = Self {
+        centers: CubeSymmetry::Y2,
         corners: Corners::Y2,
         edges: Edges::Y2,
     };
@@ -448,6 +590,7 @@ impl Rubiks3x3x3 {
     /// assert_eq!(cube, Rubiks3x3x3::Y3);
     /// ```
     pub const Y3: Self = Self {
+        centers: CubeSymmetry::Y3,
         corners: Corners::Y3,
         edges: Edges::Y3,
     };
@@ -459,6 +602,7 @@ impl Rubiks3x3x3 {
     /// assert_eq!(cube, Rubiks3x3x3::Z1);
     /// ```
     pub const Z1: Self = Self {
+        centers: CubeSymmetry::Z1,
         corners: Corners::Z1,
         edges: Edges::Z1,
     };
@@ -470,6 +614,7 @@ impl Rubiks3x3x3 {
     /// assert_eq!(cube, Rubiks3x3x3::Z2);
     /// ```
     pub const Z2: Self = Self {
+        centers: CubeSymmetry::Z2,
         corners: Corners::Z2,
         edges: Edges::Z2,
     };
@@ -481,10 +626,23 @@ impl Rubiks3x3x3 {
     /// assert_eq!(cube, Rubiks3x3x3::Z3);
     /// ```
     pub const Z3: Self = Self {
+        centers: CubeSymmetry::Z3,
         corners: Corners::Z3,
         edges: Edges::Z3,
     };
     // FIXME: Add slice moves here?
+
+    /// Point reflection of the cube through the origin.
+    ///
+    /// ```
+    /// # use cubers::rubiks3x3x3::Rubiks3x3x3;
+    /// assert!(Rubiks3x3x3::POINT_REFLECTION.is_reflected());
+    /// ```
+    pub const POINT_REFLECTION: Self = Self {
+        centers: CubeSymmetry::POINT_REFLECTION,
+        corners: Corners::POINT_REFLECTION,
+        edges: Edges::POINT_REFLECTION,
+    };
 }
 
 impl Debug for Rubiks3x3x3 {
@@ -492,8 +650,8 @@ impl Debug for Rubiks3x3x3 {
         if *self == Self::IDENTITY {
             f.write_str("Rubiks3x3x3::IDENTITY")
         } else {
-            // TODO: Update once we add the centers
             f.debug_struct("Rubiks3x3x3")
+                .field("centers", &self.centers)
                 .field("corners", &self.corners)
                 .field("edges", &self.edges)
                 .finish()
@@ -511,6 +669,7 @@ impl Default for Rubiks3x3x3 {
 impl Distribution<Rubiks3x3x3> for StandardUniform {
     fn sample<R: Rng + ?Sized>(&self, rng: &mut R) -> Rubiks3x3x3 {
         Rubiks3x3x3 {
+            centers: rng.random(),
             corners: rng.random(),
             edges: rng.random(),
         }
@@ -520,18 +679,17 @@ impl Distribution<Rubiks3x3x3> for StandardUniform {
 impl Mul for Rubiks3x3x3 {
     type Output = Self;
 
-    fn mul(self, rhs: Self) -> Self {
-        Self {
-            corners: self.corners * rhs.corners,
-            edges: self.edges * rhs.edges,
-        }
+    //FIXME: Pass rhs by reference
+    fn mul(mut self, rhs: Self) -> Self {
+        self.const_mul(&rhs);
+        self
     }
 }
 
 impl MulAssign for Rubiks3x3x3 {
+    //FIXME: Pass rhs by reference
     fn mul_assign(&mut self, rhs: Self) {
-        self.corners *= rhs.corners;
-        self.edges *= rhs.edges;
+        self.const_mul(&rhs)
     }
 }
 
@@ -639,23 +797,14 @@ mod test {
         #[test]
         fn sym_to_cube_table_fully_init() {
             for i in 1..CubeSymmetry::ORDER {
-                if !CubeSymmetry::from_index(i as u8).is_orientation_preserving() {
-                    // TODO: Remove
-                    continue;
-                }
                 assert_ne!(Rubiks3x3x3::SYM_TO_CUBE_TABLE[i], Rubiks3x3x3::IDENTITY);
             }
         }
 
-        // TODO: Fix this test
         #[test]
         fn solved() {
             for sym_idx in 0..(CubeSymmetry::ORDER as u8) {
                 let sym = CubeSymmetry::from_index(sym_idx);
-                if !sym.is_orientation_preserving() {
-                    // TODO: Remove
-                    continue;
-                }
                 let cube = Rubiks3x3x3::from_symmetry(sym);
                 assert!(cube.is_solved());
             }
@@ -665,20 +814,12 @@ mod test {
         fn all_different() {
             for sym_idx_1 in 0..(CubeSymmetry::ORDER as u8) {
                 let sym_1 = CubeSymmetry::from_index(sym_idx_1);
-                if !sym_1.is_orientation_preserving() {
-                    // TODO: Remove
-                    continue;
-                }
                 let cube_1 = Rubiks3x3x3::from_symmetry(sym_1);
                 for sym_idx_2 in 0..(CubeSymmetry::ORDER as u8) {
                     if sym_idx_2 == sym_idx_1 {
                         continue;
                     }
                     let sym_2 = CubeSymmetry::from_index(sym_idx_2);
-                    if !sym_2.is_orientation_preserving() {
-                        // TODO: Remove
-                        continue;
-                    }
                     let cube_2 = Rubiks3x3x3::from_symmetry(sym_2);
                     assert_ne!(cube_1, cube_2);
                 }
@@ -688,7 +829,7 @@ mod test {
         #[test]
         fn regression_x1_z2() {
             let sym = CubeSymmetry::X1 * CubeSymmetry::Z2;
-            assert_eq!(sym.to_index(), 2);
+            assert_eq!(sym.to_index(), 12);
             assert_eq!(sym * sym, CubeSymmetry::IDENTITY);
             let cube = Rubiks3x3x3::from_symmetry(sym);
             assert_eq!(cube, Rubiks3x3x3::X1 * Rubiks3x3x3::Z2);
@@ -699,17 +840,9 @@ mod test {
         fn homomorphism() {
             for sym_idx_1 in 0..(CubeSymmetry::ORDER as u8) {
                 let sym_1 = CubeSymmetry::from_index(sym_idx_1);
-                if !sym_1.is_orientation_preserving() {
-                    // TODO: Remove
-                    continue;
-                }
                 let cube_1 = Rubiks3x3x3::from_symmetry(sym_1);
                 for sym_idx_2 in 0..(CubeSymmetry::ORDER as u8) {
                     let sym_2 = CubeSymmetry::from_index(sym_idx_2);
-                    if !sym_2.is_orientation_preserving() {
-                        // TODO: Remove
-                        continue;
-                    }
                     let cube_2 = Rubiks3x3x3::from_symmetry(sym_2);
 
                     let res_sym = sym_1 * sym_2;

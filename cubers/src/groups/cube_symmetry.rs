@@ -62,8 +62,8 @@ impl CubeSymmetry {
             let mut rhs = 0;
             while rhs < Self::ORDER_ORIENTATION_PRESERVING {
                 table[lhs * Self::ORDER_ORIENTATION_PRESERVING + rhs] =
-                    Permutation::<4>::from_index(lhs)
-                        .const_mul(&Permutation::from_index(rhs))
+                    Permutation::<4>::from_index(rhs)
+                        .const_mul(&Permutation::from_index(lhs))
                         .to_index() as u8;
                 rhs += 1;
             }
@@ -411,5 +411,14 @@ mod tests {
 
         assert_eq!(orders_orientation_preserving, [1, 9, 8, 6, 0, 0]);
         assert_eq!(orders_mirrored, [0, 10, 0, 6, 0, 8]);
+    }
+
+    #[test]
+    fn xyzxyz() {
+        let xyz = CubeSymmetry::X1 * CubeSymmetry::Y1 * CubeSymmetry::Z1;
+        assert_eq!(xyz, CubeSymmetry::X2 * CubeSymmetry::Y1);
+        assert_eq!(xyz, CubeSymmetry::Y1 * CubeSymmetry::Z2);
+        let res = xyz * xyz;
+        assert_eq!(res, CubeSymmetry::IDENTITY);
     }
 }

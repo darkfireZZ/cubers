@@ -55,14 +55,14 @@ impl<const N: usize, const P: u8> Orientation<N, P> {
     /// Invert this group element in place.
     ///
     /// This is a wrapper of [`CyclicGroupProduct::invert`].
-    pub fn invert(&mut self) {
+    pub const fn invert(&mut self) {
         self.inner.invert()
     }
 
     /// Get the inverse of this group element.
     ///
     /// This is a wrapper of [`CyclicGroupProduct::inverse`].
-    pub fn inverse(&self) -> Self {
+    pub const fn inverse(&self) -> Self {
         Self {
             inner: self.inner.inverse(),
         }

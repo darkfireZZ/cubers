@@ -54,11 +54,13 @@ impl<const N: usize, const P: u8> CyclicGroupProduct<N, P> {
     /// Invert this group element in place.
     ///
     /// See [`Self::inverse`] for more information.
-    pub fn invert(&mut self) {
-        for elem in &mut self.value {
-            if *elem != 0 {
-                *elem = P - *elem;
+    pub const fn invert(&mut self) {
+        let mut i = 0;
+        while i < N {
+            if self.value[i] != 0 {
+                self.value[i] = P - self.value[i];
             }
+            i += 1;
         }
     }
 
@@ -97,7 +99,7 @@ impl<const N: usize, const P: u8> CyclicGroupProduct<N, P> {
     /// assert_eq!(a + a_inverse, CyclicGroupProduct::IDENTITY);
     /// assert_eq!(a_inverse + a, CyclicGroupProduct::IDENTITY);
     /// ```
-    pub fn inverse(&self) -> Self {
+    pub const fn inverse(&self) -> Self {
         let mut inverse = *self;
         inverse.invert();
         inverse

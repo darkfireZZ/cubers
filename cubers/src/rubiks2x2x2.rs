@@ -786,6 +786,12 @@ impl Rubiks2x2x2 {
         z3.const_mul(&Self::Z1);
         z3
     };
+
+    /// Point reflection of the cube through the origin.
+    pub(crate) const POINT_REFLECTION: Self = Self {
+        orientation: Orientation::IDENTITY,
+        permutation: Permutation::from_array([DLB, DRB, DRF, DLF, ULB, URB, ULF, URF]),
+    };
 }
 
 impl Debug for Rubiks2x2x2 {

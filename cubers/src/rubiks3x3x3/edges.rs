@@ -6,7 +6,10 @@ use {
         },
         groups::{Orientation, Permutation},
     },
-    std::ops::{Mul, MulAssign},
+    std::{
+        fmt::{self, Debug, Formatter},
+        ops::{Mul, MulAssign},
+    },
 };
 
 #[cfg(feature = "rand")]
@@ -36,7 +39,7 @@ pub const D_EDGES: [usize; 4] = [DR, DF, DL, DB];
 pub const E_EDGES: [usize; 4] = [FR, FL, BL, BR];
 
 // TODO: Document
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
+#[derive(Clone, Copy, Eq, PartialEq, Hash)]
 pub struct Edges {
     pub(crate) orientation: Orientation<12, 2>,
     pub(crate) permutation: Permutation<12>,
@@ -45,7 +48,7 @@ pub struct Edges {
 impl Edges {
     // FIXME: It would be nice to have this tested more thoroughly (especially slice moves and rotations)
     /// Apply a [`Move`] to the edges.
-    pub fn apply_move(mut self, mov: Move) -> Result<Self, ApplyMoveError> {
+    pub fn apply_move(self, mov: Move) -> Result<Self, ApplyMoveError> {
         let turn = match mov.kind {
             MoveKind::FaceTurn(face) => match (face, mov.num_turns()) {
                 (Face::U, 1) => Self::U1,
@@ -365,6 +368,25 @@ impl Edges {
         z3.const_mul(&Self::Z1);
         z3
     };
+
+    /// Point reflection of the cube through the origin.
+    pub(crate) const POINT_REFLECTION: Self = Self {
+        orientation: Orientation::IDENTITY,
+        permutation: Permutation::from_array([DL, DB, DR, DF, UL, UB, UR, UF, BL, BR, FR, FL]),
+    };
+}
+
+impl Debug for Edges {
+    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+        if *self == Self::IDENTITY {
+            f.write_str("Edges::IDENTITY")
+        } else {
+            f.debug_struct("Edges")
+                .field("orientation", &self.orientation)
+                .field("permutation", &self.permutation)
+                .finish()
+        }
+    }
 }
 
 impl Default for Edges {
