@@ -5,7 +5,7 @@ use {
     std::{
         array,
         error::Error,
-        fmt::{self, Display, Formatter},
+        fmt::{self, Debug, Display, Formatter},
         mem::MaybeUninit,
         ops::{Mul, MulAssign},
         ptr,
@@ -51,7 +51,7 @@ use rand::{
 /// assert_eq!(perm2 * perm2.inverse(), Permutation::IDENTITY);
 /// assert_eq!(perm2.inverse() * perm2, Permutation::IDENTITY);
 /// ```
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
+#[derive(Clone, Copy, Eq, PartialEq, Hash)]
 pub struct Permutation<const N: usize> {
     pub(crate) perm: [usize; N],
 }
@@ -163,10 +163,12 @@ impl<const N: usize> Permutation<N> {
     /// assert_eq!(perm * inverse, Permutation::IDENTITY);
     /// assert_eq!(inverse * perm, Permutation::IDENTITY);
     /// ```
-    pub fn inverse(&self) -> Self {
+    pub const fn inverse(&self) -> Self {
         let mut inverse = [0; N];
-        for (idx, num) in self.perm.iter().enumerate() {
-            inverse[*num] = idx;
+        let mut i = 0;
+        while i < N {
+            inverse[self.perm[i]] = i;
+            i += 1;
         }
         Self { perm: inverse }
     }
@@ -317,6 +319,18 @@ impl<const N: usize> MulAssign for Permutation<N> {
 impl<const N: usize> Default for Permutation<N> {
     fn default() -> Self {
         Self::IDENTITY
+    }
+}
+
+impl<const N: usize> Debug for Permutation<N> {
+    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
+        if *self == Self::IDENTITY {
+            f.write_str("Permutation::IDENTITY")
+        } else {
+            f.debug_struct("Permutation")
+                .field("perm", &self.perm)
+                .finish()
+        }
     }
 }
 
