@@ -803,8 +803,7 @@ mod test {
 
         #[test]
         fn solved() {
-            for sym_idx in 0..(CubeSymmetry::ORDER as u8) {
-                let sym = CubeSymmetry::from_index(sym_idx);
+            for sym in CubeSymmetry::iter_elements() {
                 let cube = Rubiks3x3x3::from_symmetry(sym);
                 assert!(cube.is_solved());
             }
@@ -812,16 +811,26 @@ mod test {
 
         #[test]
         fn all_different() {
-            for sym_idx_1 in 0..(CubeSymmetry::ORDER as u8) {
-                let sym_1 = CubeSymmetry::from_index(sym_idx_1);
+            for sym_1 in CubeSymmetry::iter_elements() {
                 let cube_1 = Rubiks3x3x3::from_symmetry(sym_1);
-                for sym_idx_2 in 0..(CubeSymmetry::ORDER as u8) {
-                    if sym_idx_2 == sym_idx_1 {
+                for sym_2 in CubeSymmetry::iter_elements() {
+                    if sym_1 == sym_2 {
                         continue;
                     }
-                    let sym_2 = CubeSymmetry::from_index(sym_idx_2);
                     let cube_2 = Rubiks3x3x3::from_symmetry(sym_2);
                     assert_ne!(cube_1, cube_2);
+                }
+            }
+        }
+
+        #[test]
+        fn homomorphism() {
+            for sym_1 in CubeSymmetry::iter_elements() {
+                for sym_2 in CubeSymmetry::iter_elements() {
+                    assert_eq!(
+                        Rubiks3x3x3::from_symmetry(sym_1) * Rubiks3x3x3::from_symmetry(sym_2),
+                        Rubiks3x3x3::from_symmetry(sym_1 * sym_2),
+                    );
                 }
             }
         }
@@ -834,24 +843,6 @@ mod test {
             let cube = Rubiks3x3x3::from_symmetry(sym);
             assert_eq!(cube, Rubiks3x3x3::X1 * Rubiks3x3x3::Z2);
             assert_eq!(cube * cube, Rubiks3x3x3::IDENTITY);
-        }
-
-        #[test]
-        fn homomorphism() {
-            for sym_idx_1 in 0..(CubeSymmetry::ORDER as u8) {
-                let sym_1 = CubeSymmetry::from_index(sym_idx_1);
-                let cube_1 = Rubiks3x3x3::from_symmetry(sym_1);
-                for sym_idx_2 in 0..(CubeSymmetry::ORDER as u8) {
-                    let sym_2 = CubeSymmetry::from_index(sym_idx_2);
-                    let cube_2 = Rubiks3x3x3::from_symmetry(sym_2);
-
-                    let res_sym = sym_1 * sym_2;
-                    let res_cube = cube_1 * cube_2;
-                    let sym_cube = Rubiks3x3x3::from_symmetry(res_sym);
-
-                    assert_eq!(res_cube, sym_cube);
-                }
-            }
         }
     }
 }

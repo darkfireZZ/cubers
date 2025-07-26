@@ -1,3 +1,5 @@
+//! Contains [`CubeSymmetry`] and related functionality.
+
 use {
     crate::groups::Permutation,
     std::{
@@ -11,6 +13,9 @@ use rand::{
     Rng,
     distr::{Distribution, StandardUniform},
 };
+
+mod iter_elements;
+pub use iter_elements::IterElements;
 
 /// The group of rotational symmetries of a cube (including reflections).
 ///
@@ -37,9 +42,7 @@ impl CubeSymmetry {
     /// in the element again.
     /// ```
     /// # use cubers::groups::CubeSymmetry;
-    /// // Iterate through all elements of the group
-    /// for sym_idx in 0..(CubeSymmetry::ORDER as u8) {
-    ///     let sym = CubeSymmetry::from_index(sym_idx);
+    /// for sym in CubeSymmetry::iter_elements() {
     ///     assert_eq!(sym * CubeSymmetry::IDENTITY, sym);
     ///     assert_eq!(CubeSymmetry::IDENTITY * sym, sym);
     /// }
@@ -135,9 +138,7 @@ impl CubeSymmetry {
     ///
     /// ```
     /// # use cubers::groups::CubeSymmetry;
-    /// // Iterate through all elements of the group
-    /// for sym_idx in 0..(CubeSymmetry::ORDER as u8) {
-    ///     let sym = CubeSymmetry::from_index(sym_idx);
+    /// for sym in CubeSymmetry::iter_elements() {
     ///     assert_eq!(sym * sym.inverse(), CubeSymmetry::IDENTITY);
     ///     assert_eq!(sym.inverse() * sym, CubeSymmetry::IDENTITY);
     /// }
@@ -156,8 +157,7 @@ impl CubeSymmetry {
     ///
     /// ```
     /// # use cubers::groups::CubeSymmetry;
-    /// for sym_idx in 0..(CubeSymmetry::ORDER as u8) {
-    ///     let sym = CubeSymmetry::from_index(sym_idx);
+    /// for sym in CubeSymmetry::iter_elements() {
     ///     let order = sym.order();
     ///     let mut pow = CubeSymmetry::IDENTITY;
     ///     for _ in 0..(order - 1) {
@@ -202,6 +202,11 @@ impl CubeSymmetry {
     /// ```
     pub const fn to_index(self) -> u8 {
         self.index
+    }
+
+    /// Returns an iterator over all elements of the [`CubeSymmetry`] group.
+    pub fn iter_elements() -> IterElements {
+        IterElements::new()
     }
 }
 
@@ -299,9 +304,8 @@ mod tests {
 
     #[test]
     fn orientation_preserving_subgroup_closed_under_multiplication() {
-        let orientation_preserving_elements = (0..CubeSymmetry::ORDER as u8)
-            .map(|idx| CubeSymmetry::from_index(idx))
-            .filter(|sym| sym.is_orientation_preserving());
+        let orientation_preserving_elements =
+            CubeSymmetry::iter_elements().filter(|sym| sym.is_orientation_preserving());
         for s1 in orientation_preserving_elements.clone() {
             for s2 in orientation_preserving_elements.clone() {
                 assert!((s1 * s2).is_orientation_preserving());
@@ -336,10 +340,10 @@ mod tests {
 
     #[test]
     fn point_reflection_commutes() {
-        for index in 0..CubeSymmetry::ORDER as u8 {
+        for sym in CubeSymmetry::iter_elements() {
             assert_eq!(
-                CubeSymmetry::from_index(index) * CubeSymmetry::POINT_REFLECTION,
-                CubeSymmetry::POINT_REFLECTION * CubeSymmetry::from_index(index),
+                sym * CubeSymmetry::POINT_REFLECTION,
+                CubeSymmetry::POINT_REFLECTION * sym,
             );
         }
     }
@@ -382,12 +386,9 @@ mod tests {
 
     #[test]
     fn associativity() {
-        let all_syms = (0..CubeSymmetry::ORDER as u8)
-            .into_iter()
-            .map(|i| CubeSymmetry::from_index(i));
-        for a in all_syms.clone() {
-            for b in all_syms.clone() {
-                for c in all_syms.clone() {
+        for a in CubeSymmetry::iter_elements() {
+            for b in CubeSymmetry::iter_elements() {
+                for c in CubeSymmetry::iter_elements() {
                     assert_eq!((a * b) * c, a * (b * c));
                 }
             }
@@ -399,8 +400,7 @@ mod tests {
         let mut orders_orientation_preserving = [0; 6];
         let mut orders_mirrored = [0; 6];
 
-        for sym_idx in 0..CubeSymmetry::ORDER as u8 {
-            let sym = CubeSymmetry::from_index(sym_idx);
+        for sym in CubeSymmetry::iter_elements() {
             let order = sym.order();
             if sym.is_orientation_preserving() {
                 orders_orientation_preserving[order - 1] += 1;
