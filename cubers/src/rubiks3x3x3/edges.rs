@@ -140,6 +140,15 @@ impl Edges {
         Ok(self)
     }
 
+    /// Get the inverse of this group element.
+    pub const fn inverse(&self) -> Self {
+        let permutation = self.permutation.inverse();
+        Self {
+            permutation,
+            orientation: Orientation::const_mul(&permutation, &self.orientation.inverse()),
+        }
+    }
+
     /// `const` [`Mul`] implementation
     pub(crate) const fn const_mul(&mut self, rhs: &Self) {
         let mut new_orientation = rhs.orientation;
@@ -425,6 +434,9 @@ impl MulAssign for Edges {
 mod test {
     use {super::*, crate::alg::Alg, std::str::FromStr};
 
+    #[cfg(feature = "rand")]
+    use {rand::SeedableRng, rand_chacha::ChaCha8Rng};
+
     #[test]
     fn move_inverse_move() {
         let moves = [
@@ -503,6 +515,19 @@ mod test {
                 cube = cube.apply_move(mov).unwrap();
             }
             assert_eq!(cube, Edges::IDENTITY);
+        }
+    }
+
+    #[cfg(feature = "rand")]
+    #[test]
+    fn random_inverse() {
+        const REPS: usize = 1000;
+
+        let mut rng = ChaCha8Rng::seed_from_u64(2025_07_26_20_18);
+        for _ in 0..REPS {
+            let cube: Edges = rng.random();
+            assert_eq!(cube * cube.inverse(), Edges::IDENTITY);
+            assert_eq!(cube.inverse() * cube, Edges::IDENTITY);
         }
     }
 }

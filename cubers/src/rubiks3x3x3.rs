@@ -66,7 +66,6 @@ const MOVES: [Move; NUM_MOVES] = [
 ];
 
 // TODO: Add documentation
-// TODO: Implement inverse function
 // TODO: Implement from facelet string
 /// A 3x3x3 Rubik's Cube.
 #[derive(Clone, Copy, Eq, PartialEq, Hash)]
@@ -158,7 +157,7 @@ impl Rubiks3x3x3 {
     /// orientation preserving.
     /// This is an operation that is physically impossible on a real Rubik's Cube.
     /// It essentially corresponds to creating a cube like you would see it in a mirror.
-    /// Multiplication of such a reflected cube with a cube that is not reflected may return
+    /// Multiplication of such a reflected cube with a cube that is not reflected may yield
     /// unintuitive results.
     ///
     /// # Examples
@@ -181,6 +180,50 @@ impl Rubiks3x3x3 {
     /// ```
     pub const fn from_symmetry(sym: CubeSymmetry) -> Self {
         Self::SYM_TO_CUBE_TABLE[sym.to_index() as usize]
+    }
+
+    /// Get the inverse of this group element.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # use cubers::{alg::Alg, rubiks3x3x3::Rubiks3x3x3};
+    /// // The inverse of the identity is the identity.
+    /// assert_eq!(Rubiks3x3x3::IDENTITY.inverse(), Rubiks3x3x3::IDENTITY);
+    ///
+    /// // The inverse sexy move is the inverse of the sexy move (obviously)
+    /// let sexy_alg = "R U R' U'".parse::<Alg>().unwrap();
+    /// let inv_sexy_alg = "U R U' R'".parse::<Alg>().unwrap();
+    /// let sexy = Rubiks3x3x3::new().apply_alg(&sexy_alg).unwrap();
+    /// let inv_sexy = Rubiks3x3x3::new().apply_alg(&inv_sexy_alg).unwrap();
+    /// assert_eq!(sexy.inverse(), inv_sexy);
+    /// assert_eq!(sexy, inv_sexy.inverse());
+    /// // This means that if we multiply the two, we get the identity.
+    /// assert_eq!(sexy * inv_sexy, Rubiks3x3x3::IDENTITY);
+    /// assert_eq!(inv_sexy * sexy, Rubiks3x3x3::IDENTITY);
+    ///
+    /// // The Ga and Gb perm PLLs are inverses of each other.
+    /// let ga_perm = "R2 U R' U R' U' R U' R2 U' D R' U R D'".parse::<Alg>().unwrap();
+    /// let gb_perm = "R' U' R U D' R2 U R' U R U' R U' R2 D ".parse::<Alg>().unwrap();
+    /// let ga_cube = Rubiks3x3x3::new().apply_alg(ga_perm).unwrap();
+    /// let gb_cube = Rubiks3x3x3::new().apply_alg(gb_perm).unwrap();
+    /// assert_eq!(ga_cube.inverse(), gb_cube);
+    /// assert_eq!(gb_cube.inverse(), ga_cube);
+    /// ```
+    pub const fn inverse(&self) -> Self {
+        Self {
+            centers: self.centers.inverse(),
+            corners: {
+                let mut corners = self.corners.inverse();
+                if self.is_reflected() {
+                    corners.orientation.invert();
+                    // We don't need to invert the orientation of the edges, because any
+                    // edge orientation is its own inverse.
+                }
+                corners
+            },
+            edges: self.edges.inverse(),
+        }
     }
 
     // FIXME: This function could be more thoroughly tested (especially wide moves and slice moves)
@@ -280,6 +323,8 @@ impl Rubiks3x3x3 {
         let mut rhs_corners = rhs.corners;
         if self.is_reflected() {
             rhs_corners.orientation.invert();
+            // We don't need to invert the orientation of the edges, because any
+            // edge orientation is its own inverse.
         }
         self.corners.const_mul(&rhs_corners);
         self.edges.const_mul(&rhs.edges);
@@ -665,6 +710,8 @@ impl Default for Rubiks3x3x3 {
     }
 }
 
+// TODO: Ensure this only generates valid cubes.
+// TODO: Rethink how to generate random cubes.
 #[cfg(feature = "rand")]
 impl Distribution<Rubiks3x3x3> for StandardUniform {
     fn sample<R: Rng + ?Sized>(&self, rng: &mut R) -> Rubiks3x3x3 {
@@ -696,6 +743,9 @@ impl MulAssign for Rubiks3x3x3 {
 #[cfg(test)]
 mod test {
     use {super::*, crate::alg::Alg, std::str::FromStr};
+
+    #[cfg(feature = "rand")]
+    use {rand::SeedableRng, rand_chacha::ChaCha8Rng};
 
     #[test]
     fn move_inverse_move() {
@@ -788,6 +838,19 @@ mod test {
                 cube = cube.apply_move(mov).unwrap();
             }
             assert_eq!(cube, Rubiks3x3x3::IDENTITY);
+        }
+    }
+
+    #[cfg(feature = "rand")]
+    #[test]
+    fn random_inverse() {
+        const REPS: usize = 1000;
+
+        let mut rng = ChaCha8Rng::seed_from_u64(2025_07_26_20_20);
+        for _ in 0..REPS {
+            let cube: Rubiks3x3x3 = rng.random();
+            assert_eq!(cube * cube.inverse(), Rubiks3x3x3::IDENTITY);
+            assert_eq!(cube.inverse() * cube, Rubiks3x3x3::IDENTITY);
         }
     }
 

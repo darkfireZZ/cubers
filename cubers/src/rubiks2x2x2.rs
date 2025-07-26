@@ -94,7 +94,6 @@ const MOVES: [Move; NUM_MOVES] = [
 ];
 
 // TODO: Add documentation
-// TODO: Implement inverse function
 /// A 2x2x2 Rubik's Cube.
 #[derive(Clone, Copy, Eq, PartialEq, Hash)]
 pub struct Rubiks2x2x2 {
@@ -355,6 +354,39 @@ impl Rubiks2x2x2 {
             self = self.apply_move(mov)?;
         }
         Ok(self)
+    }
+
+    /// Get the inverse of this group element.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # use cubers::{alg::Alg, rubiks2x2x2::Rubiks2x2x2};
+    /// // The inverse of the identity is the identity.
+    /// assert_eq!(Rubiks2x2x2::IDENTITY.inverse(), Rubiks2x2x2::IDENTITY);
+    ///
+    /// // The inverse sexy move is the inverse of the sexy move (obviously)
+    /// let sexy_alg = "R U R' U'".parse::<Alg>().unwrap();
+    /// let inv_sexy_alg = "U R U' R'".parse::<Alg>().unwrap();
+    /// let sexy = Rubiks2x2x2::new().apply_alg(&sexy_alg).unwrap();
+    /// let inv_sexy = Rubiks2x2x2::new().apply_alg(&inv_sexy_alg).unwrap();
+    /// assert_eq!(sexy.inverse(), inv_sexy);
+    /// assert_eq!(sexy, inv_sexy.inverse());
+    /// // This means that if we multiply the two, we get the identity.
+    /// assert_eq!(sexy * inv_sexy, Rubiks2x2x2::IDENTITY);
+    /// assert_eq!(inv_sexy * sexy, Rubiks2x2x2::IDENTITY);
+    ///
+    /// // The T perm is its own inverse
+    /// let alg = "R U R' U' R' F R2 U' R' U' R U R' F'".parse::<Alg>().unwrap();
+    /// let t_perm = Rubiks2x2x2::new().apply_alg(&alg).unwrap();
+    /// assert_eq!(t_perm.inverse(), t_perm);
+    /// ```
+    pub const fn inverse(&self) -> Self {
+        let permutation = self.permutation.inverse();
+        Self {
+            permutation,
+            orientation: Orientation::const_mul(&permutation, &self.orientation.inverse()),
+        }
     }
 
     /// Converts this 2x2x2 to an isomorphic [`Fixed2x2x2`] state.
@@ -1014,6 +1046,20 @@ mod test {
             let clone =
                 Rubiks2x2x2::from_facelet_string(&facelet_string).expect("valid facelet string");
             assert_eq!(clone, original);
+        }
+    }
+
+    #[cfg(feature = "rand")]
+    #[test]
+    fn random_inverse() {
+        const REPS: usize = 1000;
+
+        let mut rng = ChaCha8Rng::seed_from_u64(2025_07_26_20_11);
+        for _ in 0..REPS {
+            let cube: Rubiks2x2x2 = rng.random();
+            dbg!(cube);
+            assert_eq!(cube * cube.inverse(), Rubiks2x2x2::IDENTITY);
+            assert_eq!(cube.inverse() * cube, Rubiks2x2x2::IDENTITY);
         }
     }
 }
