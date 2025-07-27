@@ -128,6 +128,35 @@ impl Fixed2x2x2 {
     }
 
     /// Apply a sequence of [`Move`]s to the cube.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use cubers::{
+    ///     alg::{Alg, Move},
+    ///     rubiks2x2x2::Fixed2x2x2,
+    /// };
+    ///
+    /// let move_seq = [Move::R1, Move::U1, Move::R3, Move::U3];
+    /// let alg = "R U R' U'".parse::<Alg>().unwrap();
+    ///
+    /// // All of the following are equivalent:
+    ///
+    /// // Variant 1: Apply single moves
+    /// let mut cube_v1 = Fixed2x2x2::new();
+    /// for mov in move_seq {
+    ///     cube_v1 = cube_v1.apply_move(mov).unwrap();
+    /// }
+    ///
+    /// // Variant 2: Apply sequence of moves
+    /// let cube_v2 = Fixed2x2x2::new().apply_alg(move_seq).unwrap();
+    ///
+    /// // Variant 3: Apply alg
+    /// let cube_v3 = Fixed2x2x2::new().apply_alg(&alg).unwrap();
+    ///
+    /// assert_eq!(cube_v1, cube_v2);
+    /// assert_eq!(cube_v2, cube_v3);
+    /// ```
     pub fn apply_alg<A: IntoIterator<Item = Move>>(
         mut self,
         alg: A,
