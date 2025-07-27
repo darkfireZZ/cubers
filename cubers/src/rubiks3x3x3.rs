@@ -81,8 +81,26 @@ impl Rubiks3x3x3 {
         Self::IDENTITY
     }
 
-    // TODO: Add more documentation
     /// Test if this cube is solved.
+    ///
+    /// This will also return true if the cube is rotated.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # use cubers::{alg::{Alg, Move}, rubiks3x3x3::Rubiks3x3x3};
+    /// // The identity is solved.
+    /// assert!(Rubiks3x3x3::IDENTITY.is_solved());
+    ///
+    /// // If we rotate a cube, it is still solved.
+    /// let alg = "x y2".parse::<Alg>().unwrap();
+    /// let rot_cube = Rubiks3x3x3::new().apply_alg(&alg).unwrap();
+    /// assert!(rot_cube.is_solved());
+    ///
+    /// // But if we apply a move, the cube is not solved anymore.
+    /// let mov_cube = Rubiks3x3x3::new().apply_move(Move::F3).unwrap();
+    /// assert!(!mov_cube.is_solved());
+    /// ```
     pub fn is_solved(&self) -> bool {
         // Rotate the cube such that the centers are solved.
         // If the rotated cube is the identity of the Rubik's Cube group, the cube is solved.

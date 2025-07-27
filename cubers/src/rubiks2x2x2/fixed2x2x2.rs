@@ -68,6 +68,18 @@ impl Fixed2x2x2 {
     /// Test if this cube is solved.
     ///
     /// This is the same as comparing to [`Self::IDENTITY`].
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks2x2x2::Fixed2x2x2};
+    /// // The identity is solved.
+    /// assert!(Fixed2x2x2::IDENTITY.is_solved());
+    ///
+    /// // But if we apply a move, the cube is not solved anymore.
+    /// let mov_cube = Fixed2x2x2::new().apply_move(Move::F3).unwrap();
+    /// assert!(!mov_cube.is_solved());
+    /// ```
     pub fn is_solved(&self) -> bool {
         *self == Self::IDENTITY
     }

@@ -287,8 +287,26 @@ impl Rubiks2x2x2 {
         .collect()
     }
 
-    // TODO: Extend documentation
     /// Test if this cube is solved.
+    ///
+    /// This will also return true if the cube is rotated.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # use cubers::{alg::{Alg, Move}, rubiks2x2x2::Rubiks2x2x2};
+    /// // The identity is solved.
+    /// assert!(Rubiks2x2x2::IDENTITY.is_solved());
+    ///
+    /// // If we rotate a cube, it is still solved.
+    /// let alg = "x y2".parse::<Alg>().unwrap();
+    /// let rot_cube = Rubiks2x2x2::new().apply_alg(&alg).unwrap();
+    /// assert!(rot_cube.is_solved());
+    ///
+    /// // But if we apply a move, the cube is not solved anymore.
+    /// let mov_cube = Rubiks2x2x2::new().apply_move(Move::F3).unwrap();
+    /// assert!(!mov_cube.is_solved());
+    /// ```
     pub fn is_solved(&self) -> bool {
         self.to_fixed_isomorphic() == Fixed2x2x2::IDENTITY
     }
