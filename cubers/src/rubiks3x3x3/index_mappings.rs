@@ -10,6 +10,8 @@ pub const NUM_D_EDGE_PERMUTATIONS: usize = 11880;
 pub const NUM_U_EDGE_PERMUTATIONS: usize = 11880;
 pub const NUM_E_EDGE_PERMUTATIONS: usize = 11880;
 
+pub const NUM_E_EDGE_PERMUTATIONS_PHASE_1: usize = 495;
+
 pub const NUM_E_EDGE_PERMUTATIONS_PHASE_2: usize = 24;
 pub const NUM_U_EDGE_PERMUTATIONS_PHASE_2: usize = 1680;
 pub const NUM_D_EDGE_PERMUTATIONS_PHASE_2: usize = 1680;
@@ -163,7 +165,7 @@ impl Edges {
         24 * a + b
     }
 
-    // FIXME: Solved state should be index 0
+    // FIXME: It would be prettier if the solved state were index 0
     /// Decode the positions of the U-layer edges UR, UF, UL, UB from a unique index.
     ///
     /// The solved state corresponds to index 1656.

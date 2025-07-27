@@ -34,6 +34,9 @@ type Corners = Rubiks2x2x2;
 mod edges;
 use edges::Edges;
 
+mod corner_permutation_symmetry_reduction_table;
+mod flipslice_symmetry_reduction_table;
+
 mod index_mappings;
 
 mod move_table;
@@ -44,25 +47,25 @@ const NUM_CORNER_ORIENTATIONS: usize = 2187;
 const NUM_EDGE_ORIENTATIONS: usize = 2048;
 const NUM_MOVES: usize = 18;
 
-const MOVES: [Move; NUM_MOVES] = [
-    Move::U1,
-    Move::U2,
-    Move::U3,
-    Move::R1,
-    Move::R2,
-    Move::R3,
-    Move::F1,
-    Move::F2,
-    Move::F3,
-    Move::D1,
-    Move::D2,
-    Move::D3,
-    Move::L1,
-    Move::L2,
-    Move::L3,
-    Move::B1,
-    Move::B2,
-    Move::B3,
+const MOVES: [Rubiks3x3x3; NUM_MOVES] = [
+    Rubiks3x3x3::U1,
+    Rubiks3x3x3::U2,
+    Rubiks3x3x3::U3,
+    Rubiks3x3x3::R1,
+    Rubiks3x3x3::R2,
+    Rubiks3x3x3::R3,
+    Rubiks3x3x3::F1,
+    Rubiks3x3x3::F2,
+    Rubiks3x3x3::F3,
+    Rubiks3x3x3::D1,
+    Rubiks3x3x3::D2,
+    Rubiks3x3x3::D3,
+    Rubiks3x3x3::L1,
+    Rubiks3x3x3::L2,
+    Rubiks3x3x3::L3,
+    Rubiks3x3x3::B1,
+    Rubiks3x3x3::B2,
+    Rubiks3x3x3::B3,
 ];
 
 // TODO: Add documentation

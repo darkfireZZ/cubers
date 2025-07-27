@@ -56,6 +56,9 @@ impl CubeSymmetry {
     /// The order of the orientation-preserving subgroup.
     pub const ORDER_ORIENTATION_PRESERVING: usize = 24;
 
+    /// The number of elements of the D4H subgroup.
+    pub(crate) const ORDER_D4H_SUBGROUP: usize = 16;
+
     const MULTIPLICATION_TABLE: [u8; Self::ORDER_ORIENTATION_PRESERVING
         * Self::ORDER_ORIENTATION_PRESERVING] = {
         let mut table =
@@ -202,6 +205,31 @@ impl CubeSymmetry {
     /// ```
     pub const fn to_index(self) -> u8 {
         self.index
+    }
+
+    /// Returns the elements of the D4H subgroup (with y as the principal Axis).
+    pub(crate) fn d4h_subgroup() -> [Self; Self::ORDER_D4H_SUBGROUP] {
+        let mut d4h_subgroup = [Self::IDENTITY; Self::ORDER_D4H_SUBGROUP];
+        let mut sym = Self::IDENTITY;
+        let mut idx = 0;
+        let mut n_z2 = 0;
+        while n_z2 < 2 {
+            let mut n_y1 = 0;
+            while n_y1 < 4 {
+                let mut n_mirror = 0;
+                while n_mirror < 2 {
+                    d4h_subgroup[idx] = sym;
+                    sym = sym.const_mul(Self::POINT_REFLECTION);
+                    n_mirror += 1;
+                    idx += 1;
+                }
+                sym = sym.const_mul(CubeSymmetry::Y1);
+                n_y1 += 1;
+            }
+            sym = sym.const_mul(CubeSymmetry::Z2);
+            n_z2 += 1;
+        }
+        d4h_subgroup
     }
 
     /// Returns an iterator over all elements of the [`CubeSymmetry`] group.

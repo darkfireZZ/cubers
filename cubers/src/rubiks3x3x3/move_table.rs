@@ -2,7 +2,7 @@ use {
     crate::{
         groups::{Orientation, Permutation},
         rubiks3x3x3::{
-            Corners, Edges, NUM_CORNER_ORIENTATIONS, NUM_CORNER_PERMUTATIONS,
+            Corners, CubeSymmetry, Edges, MOVES, NUM_CORNER_ORIENTATIONS, NUM_CORNER_PERMUTATIONS,
             NUM_EDGE_ORIENTATIONS, NUM_MOVES, Rubiks3x3x3,
             index_mappings::{
                 NUM_D_EDGE_PERMUTATIONS, NUM_E_EDGE_PERMUTATIONS, NUM_U_EDGE_PERMUTATIONS,
@@ -12,6 +12,8 @@ use {
     },
     std::sync::Arc,
 };
+
+const NUM_MOVES_PHASE_2: usize = 10;
 
 // TODO: Update documentation
 /// Stores precomputed move transitions of a 3x3x3 Rubik's Cube.
@@ -33,6 +35,9 @@ pub struct MoveTable {
     u_edge_permutation_table: Arc<[u16]>,
     d_edge_permutation_table: Arc<[u16]>,
     ud_edge_permutation_table: Arc<[u16]>,
+    conj_sym_move_table: Arc<[u8]>,
+    conj_sym_corner_orientation_table: Arc<[u16]>,
+    conj_sym_ud_edge_permutation_table: Arc<[u16]>,
 }
 
 impl MoveTable {
@@ -44,25 +49,17 @@ impl MoveTable {
     /// See the [struct-level documentation](MoveTable) for more information.
     #[allow(clippy::new_without_default)]
     pub fn new() -> Self {
-        let moves = [
+        let moves_phase_2 = [
             Rubiks3x3x3::U1,
             Rubiks3x3x3::U2,
             Rubiks3x3x3::U3,
-            Rubiks3x3x3::R1,
             Rubiks3x3x3::R2,
-            Rubiks3x3x3::R3,
-            Rubiks3x3x3::F1,
             Rubiks3x3x3::F2,
-            Rubiks3x3x3::F3,
             Rubiks3x3x3::D1,
             Rubiks3x3x3::D2,
             Rubiks3x3x3::D3,
-            Rubiks3x3x3::L1,
             Rubiks3x3x3::L2,
-            Rubiks3x3x3::L3,
-            Rubiks3x3x3::B1,
             Rubiks3x3x3::B2,
-            Rubiks3x3x3::B3,
         ];
 
         let mut corners = Corners::IDENTITY;
@@ -72,7 +69,7 @@ impl MoveTable {
         for orientation in 0..NUM_CORNER_ORIENTATIONS {
             for move_idx in 0..NUM_MOVES {
                 corners.orientation = Orientation::from_index(orientation);
-                corners *= moves[move_idx].corners;
+                corners *= MOVES[move_idx].corners;
                 inner_table[orientation * NUM_MOVES + move_idx]
                     .write(corners.orientation.to_index() as u16);
             }
@@ -85,7 +82,7 @@ impl MoveTable {
         for orientation in 0..NUM_EDGE_ORIENTATIONS {
             for move_idx in 0..NUM_MOVES {
                 edges.orientation = Orientation::from_index(orientation);
-                edges *= moves[move_idx].edges;
+                edges *= MOVES[move_idx].edges;
                 inner_table[orientation * NUM_MOVES + move_idx]
                     .write(edges.orientation.to_index() as u16);
             }
@@ -99,9 +96,9 @@ impl MoveTable {
         for permutation in 0..NUM_E_EDGE_PERMUTATIONS {
             for move_idx in 0..NUM_MOVES {
                 edges.set_e_slice_permutation_index(permutation);
-                edges *= moves[move_idx].edges;
+                edges *= MOVES[move_idx].edges;
                 inner_table[permutation * NUM_MOVES + move_idx]
-                    .write(edges.permutation.to_index() as u16);
+                    .write(edges.get_e_slice_permutation_index() as u16);
             }
         }
         let e_edge_permutation_table = unsafe { e_edge_permutation_table.assume_init() };
@@ -113,9 +110,9 @@ impl MoveTable {
         for permutation in 0..NUM_U_EDGE_PERMUTATIONS {
             for move_idx in 0..NUM_MOVES {
                 edges.set_u_edge_permutation_index(permutation);
-                edges *= moves[move_idx].edges;
+                edges *= MOVES[move_idx].edges;
                 inner_table[permutation * NUM_MOVES + move_idx]
-                    .write(edges.permutation.to_index() as u16);
+                    .write(edges.get_u_edge_permutation_index() as u16);
             }
         }
         let u_edge_permutation_table = unsafe { u_edge_permutation_table.assume_init() };
@@ -127,25 +124,24 @@ impl MoveTable {
         for permutation in 0..NUM_D_EDGE_PERMUTATIONS {
             for move_idx in 0..NUM_MOVES {
                 edges.set_d_edge_permutation_index(permutation);
-                edges *= moves[move_idx].edges;
+                edges *= MOVES[move_idx].edges;
                 inner_table[permutation * NUM_MOVES + move_idx]
-                    .write(edges.permutation.to_index() as u16);
+                    .write(edges.get_d_edge_permutation_index() as u16);
             }
         }
         let d_edge_permutation_table = unsafe { d_edge_permutation_table.assume_init() };
 
-        // TODO: restrict this to phase 2 moves?
         let mut edges = Edges::IDENTITY;
         let mut ud_edge_permutation_table =
             Arc::new_uninit_slice(NUM_UD_EDGE_PERMUTATIONS * NUM_MOVES);
         let inner_table =
             Arc::get_mut(&mut ud_edge_permutation_table).expect("no other references");
         for permutation in 0..NUM_UD_EDGE_PERMUTATIONS {
-            for move_idx in 0..NUM_MOVES {
+            for move_idx in 0..NUM_MOVES_PHASE_2 {
                 edges.set_ud_edge_permutation_index(permutation);
-                edges *= moves[move_idx].edges;
-                inner_table[permutation * NUM_MOVES + move_idx]
-                    .write(edges.permutation.to_index() as u16);
+                edges *= moves_phase_2[move_idx].edges;
+                inner_table[permutation * NUM_MOVES_PHASE_2 + move_idx]
+                    .write(edges.get_ud_edge_permutation_index() as u16);
             }
         }
         let ud_edge_permutation_table = unsafe { ud_edge_permutation_table.assume_init() };
@@ -158,12 +154,69 @@ impl MoveTable {
         for permutation in 0..NUM_CORNER_PERMUTATIONS {
             for move_idx in 0..NUM_MOVES {
                 corners.permutation = Permutation::from_index(permutation);
-                corners *= moves[move_idx].corners;
+                corners *= MOVES[move_idx].corners;
                 inner_table[permutation * NUM_MOVES + move_idx]
                     .write(corners.permutation.to_index() as u16);
             }
         }
         let corner_permutation_table = unsafe { corner_permutation_table.assume_init() };
+
+        let mut conj_sym_move_table = Arc::new([0; NUM_MOVES * CubeSymmetry::ORDER]);
+        let inner_table = Arc::get_mut(&mut conj_sym_move_table).expect("no other references");
+        for sym_idx in 0..CubeSymmetry::ORDER {
+            let sym = CubeSymmetry::from_index(sym_idx as u8);
+            let sym_cube = Rubiks3x3x3::from_symmetry(sym);
+            let sym_cube_inv = Rubiks3x3x3::from_symmetry(sym.inverse());
+            for mov in 0..NUM_MOVES {
+                let mov_cube = MOVES[mov];
+                let conj_cube = sym_cube * mov_cube * sym_cube_inv;
+                for conj_mov in 0..NUM_MOVES {
+                    if MOVES[conj_mov] == conj_cube {
+                        inner_table[sym_idx * NUM_MOVES + mov] = conj_mov as u8;
+                    }
+                }
+            }
+        }
+
+        let d4h_subgroup = CubeSymmetry::d4h_subgroup();
+
+        let mut corners = Corners::IDENTITY;
+        let mut conj_sym_corner_orientation_table =
+            Arc::new_uninit_slice(NUM_CORNER_ORIENTATIONS * CubeSymmetry::ORDER_D4H_SUBGROUP);
+        let inner_table =
+            Arc::get_mut(&mut conj_sym_corner_orientation_table).expect("no other references");
+        for co_idx in 0..NUM_CORNER_ORIENTATIONS {
+            corners.orientation = Orientation::from_index(co_idx);
+            for sym_idx in 0..CubeSymmetry::ORDER_D4H_SUBGROUP {
+                let sym = d4h_subgroup[sym_idx];
+                let sym_cube = Rubiks3x3x3::from_symmetry(sym).corners;
+                let sym_cube_inv = Rubiks3x3x3::from_symmetry(sym.inverse()).corners;
+                let conj_cube = sym_cube * corners * sym_cube_inv;
+                inner_table[co_idx * CubeSymmetry::ORDER_D4H_SUBGROUP + sym_idx]
+                    .write(conj_cube.orientation.to_index() as u16);
+            }
+        }
+        let conj_sym_corner_orientation_table =
+            unsafe { conj_sym_corner_orientation_table.assume_init() };
+
+        let mut edges = Edges::IDENTITY;
+        let mut conj_sym_ud_edge_permutation_table =
+            Arc::new_uninit_slice(NUM_UD_EDGE_PERMUTATIONS * CubeSymmetry::ORDER_D4H_SUBGROUP);
+        let inner_table =
+            Arc::get_mut(&mut conj_sym_ud_edge_permutation_table).expect("no other references");
+        for ud_edge_perm_idx in 0..NUM_UD_EDGE_PERMUTATIONS {
+            edges.set_ud_edge_permutation_index(ud_edge_perm_idx);
+            for sym_idx in 0..CubeSymmetry::ORDER_D4H_SUBGROUP {
+                let sym = d4h_subgroup[sym_idx];
+                let sym_cube = Rubiks3x3x3::from_symmetry(sym).edges;
+                let sym_cube_inv = Rubiks3x3x3::from_symmetry(sym.inverse()).edges;
+                let conj_cube = sym_cube * edges * sym_cube_inv;
+                inner_table[ud_edge_perm_idx * CubeSymmetry::ORDER_D4H_SUBGROUP + sym_idx]
+                    .write(conj_cube.get_ud_edge_permutation_index() as u16);
+            }
+        }
+        let conj_sym_ud_edge_permutation_table =
+            unsafe { conj_sym_ud_edge_permutation_table.assume_init() };
 
         Self {
             corner_orientation_table,
@@ -173,6 +226,9 @@ impl MoveTable {
             u_edge_permutation_table,
             d_edge_permutation_table,
             ud_edge_permutation_table,
+            conj_sym_move_table,
+            conj_sym_corner_orientation_table,
+            conj_sym_ud_edge_permutation_table,
         }
     }
 
@@ -203,7 +259,6 @@ impl MoveTable {
 mod tests {
     use super::*;
 
-    // TODO: This test is very slow. Make it faster
     /// This is a very crude test, but it ensures that there are no arithmetic errors and that no
     /// debug assertions are triggered.
     #[test]
