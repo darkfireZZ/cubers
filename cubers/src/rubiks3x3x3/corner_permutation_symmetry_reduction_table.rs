@@ -19,18 +19,17 @@ pub struct CornerPermutationSymmetryReductionTable {
 
 impl CornerPermutationSymmetryReductionTable {
     pub fn new() -> Self {
-        let mut class = Arc::new_uninit_slice(rubiks3x3x3::NUM_CORNER_PERMUTATIONS);
-        let class_table = Arc::get_mut(&mut class).expect("no other references");
-        for i in 0..rubiks3x3x3::NUM_CORNER_PERMUTATIONS {
-            class_table[i].write(0);
-        }
-        let mut class = unsafe { class.assume_init() };
+        let mut class: Arc<[u16]> = Arc::from(vec![0; rubiks3x3x3::NUM_CORNER_PERMUTATIONS]);
         let class_table = Arc::get_mut(&mut class).expect("no other references");
 
-        let mut symmetry = Arc::new_uninit_slice(rubiks3x3x3::NUM_CORNER_PERMUTATIONS);
+        let mut symmetry: Arc<[CubeSymmetry]> = Arc::from(vec![
+            CubeSymmetry::IDENTITY;
+            rubiks3x3x3::NUM_CORNER_PERMUTATIONS
+        ]);
         let symmetry_table = Arc::get_mut(&mut symmetry).expect("no other references");
 
-        let mut representant = Arc::new_uninit_slice(NUM_CORNER_PERMUTATION_SYMMETRY_CLASSES);
+        let mut representant: Arc<[u32]> =
+            Arc::from(vec![0; NUM_CORNER_PERMUTATION_SYMMETRY_CLASSES]);
         let representant_table = Arc::get_mut(&mut representant).expect("no other references");
 
         let d4h_subgroup = CubeSymmetry::d4h_subgroup();
@@ -45,8 +44,8 @@ impl CornerPermutationSymmetryReductionTable {
             corners.permutation = Permutation::from_index(corner_permutation);
 
             class_table[corner_permutation] = class_idx as u16;
-            symmetry_table[corner_permutation].write(CubeSymmetry::IDENTITY);
-            representant_table[class_idx].write(corner_permutation as u32);
+            symmetry_table[corner_permutation] = CubeSymmetry::IDENTITY;
+            representant_table[class_idx] = corner_permutation as u32;
             for sym in &d4h_subgroup {
                 let sym_cube = Rubiks3x3x3::from_symmetry(*sym).corners;
                 let sym_cube_inv = Rubiks3x3x3::from_symmetry(sym.inverse()).corners;
@@ -54,7 +53,7 @@ impl CornerPermutationSymmetryReductionTable {
                 let new_corner_permutation = conj_cube.permutation.to_index();
                 if class_table[new_corner_permutation] == INVALID {
                     class_table[new_corner_permutation] = class_idx as u16;
-                    symmetry_table[new_corner_permutation].write(*sym);
+                    symmetry_table[new_corner_permutation] = *sym;
                 }
             }
             class_idx += 1;
@@ -62,8 +61,8 @@ impl CornerPermutationSymmetryReductionTable {
 
         Self {
             class,
-            symmetry: unsafe { symmetry.assume_init() },
-            representant: unsafe { representant.assume_init() },
+            symmetry,
+            representant,
         }
     }
 }
