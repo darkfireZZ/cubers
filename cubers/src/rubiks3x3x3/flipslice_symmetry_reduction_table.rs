@@ -15,24 +15,19 @@ const INVALID: u16 = u16::MAX;
 #[derive(Clone, Debug)]
 pub struct FlipsliceSymmetryReductionTable {
     class: Arc<[u16]>,
-    symmetry: Arc<[CubeSymmetry]>,
+    symmetry: Arc<[u8]>,
     representant: Arc<[u32]>,
 }
 
 impl FlipsliceSymmetryReductionTable {
     pub fn new() -> Self {
-        let mut class = Arc::new_uninit_slice(NUM_FLIPSLICE_POSITIONS);
-        let class_table = Arc::get_mut(&mut class).expect("no other references");
-        for i in 0..NUM_FLIPSLICE_POSITIONS {
-            class_table[i].write(0);
-        }
-        let mut class = unsafe { class.assume_init() };
+        let mut class: Arc<[u16]> = Arc::from(vec![u16::MAX; NUM_FLIPSLICE_POSITIONS]);
         let class_table = Arc::get_mut(&mut class).expect("no other references");
 
-        let mut symmetry = Arc::new_uninit_slice(NUM_FLIPSLICE_POSITIONS);
+        let mut symmetry: Arc<[u8]> = Arc::from(vec![0; NUM_FLIPSLICE_POSITIONS]);
         let symmetry_table = Arc::get_mut(&mut symmetry).expect("no other references");
 
-        let mut representant = Arc::new_uninit_slice(NUM_FLIPSLICE_SYMMETRY_CLASSES);
+        let mut representant: Arc<[u32]> = Arc::from(vec![0; NUM_FLIPSLICE_SYMMETRY_CLASSES]);
         let representant_table = Arc::get_mut(&mut representant).expect("no other references");
 
         let d4h_subgroup = CubeSymmetry::d4h_subgroup();
@@ -52,18 +47,23 @@ impl FlipsliceSymmetryReductionTable {
                 edges.orientation = Orientation::from_index(flip_idx);
 
                 class_table[idx] = class_idx as u16;
-                symmetry_table[idx].write(CubeSymmetry::IDENTITY);
-                representant_table[class_idx].write(idx as u32);
-                for sym in &d4h_subgroup {
-                    let sym_cube = Rubiks3x3x3::from_symmetry(*sym).edges;
-                    let sym_cube_inv = Rubiks3x3x3::from_symmetry(sym.inverse()).edges;
-                    let conj_cube = sym_cube_inv * edges * sym_cube;
-                    let new_slice_idx = conj_cube.get_e_slice_permutation_index() / 24;
-                    let new_flip_idx = conj_cube.orientation.to_index();
-                    let new_idx = new_slice_idx * rubiks3x3x3::NUM_EDGE_ORIENTATIONS + new_flip_idx;
+                symmetry_table[idx] = 0;
+                representant_table[class_idx] = idx as u32;
+                for (sym_idx, sym) in d4h_subgroup.iter().enumerate() {
+                    let conj_cube = {
+                        let sym_cube = Rubiks3x3x3::from_symmetry(*sym).edges;
+                        let sym_cube_inv = Rubiks3x3x3::from_symmetry(sym.inverse()).edges;
+                        sym_cube_inv * edges * sym_cube
+                    };
+                    let new_idx = {
+                        let new_slice_idx = conj_cube.get_e_slice_permutation_index()
+                            / index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2;
+                        let new_flip_idx = conj_cube.orientation.to_index();
+                        new_slice_idx * rubiks3x3x3::NUM_EDGE_ORIENTATIONS + new_flip_idx
+                    };
                     if class_table[new_idx] == INVALID {
                         class_table[new_idx] = class_idx as u16;
-                        symmetry_table[new_idx].write(*sym);
+                        symmetry_table[new_idx] = sym_idx as u8;
                     }
                 }
                 class_idx += 1;
@@ -72,9 +72,24 @@ impl FlipsliceSymmetryReductionTable {
 
         Self {
             class,
-            symmetry: unsafe { symmetry.assume_init() },
-            representant: unsafe { representant.assume_init() },
+            symmetry,
+            representant,
         }
+    }
+
+    pub fn symmetry_class(&self, flipslice_idx: u32) -> u16 {
+        debug_assert!((flipslice_idx as usize) < NUM_FLIPSLICE_POSITIONS);
+        self.class[flipslice_idx as usize]
+    }
+
+    pub fn d4h_symmetry_index(&self, flipslice_idx: u32) -> u8 {
+        debug_assert!((flipslice_idx as usize) < NUM_FLIPSLICE_POSITIONS);
+        self.symmetry[flipslice_idx as usize]
+    }
+
+    pub fn representant(&self, symmetry_class: u16) -> u32 {
+        debug_assert!((symmetry_class as usize) < NUM_FLIPSLICE_SYMMETRY_CLASSES);
+        self.representant[symmetry_class as usize]
     }
 }
 
