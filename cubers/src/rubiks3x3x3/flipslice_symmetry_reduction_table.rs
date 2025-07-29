@@ -21,7 +21,7 @@ pub struct FlipsliceSymmetryReductionTable {
 
 impl FlipsliceSymmetryReductionTable {
     pub fn new() -> Self {
-        let mut class: Arc<[u16]> = Arc::from(vec![u16::MAX; NUM_FLIPSLICE_POSITIONS]);
+        let mut class: Arc<[u16]> = Arc::from(vec![INVALID; NUM_FLIPSLICE_POSITIONS]);
         let class_table = Arc::get_mut(&mut class).expect("no other references");
 
         let mut symmetry: Arc<[u8]> = Arc::from(vec![0; NUM_FLIPSLICE_POSITIONS]);

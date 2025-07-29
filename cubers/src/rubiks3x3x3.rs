@@ -37,6 +37,7 @@ use edges::Edges;
 mod corner_permutation_symmetry_reduction_table;
 mod flipslice_symmetry_reduction_table;
 mod phase_1_pattern_database;
+mod phase_2_pattern_database;
 
 mod index_mappings;
 

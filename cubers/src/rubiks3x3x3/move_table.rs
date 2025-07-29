@@ -13,7 +13,8 @@ use {
     std::sync::Arc,
 };
 
-const NUM_MOVES_PHASE_2: usize = 10;
+// TODO: Move this constant elsewhere
+pub(crate) const NUM_MOVES_PHASE_2: usize = 10;
 
 // TODO: Update documentation
 /// Stores precomputed move transitions of a 3x3x3 Rubik's Cube.
@@ -49,6 +50,7 @@ impl MoveTable {
     /// See the [struct-level documentation](MoveTable) for more information.
     #[allow(clippy::new_without_default)]
     pub fn new() -> Self {
+        // TODO: Replace this by a constant.
         let moves_phase_2 = [
             Rubiks3x3x3::U1,
             Rubiks3x3x3::U2,
@@ -258,21 +260,62 @@ impl MoveTable {
             + (d4h_symmetry_idx as usize)]
     }
 
-    // TODO
-    /*
-    pub(crate) fn apply_move_permutation(&self, permutation: u16, mov: usize) -> u16 {
-        debug_assert!((permutation as usize) < NUM_PERMUTATIONS);
+    pub(crate) fn apply_move_corner_permutation(&self, permutation: u16, mov: usize) -> u16 {
+        debug_assert!((permutation as usize) < NUM_CORNER_PERMUTATIONS);
         debug_assert!(mov < NUM_MOVES);
-        self.permutation_table[(permutation as usize) * NUM_MOVES + mov]
+        self.corner_permutation_table[(permutation as usize) * NUM_MOVES + mov]
     }
 
-    pub(crate) fn apply_move(&self, cube: Indexed2x2x2, mov: usize) -> Indexed2x2x2 {
-        Indexed2x2x2 {
-            orientation: self.apply_move_orientation(cube.orientation, mov),
-            permutation: self.apply_move_permutation(cube.permutation, mov),
+    pub(crate) fn apply_phase_2_move_corner_permutation(
+        &self,
+        permutation: u16,
+        phase_2_mov: usize,
+    ) -> u16 {
+        debug_assert!((permutation as usize) < NUM_CORNER_PERMUTATIONS);
+        debug_assert!(phase_2_mov < NUM_MOVES_PHASE_2);
+        let phase_1_mov = Self::phase_2_move_to_phase_1_move_index(phase_2_mov);
+        self.apply_move_corner_permutation(permutation, phase_1_mov)
+    }
+
+    pub(crate) fn apply_phase_2_move_ud_edge_permutation(
+        &self,
+        permutation: u16,
+        phase_2_mov: usize,
+    ) -> u16 {
+        debug_assert!((permutation as usize) < NUM_UD_EDGE_PERMUTATIONS);
+        debug_assert!(phase_2_mov < NUM_MOVES_PHASE_2);
+        self.ud_edge_permutation_table[(permutation as usize) * NUM_MOVES_PHASE_2 + phase_2_mov]
+    }
+
+    pub(crate) fn symmetry_conjugate_ud_edge_permutation(
+        &self,
+        permutation: u16,
+        d4h_symmetry_idx: u8,
+    ) -> u16 {
+        debug_assert!((permutation as usize) < NUM_UD_EDGE_PERMUTATIONS);
+        debug_assert!((d4h_symmetry_idx as usize) < CubeSymmetry::ORDER_D4H_SUBGROUP);
+        self.conj_sym_ud_edge_permutation_table[(permutation as usize)
+            * CubeSymmetry::ORDER_D4H_SUBGROUP
+            + (d4h_symmetry_idx as usize)]
+    }
+
+    // TODO: Put this somewhere_else maybe?
+    // FIXME: This could be optimized a lot more
+    fn phase_2_move_to_phase_1_move_index(phase_2_mov: usize) -> usize {
+        match phase_2_mov {
+            0 => 0,  // U
+            1 => 1,  // U2
+            2 => 2,  // U'
+            3 => 4,  // R2
+            4 => 7,  // F2
+            5 => 9,  // D
+            6 => 10, // D2
+            7 => 11, // D'
+            8 => 13, // L2
+            9 => 16, // B2
+            _ => panic!("phase 2 move index out of range"),
         }
     }
-    */
 }
 
 #[cfg(test)]

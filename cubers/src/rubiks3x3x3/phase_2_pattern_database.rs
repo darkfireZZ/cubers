@@ -1,0 +1,175 @@
+use {
+    crate::{
+        groups::{CubeSymmetry, Permutation},
+        rubiks3x3x3::{
+            self, MoveTable, Rubiks3x3x3,
+            corner_permutation_symmetry_reduction_table::{
+                self, CornerPermutationSymmetryReductionTable,
+            },
+            index_mappings, move_table,
+        },
+    },
+    std::sync::Arc,
+};
+
+type UintPacked = u32;
+
+const ENTRIES_PER_INT: UintPacked = UintPacked::BITS / 2;
+const UNINITIALIZED: UintPacked = 0b11;
+
+#[derive(Clone, Debug)]
+pub struct Phase2PatternDatabase {
+    table: Arc<[UintPacked]>,
+}
+
+// TODO: Benchmark initialization
+// TODO: Optimize performance
+// TODO: Cleanup. Make this code more readable
+// FIXME: Abstract the bit array away into a new type?
+
+impl Phase2PatternDatabase {
+    const COUNT: usize =
+        corner_permutation_symmetry_reduction_table::NUM_CORNER_PERMUTATION_SYMMETRY_CLASSES
+            * index_mappings::NUM_UD_EDGE_PERMUTATIONS;
+
+    pub fn new(
+        move_table: &MoveTable,
+        corner_permutation_symmetry_reduction_table: &CornerPermutationSymmetryReductionTable,
+    ) -> Self {
+        let d4h_symmetries = CubeSymmetry::d4h_subgroup();
+
+        // FIXME: Move this to CornerPermutationSymmetryReductionTable? Or elsewhere?
+        let mut cube = Rubiks3x3x3::IDENTITY;
+        let mut corner_permutation_symmetries: Vec<u16> =
+            vec![0; corner_permutation_symmetry_reduction_table::NUM_CORNER_PERMUTATION_SYMMETRY_CLASSES];
+        for symmetry_class in
+            0..corner_permutation_symmetry_reduction_table::NUM_CORNER_PERMUTATION_SYMMETRY_CLASSES
+        {
+            let representant = corner_permutation_symmetry_reduction_table
+                .representant(symmetry_class as u16) as usize;
+
+            cube.corners.permutation = Permutation::from_index(representant);
+
+            for (sym_idx, sym) in d4h_symmetries.iter().enumerate() {
+                let sym_cube = Rubiks3x3x3::from_symmetry(*sym);
+                let sym_cube_inv = Rubiks3x3x3::from_symmetry(sym.inverse());
+                let conj_cube = sym_cube * cube * sym_cube_inv;
+
+                let new_corner_permutation = conj_cube.corners.permutation.to_index();
+
+                if new_corner_permutation == representant {
+                    corner_permutation_symmetries[symmetry_class] |= 1 << sym_idx;
+                }
+            }
+        }
+
+        let mut table = vec![UintPacked::MAX; Self::COUNT.div_ceil(ENTRIES_PER_INT as usize)];
+
+        // TODO: Replace done with a fixed depth?
+        let mut done = 1;
+        let mut depth = 0;
+        Self::set_distance_mod_3(&mut table, 0, 0);
+        // TODO: only calculate up to depth 10?
+        while done != Self::COUNT {
+            let depth_mod_3 = depth % 3;
+
+            let mut idx = 0;
+            for corner_permutation_class in
+                0..corner_permutation_symmetry_reduction_table::NUM_CORNER_PERMUTATION_SYMMETRY_CLASSES as u16
+            {
+                for ud_edge_permutation in 0..index_mappings::NUM_UD_EDGE_PERMUTATIONS as u16 {
+                    // TODO: Kociemba optimization here:
+
+                    if Self::get_distance_mod_3(&table, idx) == depth_mod_3 {
+                        let corner_permutation_representant =
+                            corner_permutation_symmetry_reduction_table.representant(corner_permutation_class);
+                        for mov in 0..move_table::NUM_MOVES_PHASE_2 {
+                            let new_corner_permutation = move_table.apply_phase_2_move_corner_permutation(corner_permutation_representant, mov);
+                            let new_corner_permutation_class = corner_permutation_symmetry_reduction_table
+                                .symmetry_class(new_corner_permutation)
+                                as usize;
+                            let new_ud_edge_permutation = {
+                                let sym = corner_permutation_symmetry_reduction_table
+                                    .d4h_symmetry_index(new_corner_permutation);
+                                let perm = move_table
+                                    .apply_phase_2_move_ud_edge_permutation(ud_edge_permutation, mov);
+                                move_table.symmetry_conjugate_ud_edge_permutation(perm, sym)
+                            };
+                            let new_idx =
+                                (new_corner_permutation_class * index_mappings::NUM_UD_EDGE_PERMUTATIONS) as u32
+                                    + new_ud_edge_permutation as u32;
+                            if Self::get_distance_mod_3(&table, new_idx) == UNINITIALIZED {
+                                Self::set_distance_mod_3(&mut table, new_idx, (depth + 1) % 3);
+                                done += 1;
+                                let mut symmetries: u16 = corner_permutation_symmetries[new_corner_permutation_class];
+                                // TODO: Does performance improve if we check for symmetries != 1
+                                // before executing the loop?
+                                for d4h_sym_idx in 1..CubeSymmetry::ORDER_D4H_SUBGROUP as u8 {
+                                    symmetries >>= 1;
+                                    if symmetries & 1 == 1 {
+                                        let sym_ud_edge_permutation = move_table
+                                            .symmetry_conjugate_ud_edge_permutation(
+                                                new_ud_edge_permutation,
+                                                d4h_sym_idx,
+                                            );
+                                        let sym_idx = (new_corner_permutation_class
+                                            * index_mappings::NUM_UD_EDGE_PERMUTATIONS)
+                                            as u32
+                                            + sym_ud_edge_permutation as u32;
+                                        if Self::get_distance_mod_3(&table, sym_idx)
+                                            == UNINITIALIZED
+                                        {
+                                            Self::set_distance_mod_3(
+                                                &mut table,
+                                                sym_idx,
+                                                (depth + 1) % 3,
+                                            );
+                                            done += 1;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    idx += 1;
+                }
+            }
+            depth += 1;
+        }
+
+        Self {
+            table: Arc::from(table),
+        }
+    }
+
+    #[allow(clippy::unnecessary_cast)]
+    fn get_distance_mod_3(table: &[UintPacked], idx: u32) -> UintPacked {
+        debug_assert!(idx < Self::COUNT as u32);
+        (table[(idx / (ENTRIES_PER_INT as u32)) as usize] >> ((idx % ENTRIES_PER_INT) * 2)) & 0b11
+    }
+
+    #[allow(clippy::unnecessary_cast)]
+    fn set_distance_mod_3(table: &mut [UintPacked], idx: u32, value: UintPacked) {
+        debug_assert!(idx < Self::COUNT as u32);
+        debug_assert!(value < 3);
+        let shift = (idx % (ENTRIES_PER_INT as u32)) * 2;
+        let base = (idx / (ENTRIES_PER_INT as u32)) as usize;
+        table[base] &= !(0b11 << shift) & UintPacked::MAX;
+        table[base] |= value << shift;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// This is a very crude test, but it ensures that there are no arithmetic errors and that no
+    /// debug assertions are triggered.
+    #[ignore = "slow"]
+    #[test]
+    fn init_pattern_database() {
+        let move_table = MoveTable::new();
+        let symmetry_reduction_table = CornerPermutationSymmetryReductionTable::new();
+        Phase2PatternDatabase::new(&move_table, &symmetry_reduction_table);
+    }
+}
