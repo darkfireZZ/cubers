@@ -24,7 +24,6 @@ pub struct Phase1PatternDatabase {
     table: Arc<[UintPacked]>,
 }
 
-// TODO: Benchmark initialization
 // TODO: Optimize performance
 // TODO: Cleanup. Make this code more readable
 
@@ -79,12 +78,22 @@ impl Phase1PatternDatabase {
 
             dbg!(depth);
 
-            let mut idx = 0;
+            // TODO: idx should be a usize
+            let mut idx: u32 = 0;
             for flipslice_class in
                 0..flipslice_symmetry_reduction_table::NUM_FLIPSLICE_SYMMETRY_CLASSES as u16
             {
-                for corner_orientation in 0..rubiks3x3x3::NUM_CORNER_ORIENTATIONS as u16 {
-                    // TODO: Kociemba optimization here:
+                let mut corner_orientation = 0;
+                while corner_orientation < (rubiks3x3x3::NUM_CORNER_ORIENTATIONS as u16) {
+                    if (idx % ENTRIES_PER_INT == 0)
+                        && (corner_orientation + (ENTRIES_PER_INT as u16)
+                            < (rubiks3x3x3::NUM_CORNER_ORIENTATIONS as u16))
+                        && (table[(idx / ENTRIES_PER_INT) as usize] == UintPacked::MAX)
+                    {
+                        corner_orientation += ENTRIES_PER_INT as u16;
+                        idx += ENTRIES_PER_INT as u32;
+                        continue;
+                    }
 
                     if Self::get_distance_mod_3(&table, idx) == depth_mod_3 {
                         let flipslice_representant =
@@ -154,6 +163,7 @@ impl Phase1PatternDatabase {
                         }
                     }
                     idx += 1;
+                    corner_orientation += 1;
                 }
             }
             depth += 1;

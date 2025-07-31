@@ -1,8 +1,14 @@
 use {
-    criterion::{Criterion, criterion_group, criterion_main},
+    criterion::{Criterion, SamplingMode, criterion_group, criterion_main},
     cubers::{
         alg::Move,
-        rubiks3x3x3::{MoveTable, Rubiks3x3x3},
+        rubiks3x3x3::{
+            Rubiks3x3x3,
+            two_phase::{
+                CornerPermutationSymmetryReductionTable, FlipsliceSymmetryReductionTable,
+                MoveTable, Phase1PatternDatabase, Phase2PatternDatabase,
+            },
+        },
     },
     rand::{Rng, SeedableRng, distr::Uniform},
     rand_chacha::ChaCha8Rng,
@@ -55,4 +61,29 @@ pub fn move_table_new(c: &mut Criterion) {
     });
 }
 
-criterion_group!(rubiks3x3x3_group, random_face_moves, move_table_new);
+pub fn phase_1_pattern_database_new(c: &mut Criterion) {
+    let move_table = MoveTable::new();
+    let symmetry_reduction_table = FlipsliceSymmetryReductionTable::new();
+    let mut group = c.benchmark_group("phase_1_pattern_database_new");
+    group.sample_size(10);
+    group.bench_function("rubiks3x3x3::two_phase::Phase1PatternDatabase::new", |b| {
+        b.iter(|| Phase1PatternDatabase::new(&move_table, &symmetry_reduction_table))
+    });
+    group.finish();
+}
+
+pub fn phase_2_pattern_database_new(c: &mut Criterion) {
+    let move_table = MoveTable::new();
+    let symmetry_reduction_table = CornerPermutationSymmetryReductionTable::new();
+    c.bench_function("rubiks3x3x3::two_phase::Phase2PatternDatabase::new", |b| {
+        b.iter(|| Phase2PatternDatabase::new(&move_table, &symmetry_reduction_table))
+    });
+}
+
+criterion_group!(
+    rubiks3x3x3_group,
+    random_face_moves,
+    move_table_new,
+    phase_1_pattern_database_new,
+    phase_2_pattern_database_new
+);

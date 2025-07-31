@@ -12,15 +12,15 @@ use {
 // TODO: Rename slice to e_edge_permutation
 
 mod corner_permutation_symmetry_reduction_table;
-pub(crate) use corner_permutation_symmetry_reduction_table::CornerPermutationSymmetryReductionTable;
+pub use corner_permutation_symmetry_reduction_table::CornerPermutationSymmetryReductionTable;
 mod flipslice_symmetry_reduction_table;
-pub(crate) use flipslice_symmetry_reduction_table::FlipsliceSymmetryReductionTable;
+pub use flipslice_symmetry_reduction_table::FlipsliceSymmetryReductionTable;
 mod phase_1_pattern_database;
-pub(crate) use phase_1_pattern_database::Phase1PatternDatabase;
+pub use phase_1_pattern_database::Phase1PatternDatabase;
 mod phase_2_pattern_database;
-pub(crate) use phase_2_pattern_database::Phase2PatternDatabase;
+pub use phase_2_pattern_database::Phase2PatternDatabase;
 mod move_table;
-pub(crate) use move_table::MoveTable;
+pub use move_table::MoveTable;
 
 const MOVES: [Move; rubiks3x3x3::NUM_MOVES] = [
     Move::U1,
