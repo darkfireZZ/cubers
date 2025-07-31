@@ -239,8 +239,7 @@ impl MoveTable {
 
         // TODO: We could get rid of this table by being smart about how we construct the
         // ud_edge_permutation_indices.
-        let mut merge_ud_edge_permutation_table =
-            vec![0; NUM_U_EDGE_PERMUTATIONS * NUM_D_EDGE_PERMUTATIONS];
+        let mut merge_ud_edge_permutation_table = vec![0; NUM_U_EDGE_PERMUTATIONS * 24];
         let mut edges = Edges::IDENTITY;
         for u_edge_perm_idx in 0..index_mappings::NUM_U_EDGE_PERMUTATIONS_PHASE_2 {
             edges.set_u_edge_permutation_index(u_edge_perm_idx);
@@ -325,7 +324,8 @@ impl MoveTable {
         debug_assert!((d_edge_perm as usize) < index_mappings::NUM_D_EDGE_PERMUTATIONS_PHASE_2);
 
         // TODO: Remove magic number 24
-        self.merge_ud_edge_permutation_table[(u_edge_perm as usize) * 24 + (d_edge_perm as usize)]
+        self.merge_ud_edge_permutation_table
+            [(u_edge_perm as usize) * 24 + ((d_edge_perm % 24) as usize)]
     }
 
     pub(crate) fn symmetry_conjugate_corner_orientation(
@@ -389,5 +389,32 @@ mod tests {
     #[test]
     fn init_move_table() {
         MoveTable::new();
+    }
+
+    #[test]
+    fn u_and_d_edge_permutation_consistent_with_combined_table() {
+        let move_table = MoveTable::new();
+        let mut edges = Edges::IDENTITY;
+        for ud_edge_perm in 0..index_mappings::NUM_UD_EDGE_PERMUTATIONS {
+            edges.set_ud_edge_permutation_index(ud_edge_perm);
+            let u_edge_perm = edges.get_u_edge_permutation_index() as u16;
+            let d_edge_perm = edges.get_d_edge_permutation_index() as u16;
+            let combined_ud_edge_perm =
+                move_table.combine_u_and_d_edge_permutation(u_edge_perm, d_edge_perm);
+            assert_eq!(ud_edge_perm as u16, combined_ud_edge_perm);
+            for phase_2_mov in 0..NUM_MOVES_PHASE_2 {
+                let mov = phase_2_move_to_phase_1_move_index(phase_2_mov);
+                let new_ud_edge_perm = move_table
+                    .apply_phase_2_move_ud_edge_permutation(ud_edge_perm as u16, phase_2_mov);
+                let new_u_edge_perm =
+                    move_table.apply_move_u_edge_permutation(u_edge_perm, mov) as u16;
+                let new_d_edge_perm =
+                    move_table.apply_move_d_edge_permutation(d_edge_perm, mov) as u16;
+                let new_combined_ud_edge_perm =
+                    move_table.combine_u_and_d_edge_permutation(new_u_edge_perm, new_d_edge_perm);
+                dbg!(edges, mov);
+                assert_eq!(new_ud_edge_perm, new_combined_ud_edge_perm);
+            }
+        }
     }
 }

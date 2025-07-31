@@ -68,18 +68,13 @@ impl Solver {
 
     pub fn new() -> Self {
         let move_table = MoveTable::new();
-        dbg!("move_table");
         let flipslice_symmetry_reduction_table = FlipsliceSymmetryReductionTable::new();
-        dbg!("phase_1_sym_red_table");
         let corner_permutation_symmetry_reduction_table =
             CornerPermutationSymmetryReductionTable::new();
-        dbg!("phase_2_sym_red_table");
         let phase_1_pattern_db =
             Phase1PatternDatabase::new(&move_table, &flipslice_symmetry_reduction_table);
-        dbg!("phase_1_pattern_db");
         let phase_2_pattern_db =
             Phase2PatternDatabase::new(&move_table, &corner_permutation_symmetry_reduction_table);
-        dbg!("phase_2_pattern_db");
 
         Self {
             // Tables
@@ -102,11 +97,11 @@ impl Solver {
         self.timeout = timeout;
     }
 
-    pub fn solve(&self, cube: &Rubiks3x3x3) -> Vec<Move> {
+    pub fn solve(&self, cube: &Rubiks3x3x3) -> Option<Vec<Move>> {
         let corner_orientation = cube.corners.orientation.to_index() as u16;
         let edge_orientation = cube.edges.orientation.to_index() as u16;
         let e_edge_permutation = cube.edges.get_e_slice_permutation_index() as u16;
-        let slice = e_edge_permutation / (index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_1 as u16);
+        let slice = e_edge_permutation / (index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2 as u16);
         let distance_phase_1 =
             self.phase_1_pattern_db
                 .distance(corner_orientation, edge_orientation, slice);
@@ -119,8 +114,8 @@ impl Solver {
         // TODO: Get rid of magic number 40
         let mut moves_buffer = [0; 40];
         for phase_1_length in distance_phase_1..rubiks3x3x3::MAX_SOLUTION_LENGTH {
-            // TODO: Check phase 1 result or timer? Or both?
-            self.search_phase_1(
+            // TODO: Check timer here?
+            let result = self.search_phase_1(
                 &cube,
                 &mut shortest_solution,
                 &mut shortest_solution_len,
@@ -133,12 +128,21 @@ impl Solver {
                 phase_1_length,
                 Instant::now(),
             );
+            if result == Phase1Result::Stop {
+                break;
+            }
         }
 
-        shortest_solution[..shortest_solution_len]
-            .into_iter()
-            .map(|mov| MOVES[*mov as usize])
-            .collect()
+        if shortest_solution_len == usize::MAX {
+            None
+        } else {
+            Some(
+                shortest_solution[..shortest_solution_len]
+                    .into_iter()
+                    .map(|mov| MOVES[*mov as usize])
+                    .collect(),
+            )
+        }
     }
 
     fn search_phase_1(
@@ -165,16 +169,19 @@ impl Solver {
 
             // TODO: Phase 1 solution pair optimization? Is it worth it?
 
-            let corner_permutation = cube.corners.permutation.to_index() as u16;
-            let u_edge_permutation = cube.edges.get_u_edge_permutation_index() as u16;
-            let d_edge_permutation = cube.edges.get_d_edge_permutation_index() as u16;
+            let mut corner_permutation = cube.corners.permutation.to_index() as u16;
+            let mut u_edge_permutation = cube.edges.get_u_edge_permutation_index() as u16;
+            let mut d_edge_permutation = cube.edges.get_d_edge_permutation_index() as u16;
             for i in 0..phase_1_length {
                 let mov = solution[i] as usize;
-                self.move_table
+                corner_permutation = self
+                    .move_table
                     .apply_move_corner_permutation(corner_permutation, mov);
-                self.move_table
+                u_edge_permutation = self
+                    .move_table
                     .apply_move_u_edge_permutation(u_edge_permutation, mov);
-                self.move_table
+                d_edge_permutation = self
+                    .move_table
                     .apply_move_d_edge_permutation(d_edge_permutation, mov);
             }
             let ud_edge_permutation = self
@@ -185,10 +192,13 @@ impl Solver {
                 .phase_2_pattern_db
                 .distance(corner_permutation, ud_edge_permutation);
 
+            // TODO: Check timer here?
+
             // TODO: Cap phase 2 length at some arbitrary constant? That could speed up the solver.
             // TODO: Does using max_length here significantly speed up the search? If no, remove it
             // and allow any solution.
-            let max_length = cmp::min(*shortest_solution_len - 1, self.max_length);
+            // TODO: Remove magic number 28
+            let max_length = cmp::min(*shortest_solution_len - 1, 28);
             for length in (phase_1_length + distance_phase_2)..max_length {
                 let solution_found = self.search_phase_2(
                     solution,
@@ -202,7 +212,7 @@ impl Solver {
                 );
 
                 if solution_found {
-                    shortest_solution[0..length].copy_from_slice(&solution[0..length]);
+                    shortest_solution[..length].copy_from_slice(&solution[..length]);
                     *shortest_solution_len = length;
                     break;
                 }
@@ -210,7 +220,9 @@ impl Solver {
 
             // TODO: Stop search after optimal solution is found
 
-            if Instant::now() - start_time > self.timeout {
+            if (*shortest_solution_len <= self.max_length)
+                || (Instant::now() - start_time > self.timeout)
+            {
                 return Phase1Result::Stop;
             }
         } else {

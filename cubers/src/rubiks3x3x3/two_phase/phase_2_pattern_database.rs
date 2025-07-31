@@ -185,7 +185,7 @@ impl Phase2PatternDatabase {
 
         let mut depth = 0;
         let mut distance_mod_3 = Self::get_distance_mod_3(&self.table, idx);
-        while (corner_permutation != 0) && (ud_edge_permutation != 0) {
+        while (corner_permutation != 0) || (ud_edge_permutation != 0) {
             for mov in 0..move_table::NUM_MOVES_PHASE_2 {
                 let new_corner_permutation = self
                     .move_table

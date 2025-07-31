@@ -205,7 +205,7 @@ impl Phase1PatternDatabase {
 
         let mut depth = 0;
         let mut distance_mod_3 = Self::get_distance_mod_3(&self.table, idx);
-        while (corner_orientation != 0) && (edge_orientation != 0) && (slice != 0) {
+        while (corner_orientation != 0) || (edge_orientation != 0) || (slice != 0) {
             for mov in 0..rubiks3x3x3::NUM_MOVES {
                 let new_corner_orientation = self
                     .move_table
@@ -214,9 +214,9 @@ impl Phase1PatternDatabase {
                     .move_table
                     .apply_move_edge_orientation(edge_orientation, mov);
                 let new_slice = self.move_table.apply_move_e_edge_permutation(
-                    slice * (index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_1 as u16),
+                    slice * (index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2 as u16),
                     mov,
-                ) / (index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_1 as u16);
+                ) / (index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2 as u16);
 
                 let new_flipslice = (new_slice as u32)
                     * (rubiks3x3x3::NUM_EDGE_ORIENTATIONS as u32)
