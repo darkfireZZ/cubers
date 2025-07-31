@@ -133,29 +133,29 @@ impl Phase1PatternDatabase {
                                 Self::set_distance_mod_3(&mut table, new_idx, (depth + 1) % 3);
                                 done += 1;
                                 let mut symmetries: u16 = flipslice_symmetries[new_flipslice_class];
-                                // TODO: Does performance improve if we check for symmetries != 1
-                                // before executing the loop?
-                                for d4h_sym_idx in 1..CubeSymmetry::ORDER_D4H_SUBGROUP as u8 {
-                                    symmetries >>= 1;
-                                    if symmetries & 1 == 1 {
-                                        let sym_corner_orientation = move_table
-                                            .symmetry_conjugate_corner_orientation(
-                                                new_corner_orientation,
-                                                d4h_sym_idx,
-                                            );
-                                        let sym_idx = (new_flipslice_class
-                                            * rubiks3x3x3::NUM_CORNER_ORIENTATIONS)
-                                            as u32
-                                            + sym_corner_orientation as u32;
-                                        if Self::get_distance_mod_3(&table, sym_idx)
-                                            == UNINITIALIZED
-                                        {
-                                            Self::set_distance_mod_3(
-                                                &mut table,
-                                                sym_idx,
-                                                (depth + 1) % 3,
-                                            );
-                                            done += 1;
+                                if symmetries != 1 {
+                                    for d4h_sym_idx in 1..CubeSymmetry::ORDER_D4H_SUBGROUP as u8 {
+                                        symmetries >>= 1;
+                                        if symmetries & 1 == 1 {
+                                            let sym_corner_orientation = move_table
+                                                .symmetry_conjugate_corner_orientation(
+                                                    new_corner_orientation,
+                                                    d4h_sym_idx,
+                                                );
+                                            let sym_idx = (new_flipslice_class
+                                                * rubiks3x3x3::NUM_CORNER_ORIENTATIONS)
+                                                as u32
+                                                + sym_corner_orientation as u32;
+                                            if Self::get_distance_mod_3(&table, sym_idx)
+                                                == UNINITIALIZED
+                                            {
+                                                Self::set_distance_mod_3(
+                                                    &mut table,
+                                                    sym_idx,
+                                                    (depth + 1) % 3,
+                                                );
+                                                done += 1;
+                                            }
                                         }
                                     }
                                 }
