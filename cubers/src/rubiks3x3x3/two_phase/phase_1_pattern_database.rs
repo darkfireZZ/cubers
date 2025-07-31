@@ -14,7 +14,7 @@ use {
 
 type UintPacked = u32;
 
-const ENTRIES_PER_INT: UintPacked = UintPacked::BITS / 2;
+const ENTRIES_PER_INT: UintPacked = (UintPacked::BITS / 2) as UintPacked;
 const UNINITIALIZED: UintPacked = 0b11;
 
 #[derive(Clone, Debug)]
@@ -85,10 +85,10 @@ impl Phase1PatternDatabase {
             {
                 let mut corner_orientation = 0;
                 while corner_orientation < (rubiks3x3x3::NUM_CORNER_ORIENTATIONS as u16) {
-                    if (idx % ENTRIES_PER_INT == 0)
+                    if (idx % (ENTRIES_PER_INT as u32) == 0)
                         && (corner_orientation + (ENTRIES_PER_INT as u16)
                             < (rubiks3x3x3::NUM_CORNER_ORIENTATIONS as u16))
-                        && (table[(idx / ENTRIES_PER_INT) as usize] == UintPacked::MAX)
+                        && (table[(idx / (ENTRIES_PER_INT as u32)) as usize] == UintPacked::MAX)
                     {
                         corner_orientation += ENTRIES_PER_INT as u16;
                         idx += ENTRIES_PER_INT as u32;
@@ -179,7 +179,7 @@ impl Phase1PatternDatabase {
     #[allow(clippy::unnecessary_cast)]
     fn get_distance_mod_3(table: &[UintPacked], idx: u32) -> UintPacked {
         debug_assert!(idx < Self::COUNT as u32);
-        (table[(idx / (ENTRIES_PER_INT as u32)) as usize] >> ((idx % ENTRIES_PER_INT) * 2)) & 0b11
+        (table[(idx / (ENTRIES_PER_INT as u32)) as usize] >> ((idx % (ENTRIES_PER_INT as u32)) * 2)) & 0b11
     }
 
     #[allow(clippy::unnecessary_cast)]
