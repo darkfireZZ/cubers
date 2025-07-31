@@ -55,6 +55,24 @@ pub(crate) fn binomial_coefficient(n: usize, k: usize) -> usize {
     result
 }
 
+// TODO: This is potentially quite slow and could be optimized
+pub(crate) fn update_distance_from_mod_3(old_distance: usize, new_distance_mod_3: usize) -> usize {
+    debug_assert!(new_distance_mod_3 < 3);
+    debug_assert!((old_distance != 0) || (new_distance_mod_3 != 2));
+
+    let old_distance_mod_3 = old_distance % 3;
+
+    if new_distance_mod_3 == old_distance_mod_3 {
+        old_distance
+    } else if (new_distance_mod_3 + 1) % 3 == old_distance_mod_3 {
+        old_distance - 1
+    } else if new_distance_mod_3 == (old_distance + 1) % 3 {
+        old_distance + 1
+    } else {
+        unreachable!()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

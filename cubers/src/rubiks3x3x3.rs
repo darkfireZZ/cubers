@@ -34,20 +34,22 @@ type Corners = Rubiks2x2x2;
 mod edges;
 use edges::Edges;
 
-mod corner_permutation_symmetry_reduction_table;
-mod flipslice_symmetry_reduction_table;
-mod phase_1_pattern_database;
-mod phase_2_pattern_database;
+pub mod two_phase;
 
 mod index_mappings;
-
-mod move_table;
-pub use move_table::MoveTable;
 
 const NUM_CORNER_PERMUTATIONS: usize = 40320;
 const NUM_CORNER_ORIENTATIONS: usize = 2187;
 const NUM_EDGE_ORIENTATIONS: usize = 2048;
 const NUM_MOVES: usize = 18;
+
+// TODO: See that these constants are used everywhere instead of 8 or 12.
+pub(crate) const NUM_CORNERS: usize = 8;
+pub(crate) const NUM_EDGES: usize = 12;
+
+// TODO: Improve documentation
+/// God's number for the 3x3x3 Rubik's Cube in the half turn metric.
+pub const MAX_SOLUTION_LENGTH: usize = 20;
 
 const MOVES: [Rubiks3x3x3; NUM_MOVES] = [
     Rubiks3x3x3::U1,

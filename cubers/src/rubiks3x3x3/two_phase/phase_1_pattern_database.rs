@@ -2,10 +2,12 @@ use {
     crate::{
         groups::{CubeSymmetry, Orientation},
         rubiks3x3x3::{
-            self, Edges, MoveTable, Rubiks3x3x3,
-            flipslice_symmetry_reduction_table::{self, FlipsliceSymmetryReductionTable},
-            index_mappings,
+            self, Edges, Rubiks3x3x3, index_mappings,
+            two_phase::{
+                FlipsliceSymmetryReductionTable, MoveTable, flipslice_symmetry_reduction_table,
+            },
         },
+        utils,
     },
     std::sync::Arc,
 };
@@ -17,6 +19,8 @@ const UNINITIALIZED: UintPacked = 0b11;
 
 #[derive(Clone, Debug)]
 pub struct Phase1PatternDatabase {
+    move_table: MoveTable,
+    symmetry_reduction_table: FlipsliceSymmetryReductionTable,
     table: Arc<[UintPacked]>,
 }
 
@@ -30,7 +34,7 @@ impl Phase1PatternDatabase {
 
     pub fn new(
         move_table: &MoveTable,
-        flipslice_symmetry_reduction_table: &FlipsliceSymmetryReductionTable,
+        symmetry_reduction_table: &FlipsliceSymmetryReductionTable,
     ) -> Self {
         let d4h_symmetries = CubeSymmetry::d4h_subgroup();
 
@@ -41,7 +45,7 @@ impl Phase1PatternDatabase {
         for symmetry_class in 0..flipslice_symmetry_reduction_table::NUM_FLIPSLICE_SYMMETRY_CLASSES
         {
             let representant =
-                flipslice_symmetry_reduction_table.representant(symmetry_class as u16) as usize;
+                symmetry_reduction_table.representant(symmetry_class as u16) as usize;
 
             let slice_idx = representant / rubiks3x3x3::NUM_EDGE_ORIENTATIONS;
             edges.set_e_slice_permutation_index(
@@ -73,6 +77,8 @@ impl Phase1PatternDatabase {
         while done != Self::COUNT {
             let depth_mod_3 = depth % 3;
 
+            dbg!(depth);
+
             let mut idx = 0;
             for flipslice_class in
                 0..flipslice_symmetry_reduction_table::NUM_FLIPSLICE_SYMMETRY_CLASSES as u16
@@ -82,7 +88,7 @@ impl Phase1PatternDatabase {
 
                     if Self::get_distance_mod_3(&table, idx) == depth_mod_3 {
                         let flipslice_representant =
-                            flipslice_symmetry_reduction_table.representant(flipslice_class);
+                            symmetry_reduction_table.representant(flipslice_class);
                         let slice_idx = (flipslice_representant
                             / rubiks3x3x3::NUM_EDGE_ORIENTATIONS as u32)
                             as u16;
@@ -102,12 +108,11 @@ impl Phase1PatternDatabase {
                                 new_slice_idx * (rubiks3x3x3::NUM_EDGE_ORIENTATIONS as u32)
                                     + new_flip_idx
                             };
-                            let new_flipslice_class = flipslice_symmetry_reduction_table
-                                .symmetry_class(new_flipslice_idx)
-                                as usize;
+                            let new_flipslice_class =
+                                symmetry_reduction_table.symmetry_class(new_flipslice_idx) as usize;
                             let new_corner_orientation = {
-                                let sym = flipslice_symmetry_reduction_table
-                                    .d4h_symmetry_index(new_flipslice_idx);
+                                let sym =
+                                    symmetry_reduction_table.d4h_symmetry_index(new_flipslice_idx);
                                 let co = move_table
                                     .apply_move_corner_orientation(corner_orientation, mov);
                                 move_table.symmetry_conjugate_corner_orientation(co, sym)
@@ -155,6 +160,8 @@ impl Phase1PatternDatabase {
         }
 
         Self {
+            move_table: move_table.clone(),
+            symmetry_reduction_table: symmetry_reduction_table.clone(),
             table: Arc::from(table),
         }
     }
@@ -174,11 +181,116 @@ impl Phase1PatternDatabase {
         table[base] &= !(0b11 << shift) & UintPacked::MAX;
         table[base] |= value << shift;
     }
+
+    pub fn distance(
+        &self,
+        mut corner_orientation: u16,
+        mut edge_orientation: u16,
+        mut slice: u16,
+    ) -> usize {
+        debug_assert!(corner_orientation < rubiks3x3x3::NUM_CORNER_ORIENTATIONS as u16);
+        debug_assert!(edge_orientation < rubiks3x3x3::NUM_EDGE_ORIENTATIONS as u16);
+        debug_assert!(slice < index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_1 as u16);
+
+        // TODO: All of this should be a function
+        let flipslice = (slice as u32) * (rubiks3x3x3::NUM_EDGE_ORIENTATIONS as u32)
+            + (edge_orientation as u32);
+        let flipslice_class = self.symmetry_reduction_table.symmetry_class(flipslice);
+        let sym = self.symmetry_reduction_table.d4h_symmetry_index(flipslice);
+        let conj_corner_orientation = self
+            .move_table
+            .symmetry_conjugate_corner_orientation(corner_orientation, sym);
+        let idx = (flipslice_class as u32) * (rubiks3x3x3::NUM_CORNER_ORIENTATIONS as u32)
+            + (conj_corner_orientation as u32);
+
+        let mut depth = 0;
+        let mut distance_mod_3 = Self::get_distance_mod_3(&self.table, idx);
+        while (corner_orientation != 0) && (edge_orientation != 0) && (slice != 0) {
+            for mov in 0..rubiks3x3x3::NUM_MOVES {
+                let new_corner_orientation = self
+                    .move_table
+                    .apply_move_corner_orientation(corner_orientation, mov);
+                let new_edge_orientation = self
+                    .move_table
+                    .apply_move_edge_orientation(edge_orientation, mov);
+                let new_slice = self.move_table.apply_move_e_edge_permutation(
+                    slice * (index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_1 as u16),
+                    mov,
+                ) / (index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_1 as u16);
+
+                let new_flipslice = (new_slice as u32)
+                    * (rubiks3x3x3::NUM_EDGE_ORIENTATIONS as u32)
+                    + (new_edge_orientation as u32);
+                let new_flipslice_class =
+                    self.symmetry_reduction_table.symmetry_class(new_flipslice);
+                let new_sym = self
+                    .symmetry_reduction_table
+                    .d4h_symmetry_index(new_flipslice);
+                let new_conj_corner_orientation = self
+                    .move_table
+                    .symmetry_conjugate_corner_orientation(new_corner_orientation, new_sym);
+                let new_idx = (new_flipslice_class as u32)
+                    * (rubiks3x3x3::NUM_CORNER_ORIENTATIONS as u32)
+                    + (new_conj_corner_orientation as u32);
+
+                let new_distance_mod_3 = Self::get_distance_mod_3(&self.table, new_idx);
+                if (new_distance_mod_3 + 1) % 3 == distance_mod_3 {
+                    depth += 1;
+                    corner_orientation = new_corner_orientation;
+                    edge_orientation = new_edge_orientation;
+                    slice = new_slice;
+                    distance_mod_3 = new_distance_mod_3;
+                    break;
+                }
+            }
+        }
+
+        depth
+    }
+
+    pub fn update_distance(
+        &self,
+        old_distance: usize,
+        corner_orientation: u16,
+        edge_orientation: u16,
+        slice: u16,
+    ) -> usize {
+        debug_assert!(corner_orientation < rubiks3x3x3::NUM_CORNER_ORIENTATIONS as u16);
+        debug_assert!(edge_orientation < rubiks3x3x3::NUM_EDGE_ORIENTATIONS as u16);
+        debug_assert!(slice < index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_1 as u16);
+
+        // TODO: All of this should be a function
+        let flipslice = (slice as u32) * (rubiks3x3x3::NUM_EDGE_ORIENTATIONS as u32)
+            + (edge_orientation as u32);
+        let flipslice_class = self.symmetry_reduction_table.symmetry_class(flipslice);
+        let sym = self.symmetry_reduction_table.d4h_symmetry_index(flipslice);
+        let conj_corner_orientation = self
+            .move_table
+            .symmetry_conjugate_corner_orientation(corner_orientation, sym);
+        let idx = (flipslice_class as u32) * (rubiks3x3x3::NUM_CORNER_ORIENTATIONS as u32)
+            + (conj_corner_orientation as u32);
+
+        let new_distance_mod_3 = Self::get_distance_mod_3(&self.table, idx);
+        utils::update_distance_from_mod_3(old_distance, new_distance_mod_3 as usize)
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[ignore = "slow"]
+    #[test]
+    fn distance() {
+        let move_table = MoveTable::new();
+        let symmetry_reduction_table = FlipsliceSymmetryReductionTable::new();
+        let pattern_db = Phase1PatternDatabase::new(&move_table, &symmetry_reduction_table);
+
+        // Solved state is at distance 0
+        assert_eq!(pattern_db.distance(0, 0, 0), 0);
+
+        // FIXME: Add more tests
+    }
 
     /// This is a very crude test, but it ensures that there are no arithmetic errors and that no
     /// debug assertions are triggered.

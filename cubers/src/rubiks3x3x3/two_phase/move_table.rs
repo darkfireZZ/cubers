@@ -2,10 +2,10 @@ use {
     crate::{
         groups::{Orientation, Permutation},
         rubiks3x3x3::{
-            Corners, CubeSymmetry, Edges, MOVES, NUM_CORNER_ORIENTATIONS, NUM_CORNER_PERMUTATIONS,
-            NUM_EDGE_ORIENTATIONS, NUM_MOVES, Rubiks3x3x3,
+            self, Corners, CubeSymmetry, Edges, MOVES, NUM_CORNER_ORIENTATIONS,
+            NUM_CORNER_PERMUTATIONS, NUM_EDGE_ORIENTATIONS, NUM_MOVES, Rubiks3x3x3, edges,
             index_mappings::{
-                NUM_D_EDGE_PERMUTATIONS, NUM_E_EDGE_PERMUTATIONS, NUM_U_EDGE_PERMUTATIONS,
+                self, NUM_D_EDGE_PERMUTATIONS, NUM_E_EDGE_PERMUTATIONS, NUM_U_EDGE_PERMUTATIONS,
                 NUM_UD_EDGE_PERMUTATIONS,
             },
         },
@@ -13,8 +13,28 @@ use {
     std::sync::Arc,
 };
 
+// TODO: Put symmetry reduction tables in this struct and rename it.
+
 // TODO: Move this constant elsewhere
 pub(crate) const NUM_MOVES_PHASE_2: usize = 10;
+
+// TODO: Put this somewhere_else maybe?
+// FIXME: This could be optimized a lot more
+pub(crate) fn phase_2_move_to_phase_1_move_index(phase_2_mov: usize) -> usize {
+    match phase_2_mov {
+        0 => 0,  // U
+        1 => 1,  // U2
+        2 => 2,  // U'
+        3 => 4,  // R2
+        4 => 7,  // F2
+        5 => 9,  // D
+        6 => 10, // D2
+        7 => 11, // D'
+        8 => 13, // L2
+        9 => 16, // B2
+        _ => panic!("phase 2 move index out of range"),
+    }
+}
 
 // TODO: Update documentation
 /// Stores precomputed move transitions of a 3x3x3 Rubik's Cube.
@@ -39,6 +59,7 @@ pub struct MoveTable {
     conj_sym_move_table: Arc<[u8]>,
     conj_sym_corner_orientation_table: Arc<[u16]>,
     conj_sym_ud_edge_permutation_table: Arc<[u16]>,
+    merge_ud_edge_permutation_table: Arc<[u16]>,
 }
 
 impl MoveTable {
@@ -216,6 +237,40 @@ impl MoveTable {
             }
         }
 
+        // TODO: We could get rid of this table by being smart about how we construct the
+        // ud_edge_permutation_indices.
+        let mut merge_ud_edge_permutation_table =
+            vec![0; NUM_U_EDGE_PERMUTATIONS * NUM_D_EDGE_PERMUTATIONS];
+        let mut edges = Edges::IDENTITY;
+        for u_edge_perm_idx in 0..index_mappings::NUM_U_EDGE_PERMUTATIONS_PHASE_2 {
+            edges.set_u_edge_permutation_index(u_edge_perm_idx);
+            // TODO: Get rid of magic number 24
+            let d_edge_locations = edges.get_d_edge_permutation_index() / 24;
+            for d_edge_perm_idx in 0..24 {
+                let d_edge_perm = Permutation::<4>::from_index(d_edge_perm_idx);
+                let mut combined_perm = *edges.permutation.as_array();
+                let mut d_idx = 0;
+                for i in 0..rubiks3x3x3::NUM_EDGES {
+                    if (combined_perm[i] >= edges::DR) && (combined_perm[i] <= edges::DB) {
+                        combined_perm[i] = edges::D_EDGES[d_edge_perm.as_array()[d_idx]];
+                        if d_idx == 3 {
+                            break;
+                        }
+                        d_idx += 1;
+                    }
+                }
+                edges.permutation = Permutation::from_array(combined_perm);
+                debug_assert_eq!(edges.get_u_edge_permutation_index(), u_edge_perm_idx);
+                debug_assert_eq!(
+                    edges.get_d_edge_permutation_index(),
+                    d_edge_locations * 24 + d_edge_perm_idx
+                );
+                merge_ud_edge_permutation_table[u_edge_perm_idx * 24 + d_edge_perm_idx] =
+                    edges.get_ud_edge_permutation_index() as u16;
+            }
+        }
+        let merge_ud_edge_permutation_table = Arc::from(merge_ud_edge_permutation_table);
+
         Self {
             corner_orientation_table,
             edge_orientation_table,
@@ -227,6 +282,7 @@ impl MoveTable {
             conj_sym_move_table,
             conj_sym_corner_orientation_table,
             conj_sym_ud_edge_permutation_table,
+            merge_ud_edge_permutation_table,
         }
     }
 
@@ -246,6 +302,30 @@ impl MoveTable {
         debug_assert!((permutation as usize) < NUM_E_EDGE_PERMUTATIONS);
         debug_assert!(mov < NUM_MOVES);
         self.e_edge_permutation_table[(permutation as usize) * NUM_MOVES + mov]
+    }
+
+    pub(crate) fn apply_move_u_edge_permutation(&self, permutation: u16, mov: usize) -> u16 {
+        debug_assert!((permutation as usize) < NUM_U_EDGE_PERMUTATIONS);
+        debug_assert!(mov < NUM_MOVES);
+        self.u_edge_permutation_table[(permutation as usize) * NUM_MOVES + mov]
+    }
+
+    pub(crate) fn apply_move_d_edge_permutation(&self, permutation: u16, mov: usize) -> u16 {
+        debug_assert!((permutation as usize) < NUM_D_EDGE_PERMUTATIONS);
+        debug_assert!(mov < NUM_MOVES);
+        self.d_edge_permutation_table[(permutation as usize) * NUM_MOVES + mov]
+    }
+
+    pub(crate) fn combine_u_and_d_edge_permutation(
+        &self,
+        u_edge_perm: u16,
+        d_edge_perm: u16,
+    ) -> u16 {
+        debug_assert!((u_edge_perm as usize) < index_mappings::NUM_U_EDGE_PERMUTATIONS_PHASE_2);
+        debug_assert!((d_edge_perm as usize) < index_mappings::NUM_D_EDGE_PERMUTATIONS_PHASE_2);
+
+        // TODO: Remove magic number 24
+        self.merge_ud_edge_permutation_table[(u_edge_perm as usize) * 24 + (d_edge_perm as usize)]
     }
 
     pub(crate) fn symmetry_conjugate_corner_orientation(
@@ -273,7 +353,7 @@ impl MoveTable {
     ) -> u16 {
         debug_assert!((permutation as usize) < NUM_CORNER_PERMUTATIONS);
         debug_assert!(phase_2_mov < NUM_MOVES_PHASE_2);
-        let phase_1_mov = Self::phase_2_move_to_phase_1_move_index(phase_2_mov);
+        let phase_1_mov = phase_2_move_to_phase_1_move_index(phase_2_mov);
         self.apply_move_corner_permutation(permutation, phase_1_mov)
     }
 
@@ -297,24 +377,6 @@ impl MoveTable {
         self.conj_sym_ud_edge_permutation_table[(permutation as usize)
             * CubeSymmetry::ORDER_D4H_SUBGROUP
             + (d4h_symmetry_idx as usize)]
-    }
-
-    // TODO: Put this somewhere_else maybe?
-    // FIXME: This could be optimized a lot more
-    fn phase_2_move_to_phase_1_move_index(phase_2_mov: usize) -> usize {
-        match phase_2_mov {
-            0 => 0,  // U
-            1 => 1,  // U2
-            2 => 2,  // U'
-            3 => 4,  // R2
-            4 => 7,  // F2
-            5 => 9,  // D
-            6 => 10, // D2
-            7 => 11, // D'
-            8 => 13, // L2
-            9 => 16, // B2
-            _ => panic!("phase 2 move index out of range"),
-        }
     }
 }
 

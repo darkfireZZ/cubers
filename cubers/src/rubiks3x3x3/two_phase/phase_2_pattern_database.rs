@@ -2,12 +2,13 @@ use {
     crate::{
         groups::{CubeSymmetry, Permutation},
         rubiks3x3x3::{
-            self, MoveTable, Rubiks3x3x3,
-            corner_permutation_symmetry_reduction_table::{
-                self, CornerPermutationSymmetryReductionTable,
+            self, Rubiks3x3x3, index_mappings,
+            two_phase::{
+                CornerPermutationSymmetryReductionTable, MoveTable,
+                corner_permutation_symmetry_reduction_table, move_table,
             },
-            index_mappings, move_table,
         },
+        utils,
     },
     std::sync::Arc,
 };
@@ -19,6 +20,8 @@ const UNINITIALIZED: UintPacked = 0b11;
 
 #[derive(Clone, Debug)]
 pub struct Phase2PatternDatabase {
+    move_table: MoveTable,
+    symmetry_reduction_table: CornerPermutationSymmetryReductionTable,
     table: Arc<[UintPacked]>,
 }
 
@@ -34,7 +37,7 @@ impl Phase2PatternDatabase {
 
     pub fn new(
         move_table: &MoveTable,
-        corner_permutation_symmetry_reduction_table: &CornerPermutationSymmetryReductionTable,
+        symmetry_reduction_table: &CornerPermutationSymmetryReductionTable,
     ) -> Self {
         let d4h_symmetries = CubeSymmetry::d4h_subgroup();
 
@@ -45,8 +48,8 @@ impl Phase2PatternDatabase {
         for symmetry_class in
             0..corner_permutation_symmetry_reduction_table::NUM_CORNER_PERMUTATION_SYMMETRY_CLASSES
         {
-            let representant = corner_permutation_symmetry_reduction_table
-                .representant(symmetry_class as u16) as usize;
+            let representant =
+                symmetry_reduction_table.representant(symmetry_class as u16) as usize;
 
             cube.corners.permutation = Permutation::from_index(representant);
 
@@ -73,6 +76,8 @@ impl Phase2PatternDatabase {
         while done != Self::COUNT {
             let depth_mod_3 = depth % 3;
 
+            dbg!(depth);
+
             let mut idx = 0;
             for corner_permutation_class in
                 0..corner_permutation_symmetry_reduction_table::NUM_CORNER_PERMUTATION_SYMMETRY_CLASSES as u16
@@ -82,14 +87,14 @@ impl Phase2PatternDatabase {
 
                     if Self::get_distance_mod_3(&table, idx) == depth_mod_3 {
                         let corner_permutation_representant =
-                            corner_permutation_symmetry_reduction_table.representant(corner_permutation_class);
+                            symmetry_reduction_table.representant(corner_permutation_class);
                         for mov in 0..move_table::NUM_MOVES_PHASE_2 {
                             let new_corner_permutation = move_table.apply_phase_2_move_corner_permutation(corner_permutation_representant, mov);
-                            let new_corner_permutation_class = corner_permutation_symmetry_reduction_table
+                            let new_corner_permutation_class = symmetry_reduction_table
                                 .symmetry_class(new_corner_permutation)
                                 as usize;
                             let new_ud_edge_permutation = {
-                                let sym = corner_permutation_symmetry_reduction_table
+                                let sym = symmetry_reduction_table
                                     .d4h_symmetry_index(new_corner_permutation);
                                 let perm = move_table
                                     .apply_phase_2_move_ud_edge_permutation(ud_edge_permutation, mov);
@@ -138,6 +143,8 @@ impl Phase2PatternDatabase {
         }
 
         Self {
+            move_table: move_table.clone(),
+            symmetry_reduction_table: symmetry_reduction_table.clone(),
             table: Arc::from(table),
         }
     }
@@ -156,6 +163,89 @@ impl Phase2PatternDatabase {
         let base = (idx / (ENTRIES_PER_INT as u32)) as usize;
         table[base] &= !(0b11 << shift) & UintPacked::MAX;
         table[base] |= value << shift;
+    }
+
+    pub fn distance(&self, mut corner_permutation: u16, mut ud_edge_permutation: u16) -> usize {
+        debug_assert!(corner_permutation < rubiks3x3x3::NUM_CORNER_PERMUTATIONS as u16);
+        debug_assert!(ud_edge_permutation < index_mappings::NUM_UD_EDGE_PERMUTATIONS as u16);
+
+        // TODO: All of this should be a function
+        let corner_permutation_class = self
+            .symmetry_reduction_table
+            .symmetry_class(corner_permutation);
+        let sym = self
+            .symmetry_reduction_table
+            .d4h_symmetry_index(corner_permutation);
+        let conj_ud_edge_permutation = self
+            .move_table
+            .symmetry_conjugate_ud_edge_permutation(ud_edge_permutation, sym);
+        let idx = (corner_permutation_class as u32)
+            * (index_mappings::NUM_UD_EDGE_PERMUTATIONS as u32)
+            + (conj_ud_edge_permutation as u32);
+
+        let mut depth = 0;
+        let mut distance_mod_3 = Self::get_distance_mod_3(&self.table, idx);
+        while (corner_permutation != 0) && (ud_edge_permutation != 0) {
+            for mov in 0..move_table::NUM_MOVES_PHASE_2 {
+                let new_corner_permutation = self
+                    .move_table
+                    .apply_phase_2_move_corner_permutation(corner_permutation, mov);
+                let new_ud_edge_permutation = self
+                    .move_table
+                    .apply_phase_2_move_ud_edge_permutation(ud_edge_permutation, mov);
+
+                let new_corner_permutation_class = self
+                    .symmetry_reduction_table
+                    .symmetry_class(new_corner_permutation);
+                let new_sym = self
+                    .symmetry_reduction_table
+                    .d4h_symmetry_index(new_corner_permutation);
+                let new_conj_ud_edge_permutation = self
+                    .move_table
+                    .symmetry_conjugate_ud_edge_permutation(new_ud_edge_permutation, new_sym);
+                let new_idx = (new_corner_permutation_class as u32)
+                    * (index_mappings::NUM_UD_EDGE_PERMUTATIONS as u32)
+                    + (new_conj_ud_edge_permutation as u32);
+
+                let new_distance_mod_3 = Self::get_distance_mod_3(&self.table, new_idx);
+                if (new_distance_mod_3 + 1) % 3 == distance_mod_3 {
+                    depth += 1;
+                    corner_permutation = new_corner_permutation;
+                    ud_edge_permutation = new_ud_edge_permutation;
+                    distance_mod_3 = new_distance_mod_3;
+                    break;
+                }
+            }
+        }
+
+        depth
+    }
+
+    pub fn update_distance(
+        &self,
+        old_distance: usize,
+        corner_permutation: u16,
+        ud_edge_permutation: u16,
+    ) -> usize {
+        debug_assert!(corner_permutation < rubiks3x3x3::NUM_CORNER_PERMUTATIONS as u16);
+        debug_assert!(ud_edge_permutation < index_mappings::NUM_UD_EDGE_PERMUTATIONS as u16);
+
+        // TODO: All of this should be a function
+        let corner_orientation_class = self
+            .symmetry_reduction_table
+            .symmetry_class(corner_permutation);
+        let sym = self
+            .symmetry_reduction_table
+            .d4h_symmetry_index(corner_permutation);
+        let conj_ud_edge_permutation = self
+            .move_table
+            .symmetry_conjugate_ud_edge_permutation(ud_edge_permutation, sym);
+        let idx = (corner_orientation_class as u32)
+            * (index_mappings::NUM_UD_EDGE_PERMUTATIONS as u32)
+            + (conj_ud_edge_permutation as u32);
+
+        let new_distance_mod_3 = Self::get_distance_mod_3(&self.table, idx);
+        utils::update_distance_from_mod_3(old_distance, new_distance_mod_3 as usize)
     }
 }
 
