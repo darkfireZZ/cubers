@@ -115,29 +115,29 @@ impl Phase2PatternDatabase {
                                 Self::set_distance_mod_3(&mut table, new_idx, (depth + 1) % 3);
                                 done += 1;
                                 let mut symmetries: u16 = corner_permutation_symmetries[new_corner_permutation_class];
-                                // TODO: Does performance improve if we check for symmetries != 1
-                                // before executing the loop?
-                                for d4h_sym_idx in 1..CubeSymmetry::ORDER_D4H_SUBGROUP as u8 {
-                                    symmetries >>= 1;
-                                    if symmetries & 1 == 1 {
-                                        let sym_ud_edge_permutation = move_table
-                                            .symmetry_conjugate_ud_edge_permutation(
-                                                new_ud_edge_permutation,
-                                                d4h_sym_idx,
-                                            );
-                                        let sym_idx = (new_corner_permutation_class
-                                            * index_mappings::NUM_UD_EDGE_PERMUTATIONS)
-                                            as u32
-                                            + sym_ud_edge_permutation as u32;
-                                        if Self::get_distance_mod_3(&table, sym_idx)
-                                            == UNINITIALIZED
-                                        {
-                                            Self::set_distance_mod_3(
-                                                &mut table,
-                                                sym_idx,
-                                                (depth + 1) % 3,
-                                            );
-                                            done += 1;
+                                if symmetries != 1 {
+                                    for d4h_sym_idx in 1..CubeSymmetry::ORDER_D4H_SUBGROUP as u8 {
+                                        symmetries >>= 1;
+                                        if symmetries & 1 == 1 {
+                                            let sym_ud_edge_permutation = move_table
+                                                .symmetry_conjugate_ud_edge_permutation(
+                                                    new_ud_edge_permutation,
+                                                    d4h_sym_idx,
+                                                );
+                                            let sym_idx = (new_corner_permutation_class
+                                                * index_mappings::NUM_UD_EDGE_PERMUTATIONS)
+                                                as u32
+                                                + sym_ud_edge_permutation as u32;
+                                            if Self::get_distance_mod_3(&table, sym_idx)
+                                                == UNINITIALIZED
+                                            {
+                                                Self::set_distance_mod_3(
+                                                    &mut table,
+                                                    sym_idx,
+                                                    (depth + 1) % 3,
+                                                );
+                                                done += 1;
+                                            }
                                         }
                                     }
                                 }
