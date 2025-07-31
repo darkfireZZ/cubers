@@ -25,7 +25,6 @@ pub struct Phase2PatternDatabase {
     table: Arc<[UintPacked]>,
 }
 
-// TODO: Benchmark initialization
 // TODO: Optimize performance
 // TODO: Cleanup. Make this code more readable
 // FIXME: Abstract the bit array away into a new type?
@@ -82,8 +81,17 @@ impl Phase2PatternDatabase {
             for corner_permutation_class in
                 0..corner_permutation_symmetry_reduction_table::NUM_CORNER_PERMUTATION_SYMMETRY_CLASSES as u16
             {
-                for ud_edge_permutation in 0..index_mappings::NUM_UD_EDGE_PERMUTATIONS as u16 {
-                    // TODO: Kociemba optimization here:
+                let mut ud_edge_permutation = 0;
+                while ud_edge_permutation < (index_mappings::NUM_UD_EDGE_PERMUTATIONS as u16) {
+                    if (idx % ENTRIES_PER_INT == 0)
+                        && (ud_edge_permutation + (ENTRIES_PER_INT as u16)
+                            < (index_mappings::NUM_UD_EDGE_PERMUTATIONS as u16))
+                        && (table[(idx / ENTRIES_PER_INT) as usize] == UintPacked::MAX)
+                    {
+                        ud_edge_permutation += ENTRIES_PER_INT as u16;
+                        idx += ENTRIES_PER_INT as u32;
+                        continue;
+                    }
 
                     if Self::get_distance_mod_3(&table, idx) == depth_mod_3 {
                         let corner_permutation_representant =
@@ -137,6 +145,7 @@ impl Phase2PatternDatabase {
                         }
                     }
                     idx += 1;
+                    ud_edge_permutation += 1;
                 }
             }
             depth += 1;
