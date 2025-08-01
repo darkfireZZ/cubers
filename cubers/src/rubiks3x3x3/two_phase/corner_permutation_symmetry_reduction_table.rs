@@ -63,17 +63,17 @@ impl CornerPermutationSymmetryReductionTable {
         }
     }
 
-    pub fn symmetry_class(&self, corner_permutation: u16) -> u16 {
+    pub(crate) fn symmetry_class(&self, corner_permutation: u16) -> u16 {
         debug_assert!((corner_permutation as usize) < rubiks3x3x3::NUM_CORNER_PERMUTATIONS);
         self.class[corner_permutation as usize]
     }
 
-    pub fn d4h_symmetry_index(&self, corner_permutation: u16) -> u8 {
+    pub(crate) fn d4h_symmetry_index(&self, corner_permutation: u16) -> u8 {
         debug_assert!((corner_permutation as usize) < rubiks3x3x3::NUM_CORNER_PERMUTATIONS);
         self.symmetry[corner_permutation as usize]
     }
 
-    pub fn representant(&self, symmetry_class: u16) -> u16 {
+    pub(crate) fn representant(&self, symmetry_class: u16) -> u16 {
         debug_assert!((symmetry_class as usize) < NUM_CORNER_PERMUTATION_SYMMETRY_CLASSES);
         self.representant[symmetry_class as usize]
     }

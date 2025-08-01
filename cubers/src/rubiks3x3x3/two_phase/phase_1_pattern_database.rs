@@ -31,6 +31,11 @@ impl Phase1PatternDatabase {
     const COUNT: usize = flipslice_symmetry_reduction_table::NUM_FLIPSLICE_SYMMETRY_CLASSES
         * rubiks3x3x3::NUM_CORNER_ORIENTATIONS;
 
+    /// Create a new [`Phase1PatternDatabase`] instance.
+    ///
+    /// This is a very expensive operation.
+    /// If you have another instance of [`Phase1PatternDatabase`] available, you should use that
+    /// instead or create a clone of it (which is cheap).
     pub fn new(
         move_table: &MoveTable,
         symmetry_reduction_table: &FlipsliceSymmetryReductionTable,
@@ -193,7 +198,7 @@ impl Phase1PatternDatabase {
         table[base] |= value << shift;
     }
 
-    pub fn distance(
+    pub(crate) fn distance(
         &self,
         mut corner_orientation: u16,
         mut edge_orientation: u16,
@@ -259,7 +264,7 @@ impl Phase1PatternDatabase {
         depth
     }
 
-    pub fn update_distance(
+    pub(crate) fn update_distance(
         &self,
         old_distance: usize,
         corner_orientation: u16,

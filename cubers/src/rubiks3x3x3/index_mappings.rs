@@ -18,8 +18,6 @@ pub const NUM_E_EDGE_PERMUTATIONS_PHASE_1: usize = 495;
 pub const NUM_E_EDGE_PERMUTATIONS_PHASE_2: usize = 24;
 pub const NUM_U_EDGE_PERMUTATIONS_PHASE_2: usize = 1680;
 pub const NUM_D_EDGE_PERMUTATIONS_PHASE_2: usize = 1680;
-pub const NUM_U_EDGE_LOCATIONS_PHASE_2: usize = 70;
-pub const NUM_D_EDGE_LOCATIONS_PHASE_2: usize = 70;
 
 impl Edges {
     /// Encode the positions of the U- and D-layer edges in a unique index.

@@ -34,6 +34,11 @@ impl Phase2PatternDatabase {
         corner_permutation_symmetry_reduction_table::NUM_CORNER_PERMUTATION_SYMMETRY_CLASSES
             * index_mappings::NUM_UD_EDGE_PERMUTATIONS;
 
+    /// Create a new [`Phase2PatternDatabase`] instance.
+    ///
+    /// This is a very expensive operation.
+    /// If you have another instance of [`Phase2PatternDatabase`] available, you should use that
+    /// instead or create a clone of it (which is cheap).
     pub fn new(
         move_table: &MoveTable,
         symmetry_reduction_table: &CornerPermutationSymmetryReductionTable,
@@ -174,7 +179,11 @@ impl Phase2PatternDatabase {
         table[base] |= value << shift;
     }
 
-    pub fn distance(&self, mut corner_permutation: u16, mut ud_edge_permutation: u16) -> usize {
+    pub(crate) fn distance(
+        &self,
+        mut corner_permutation: u16,
+        mut ud_edge_permutation: u16,
+    ) -> usize {
         debug_assert!(corner_permutation < rubiks3x3x3::NUM_CORNER_PERMUTATIONS as u16);
         debug_assert!(ud_edge_permutation < index_mappings::NUM_UD_EDGE_PERMUTATIONS as u16);
 
@@ -230,7 +239,7 @@ impl Phase2PatternDatabase {
         depth
     }
 
-    pub fn update_distance(
+    pub(crate) fn update_distance(
         &self,
         old_distance: usize,
         corner_permutation: u16,

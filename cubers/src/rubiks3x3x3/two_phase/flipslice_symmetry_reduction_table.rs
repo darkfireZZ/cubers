@@ -77,17 +77,17 @@ impl FlipsliceSymmetryReductionTable {
         }
     }
 
-    pub fn symmetry_class(&self, flipslice_idx: u32) -> u16 {
+    pub(crate) fn symmetry_class(&self, flipslice_idx: u32) -> u16 {
         debug_assert!((flipslice_idx as usize) < NUM_FLIPSLICE_POSITIONS);
         self.class[flipslice_idx as usize]
     }
 
-    pub fn d4h_symmetry_index(&self, flipslice_idx: u32) -> u8 {
+    pub(crate) fn d4h_symmetry_index(&self, flipslice_idx: u32) -> u8 {
         debug_assert!((flipslice_idx as usize) < NUM_FLIPSLICE_POSITIONS);
         self.symmetry[flipslice_idx as usize]
     }
 
-    pub fn representant(&self, symmetry_class: u16) -> u32 {
+    pub(crate) fn representant(&self, symmetry_class: u16) -> u32 {
         debug_assert!((symmetry_class as usize) < NUM_FLIPSLICE_SYMMETRY_CLASSES);
         self.representant[symmetry_class as usize]
     }

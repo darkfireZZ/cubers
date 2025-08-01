@@ -56,6 +56,7 @@ pub struct MoveTable {
     u_edge_permutation_table: Arc<[u16]>,
     d_edge_permutation_table: Arc<[u16]>,
     ud_edge_permutation_table: Arc<[u16]>,
+    // TODO: Is this actually unnecessary?
     conj_sym_move_table: Arc<[u8]>,
     conj_sym_corner_orientation_table: Arc<[u16]>,
     conj_sym_ud_edge_permutation_table: Arc<[u16]>,
