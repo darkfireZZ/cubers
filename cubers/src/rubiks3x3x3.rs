@@ -14,7 +14,7 @@ use {
             ApplyMoveError, Move,
             moves::{Axis, Face, MoveKind, Slice},
         },
-        groups::{CubeSymmetry, Permutation},
+        groups::{CubeSymmetry, Orientation, Permutation},
         rubiks2x2x2::Rubiks2x2x2,
     },
     std::{
@@ -402,6 +402,25 @@ impl Rubiks3x3x3 {
         centers: CubeSymmetry::IDENTITY,
         corners: Corners::IDENTITY,
         edges: Edges::IDENTITY,
+    };
+
+    /// The superflip configuration.
+    ///
+    /// This is the state of the 3x3x3 Rubik's Cube where all pieces are in their correct places
+    /// and the corners are correctly oriented, but all the edges are flipped.
+    ///
+    /// The superflip is one of the few configurations that require at least 20 moves to solve (in
+    /// half turn metric).
+    /// In fact it was the first configuration proved to have this property.
+    ///
+    /// For more details, see also the Wikipedia article: <https://en.wikipedia.org/wiki/Superflip>
+    pub const SUPERFLIP: Self = Self {
+        centers: CubeSymmetry::IDENTITY,
+        corners: Corners::IDENTITY,
+        edges: Edges {
+            orientation: Orientation::from_array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]),
+            permutation: Permutation::IDENTITY,
+        },
     };
 
     /// Cube with the U-face rotated 90 degrees clockwise.

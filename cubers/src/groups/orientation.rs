@@ -40,15 +40,58 @@ impl<const N: usize, const P: u8> Orientation<N, P> {
         inner: CyclicGroupProduct::IDENTITY,
     };
 
-    /// Creates an orientation from an array without validation.
+    // TODO: Replace uses of this by the its safe counterpart.
+    // TODO: Should this be unsafe? (for forwards compatibility). At least document what happens if
+    // the orientation is not valid more clearly.
+    /// Creates an [`Orientation`] from an array without validation.
     ///
-    /// Use [`Self::try_from`] instead unless absolutely certain that the given array is a valid
-    /// orientation.
-    /// That is, it all entries of `perm` are less than `P` and the sum of all entries is a
+    /// Use [`Self::try_from_array`] or [`Self::from_array`] instead unless absolutely certain that
+    /// the given array is a valid orientation.
+    /// That is, all entries of `perm` are less than `P` and the sum of all entries is a
     /// multiple of `P`.
     pub const fn from_array_unchecked(orientation: [u8; N]) -> Self {
         Self {
             inner: CyclicGroupProduct { value: orientation },
+        }
+    }
+
+    /// Creates an [`Orientation`] from an array.
+    ///
+    /// # Errors
+    ///
+    /// The components of the given array must sum up to a multiple of `P`.
+    /// Otherwise an error is returned.
+    ///
+    /// ```
+    /// # use cubers::groups::Orientation;
+    /// assert!(Orientation::<2, 2>::try_from([0, 1]).is_err());
+    /// ```
+    pub const fn try_from_array(mut orientation: [u8; N]) -> Result<Self, NotAnOrientation> {
+        let mut sum: u32 = 0;
+        let mut i = 0;
+        while i < N {
+            sum += orientation[i] as u32;
+            orientation[i] %= P;
+            i += 1;
+        }
+        if sum % (P as u32) == 0 {
+            Ok(Self::from_array_unchecked(orientation))
+        } else {
+            Err(NotAnOrientation {})
+        }
+    }
+
+    /// Panicking version of [`Self::try_from_array`].
+    ///
+    /// See [`Self::try_from_array`] for more information.
+    ///
+    /// # Panics
+    ///
+    /// This function panics whenever [`Self::try_from_array`] would return an error.
+    pub const fn from_array(orientation: [u8; N]) -> Self {
+        match Self::try_from_array(orientation) {
+            Ok(orientation) => orientation,
+            Err(_) => panic!("Not a valid orientation"),
         }
     }
 
@@ -270,30 +313,8 @@ impl<const N: usize, const P: u8> Distribution<Orientation<N, P>> for StandardUn
 impl<const N: usize, const P: u8> TryFrom<[u8; N]> for Orientation<N, P> {
     type Error = NotAnOrientation;
 
-    /// Creates a [`Orientation`] from an array (interpreted as vector of integers).
-    ///
-    /// # Errors
-    ///
-    /// The components of the given array must sum up to a multiple of `P`.
-    /// Otherwise an error is returned.
-    ///
-    /// ```
-    /// # use cubers::groups::Orientation;
-    /// assert!(Orientation::<2, 2>::try_from([0, 1]).is_err());
-    /// ```
-    fn try_from(mut vec: [u8; N]) -> Result<Self, Self::Error> {
-        let mut sum: u32 = 0;
-        for elem in &mut vec {
-            sum += *elem as u32;
-            *elem %= P;
-        }
-        if sum % (P as u32) == 0 {
-            Ok(Self {
-                inner: CyclicGroupProduct { value: vec },
-            })
-        } else {
-            Err(NotAnOrientation {})
-        }
+    fn try_from(orientation: [u8; N]) -> Result<Self, Self::Error> {
+        Self::try_from_array(orientation)
     }
 }
 

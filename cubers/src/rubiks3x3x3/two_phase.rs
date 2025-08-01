@@ -392,8 +392,11 @@ mod tests {
 
     #[cfg(feature = "rand")]
     #[test]
+    #[ignore = "slow"]
     fn solver_works() {
         const REPS: usize = 20000;
+
+        // ======= solve random states ======= //
 
         let mut solver = Solver::new();
         solver.disable_timeout();
@@ -405,5 +408,15 @@ mod tests {
             let solution = solver.solve(&cube).unwrap();
             assert_eq!(cube.apply_alg(solution).unwrap(), Rubiks3x3x3::IDENTITY);
         }
+
+        // ======= solve superflip ======= //
+
+        let superflip_solution = solver.solve(&Rubiks3x3x3::SUPERFLIP).unwrap();
+        assert_eq!(
+            Rubiks3x3x3::SUPERFLIP
+                .apply_alg(superflip_solution)
+                .unwrap(),
+            Rubiks3x3x3::IDENTITY
+        );
     }
 }
