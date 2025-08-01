@@ -106,6 +106,7 @@ impl Solver {
         self.timeout = timeout;
     }
 
+    // TODO: Properly deal with rotated cubes.
     pub fn solve(&self, cube: &Rubiks3x3x3) -> Option<Vec<Move>> {
         let corner_orientation = cube.corners.orientation.to_index() as u16;
         let edge_orientation = cube.edges.orientation.to_index() as u16;

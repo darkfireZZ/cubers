@@ -14,7 +14,7 @@ use {
             ApplyMoveError, Move,
             moves::{Axis, Face, MoveKind, Slice},
         },
-        groups::CubeSymmetry,
+        groups::{CubeSymmetry, Permutation},
         rubiks2x2x2::Rubiks2x2x2,
     },
     std::{
@@ -764,15 +764,22 @@ impl Default for Rubiks3x3x3 {
     }
 }
 
-// TODO: Ensure this only generates valid cubes.
-// TODO: Rethink how to generate random cubes.
+// TODO: The behaviour of this function should be documented somewhere
 #[cfg(feature = "rand")]
 impl Distribution<Rubiks3x3x3> for StandardUniform {
     fn sample<R: Rng + ?Sized>(&self, rng: &mut R) -> Rubiks3x3x3 {
+        let corners: Corners = rng.random();
+        let mut edges: Edges = rng.random();
+        if corners.permutation.parity() != edges.permutation.parity() {
+            let mut perm = *edges.permutation.as_array();
+            perm.swap(0, 1);
+            edges.permutation = Permutation::from_array(perm);
+        }
+        debug_assert_eq!(corners.permutation.parity(), edges.permutation.parity());
         Rubiks3x3x3 {
-            centers: rng.random(),
-            corners: rng.random(),
-            edges: rng.random(),
+            centers: CubeSymmetry::IDENTITY,
+            corners,
+            edges,
         }
     }
 }
