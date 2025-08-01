@@ -120,7 +120,7 @@ impl Solver {
     }
 
     // TODO: Properly deal with rotated cubes.
-    pub fn solve(&self, cube: &Rubiks3x3x3) -> Option<Vec<Move>> {
+    pub fn solve(&self, cube: &Rubiks3x3x3) -> Vec<Move> {
         let corner_orientation = cube.corners.orientation.to_index() as u16;
         let edge_orientation = cube.edges.orientation.to_index() as u16;
         let e_edge_permutation = cube.edges.get_e_slice_permutation_index() as u16;
@@ -156,16 +156,12 @@ impl Solver {
             }
         }
 
-        if shortest_solution_len == usize::MAX {
-            None
-        } else {
-            Some(
-                shortest_solution[..shortest_solution_len]
-                    .into_iter()
-                    .map(|mov| MOVES[*mov as usize])
-                    .collect(),
-            )
-        }
+        debug_assert_ne!(shortest_solution_len, usize::MAX);
+
+        shortest_solution[..shortest_solution_len]
+            .into_iter()
+            .map(|mov| MOVES[*mov as usize])
+            .collect()
     }
 
     fn search_phase_1(
@@ -245,13 +241,16 @@ impl Solver {
 
             // TODO: Stop search after optimal solution is found
 
-            if (*shortest_solution_len <= self.max_length) && (*shortest_solution_len != usize::MAX)
-            {
-                return Phase1Result::Stop;
-            }
-            if let Some(timeout) = self.timeout {
-                if Instant::now() - start_time > timeout {
+            if *shortest_solution_len != usize::MAX {
+                // If we found any solution
+
+                if *shortest_solution_len <= self.max_length {
                     return Phase1Result::Stop;
+                }
+                if let Some(timeout) = self.timeout {
+                    if Instant::now() - start_time > timeout {
+                        return Phase1Result::Stop;
+                    }
                 }
             }
         } else {
@@ -414,13 +413,13 @@ mod tests {
         let mut rng = ChaCha8Rng::seed_from_u64(2025_08_01_12_16);
         for _ in 0..REPS {
             let cube: Rubiks3x3x3 = rng.random();
-            let solution = solver.solve(&cube).unwrap();
+            let solution = solver.solve(&cube);
             assert_eq!(cube.apply_alg(solution).unwrap(), Rubiks3x3x3::IDENTITY);
         }
 
         // ======= solve superflip ======= //
 
-        let superflip_solution = solver.solve(&Rubiks3x3x3::SUPERFLIP).unwrap();
+        let superflip_solution = solver.solve(&Rubiks3x3x3::SUPERFLIP);
         assert_eq!(
             Rubiks3x3x3::SUPERFLIP
                 .apply_alg(superflip_solution)

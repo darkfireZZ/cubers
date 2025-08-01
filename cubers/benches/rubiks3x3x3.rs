@@ -317,7 +317,7 @@ fn two_phase_solver_solve_measure_moves(c: &mut Criterion<MovesMeasurement>) {
             let mut total_len = 0;
             for _ in 0..iters {
                 let cube: Rubiks3x3x3 = rng.random();
-                let solution = solver.solve(&cube).unwrap();
+                let solution = solver.solve(&cube);
                 total_len += solution.len();
             }
             total_len
@@ -332,7 +332,7 @@ fn two_phase_solver_solve_measure_moves(c: &mut Criterion<MovesMeasurement>) {
             let mut total_len = 0;
             for _ in 0..iters {
                 let cube: Rubiks3x3x3 = rng.random();
-                let solution = solver.solve(&cube).unwrap();
+                let solution = solver.solve(&cube);
                 total_len += solution.len();
             }
             total_len
@@ -347,7 +347,7 @@ fn two_phase_solver_solve_measure_moves(c: &mut Criterion<MovesMeasurement>) {
             let mut total_len = 0;
             for _ in 0..iters {
                 let cube: Rubiks3x3x3 = rng.random();
-                let solution = solver.solve(&cube).unwrap();
+                let solution = solver.solve(&cube);
                 total_len += solution.len();
             }
             total_len
@@ -362,7 +362,7 @@ fn two_phase_solver_solve_measure_moves(c: &mut Criterion<MovesMeasurement>) {
             let mut total_len = 0;
             for _ in 0..iters {
                 let cube: Rubiks3x3x3 = rng.random();
-                let solution = solver.solve(&cube).unwrap();
+                let solution = solver.solve(&cube);
                 total_len += solution.len();
             }
             total_len
@@ -380,7 +380,7 @@ fn two_phase_solver_solve_measure_moves(c: &mut Criterion<MovesMeasurement>) {
             for _ in 0..iters {
                 let cube = &hard_confs[counter % hard_confs.len()];
                 counter += 1;
-                let solution = solver.solve(cube).unwrap();
+                let solution = solver.solve(cube);
                 total_len += solution.len();
             }
             total_len
@@ -396,7 +396,7 @@ fn two_phase_solver_solve_measure_moves(c: &mut Criterion<MovesMeasurement>) {
             for _ in 0..iters {
                 let cube = &hard_confs[counter % hard_confs.len()];
                 counter += 1;
-                let solution = solver.solve(cube).unwrap();
+                let solution = solver.solve(cube);
                 total_len += solution.len();
             }
             total_len
@@ -412,7 +412,7 @@ fn two_phase_solver_solve_measure_moves(c: &mut Criterion<MovesMeasurement>) {
             for _ in 0..iters {
                 let cube = &hard_confs[counter % hard_confs.len()];
                 counter += 1;
-                let solution = solver.solve(cube).unwrap();
+                let solution = solver.solve(cube);
                 total_len += solution.len();
             }
             total_len
@@ -428,7 +428,7 @@ fn two_phase_solver_solve_measure_moves(c: &mut Criterion<MovesMeasurement>) {
             for _ in 0..iters {
                 let cube = &hard_confs[counter % hard_confs.len()];
                 counter += 1;
-                let solution = solver.solve(cube).unwrap();
+                let solution = solver.solve(cube);
                 total_len += solution.len();
             }
             total_len
@@ -444,7 +444,7 @@ fn two_phase_solver_solve_measure_moves(c: &mut Criterion<MovesMeasurement>) {
             let mut total_len = 0;
             for _ in 0..iters {
                 let cube: Rubiks3x3x3 = rng.random();
-                let solution = solver.solve(&cube).unwrap();
+                let solution = solver.solve(&cube);
                 total_len += solution.len();
             }
             total_len

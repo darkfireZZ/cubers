@@ -15,13 +15,13 @@ fn main() {
         .parse::<Alg>()
         .unwrap();
     let cube = Rubiks3x3x3::new().apply_alg(&j_perm).unwrap();
-    let solution = Alg::from_moves(solver.solve(&cube).unwrap());
+    let solution = Alg::from_moves(solver.solve(&cube));
     println!("J perm: {solution}");
 
     let superflip = "M' U M' U M' U M' U x y' M' U M' U M' U M' U x y' M' U M' U M' U M' U x y'"
         .parse::<Alg>()
         .unwrap();
     let cube = Rubiks3x3x3::new().apply_alg(&superflip).unwrap();
-    let solution = Alg::from_moves(solver.solve(&cube).unwrap());
+    let solution = Alg::from_moves(solver.solve(&cube));
     println!("superflip: {solution}");
 }
