@@ -57,8 +57,7 @@ pub struct Solver {
     phase_2_pattern_db: Phase2PatternDatabase,
     // Parameters
     max_length: usize,
-    // TODO: Allow disabling the timeout
-    timeout: Duration,
+    timeout: Option<Duration>,
 }
 
 impl Solver {
@@ -92,7 +91,7 @@ impl Solver {
             move_table,
             // Parameters
             max_length: Self::DEFAULT_MAX_LENGTH,
-            timeout: Self::DEFAULT_TIMEOUT,
+            timeout: Some(Self::DEFAULT_TIMEOUT),
         }
     }
 
@@ -101,9 +100,17 @@ impl Solver {
         self.max_length = max_length;
     }
 
+    pub fn accept_first_solution(&mut self) {
+        self.max_length = usize::MAX;
+    }
+
+    pub fn disable_timeout(&mut self) {
+        self.timeout = None;
+    }
+
     pub fn set_timeout(&mut self, timeout: Duration) {
         // TODO: Validate timeout
-        self.timeout = timeout;
+        self.timeout = Some(timeout);
     }
 
     // TODO: Properly deal with rotated cubes.
@@ -230,10 +237,13 @@ impl Solver {
 
             // TODO: Stop search after optimal solution is found
 
-            if (*shortest_solution_len <= self.max_length)
-                || (Instant::now() - start_time > self.timeout)
-            {
+            if *shortest_solution_len <= self.max_length {
                 return Phase1Result::Stop;
+            }
+            if let Some(timeout) = self.timeout {
+                if Instant::now() - start_time > timeout {
+                    return Phase1Result::Stop;
+                }
             }
         } else {
             for mov in 0..rubiks3x3x3::NUM_MOVES {
@@ -366,6 +376,34 @@ impl Solver {
 
             // We didn't find any solution
             false
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[cfg(feature = "rand")]
+    use {
+        rand::{Rng, SeedableRng},
+        rand_chacha::ChaCha8Rng,
+    };
+
+    #[cfg(feature = "rand")]
+    #[test]
+    fn solver_works() {
+        const REPS: usize = 20000;
+
+        let mut solver = Solver::new();
+        solver.disable_timeout();
+        solver.accept_first_solution();
+
+        let mut rng = ChaCha8Rng::seed_from_u64(2025_08_01_12_16);
+        for _ in 0..REPS {
+            let cube: Rubiks3x3x3 = rng.random();
+            let solution = solver.solve(&cube).unwrap();
+            assert_eq!(cube.apply_alg(solution).unwrap(), Rubiks3x3x3::IDENTITY);
         }
     }
 }
