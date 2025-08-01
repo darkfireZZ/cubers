@@ -15,7 +15,10 @@ use {
     },
     rand::{Rng, SeedableRng, distr::Uniform},
     rand_chacha::ChaCha8Rng,
-    std::{hint::black_box, time::Instant},
+    std::{
+        hint::black_box,
+        time::{Duration, Instant},
+    },
 };
 
 #[derive(Debug)]
@@ -190,7 +193,7 @@ pub fn two_phase_solver_solve(c: &mut Criterion) {
     let mut solver = two_phase::Solver::new();
     solver.disable_timeout();
 
-    let mut group = c.benchmark_group("rubiks3x3x3::two_phase::Solver");
+    let mut group = c.benchmark_group("rubiks3x3x3::two_phase::Solver--times");
 
     let mut rng = ChaCha8Rng::seed_from_u64(2025_08_01_13_51);
     solver.accept_first_solution();
@@ -287,6 +290,62 @@ pub fn two_phase_solver_solve(c: &mut Criterion) {
     });
 
     group.finish();
+
+    let mut group = c.benchmark_group("rubiks3x3x3::two_phase::Solver--timeout");
+
+    solver.set_optimal_solver();
+
+    counter = 0;
+    solver.set_timeout(Duration::from_millis(10));
+    group.bench_function("10ms", |b| {
+        b.iter_batched(
+            || {
+                counter += 1;
+                &hard_confs[counter % hard_confs.len()]
+            },
+            |cube: &Rubiks3x3x3| solver.solve(cube),
+            BatchSize::SmallInput,
+        )
+    });
+
+    counter = 0;
+    solver.set_timeout(Duration::from_millis(1));
+    group.bench_function("1ms", |b| {
+        b.iter_batched(
+            || {
+                counter += 1;
+                &hard_confs[counter % hard_confs.len()]
+            },
+            |cube: &Rubiks3x3x3| solver.solve(cube),
+            BatchSize::SmallInput,
+        )
+    });
+
+    counter = 0;
+    solver.set_timeout(Duration::from_micros(100));
+    group.bench_function("100µs", |b| {
+        b.iter_batched(
+            || {
+                counter += 1;
+                &hard_confs[counter % hard_confs.len()]
+            },
+            |cube: &Rubiks3x3x3| solver.solve(cube),
+            BatchSize::SmallInput,
+        )
+    });
+
+    counter = 0;
+    solver.set_timeout(Duration::from_micros(10));
+    group.bench_function("10µs", |b| {
+        b.iter_batched(
+            || {
+                counter += 1;
+                &hard_confs[counter % hard_confs.len()]
+            },
+            |cube: &Rubiks3x3x3| solver.solve(cube),
+            BatchSize::SmallInput,
+        )
+    });
 }
 
 criterion_group!(
