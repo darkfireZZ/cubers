@@ -189,10 +189,9 @@ impl Solver {
             debug_assert_eq!(edge_orientation, 0);
             debug_assert!(slice < (index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2 as u16));
 
-            // TODO: Should we check time here? What to do if timeout is reached?
-
             // TODO: Phase 1 solution pair optimization? Is it worth it?
 
+            // TODO: These 3 should probably not be calculated anew everytime
             let mut corner_permutation = cube.corners.permutation.to_index() as u16;
             let mut u_edge_permutation = cube.edges.get_u_edge_permutation_index() as u16;
             let mut d_edge_permutation = cube.edges.get_d_edge_permutation_index() as u16;
@@ -216,11 +215,7 @@ impl Solver {
                 .phase_2_pattern_db
                 .distance(corner_permutation, ud_edge_permutation);
 
-            // TODO: Check timer here?
-
             // TODO: Cap phase 2 length at some arbitrary constant? That could speed up the solver.
-            // TODO: Does using max_length here significantly speed up the search? If no, remove it
-            // and allow any solution.
             let max_length = cmp::min(
                 *shortest_solution_len - 1,
                 phase_1_length + MAX_PHASE_2_LENGTH,
@@ -240,16 +235,14 @@ impl Solver {
                 if solution_found {
                     shortest_solution[..length].copy_from_slice(&solution[..length]);
                     *shortest_solution_len = length;
+                    if *shortest_solution_len <= self.max_length {
+                        return Phase1Result::Stop;
+                    }
                     break;
                 }
             }
 
             if *shortest_solution_len != usize::MAX {
-                // If we found any solution
-
-                if *shortest_solution_len <= self.max_length {
-                    return Phase1Result::Stop;
-                }
                 if let Some(timeout) = self.timeout {
                     if Instant::now() - start_time > timeout {
                         return Phase1Result::Stop;
@@ -329,8 +322,6 @@ impl Solver {
             // If we are here, phase 2 is solved
             debug_assert_eq!(corner_permutation, 0);
             debug_assert_eq!(ud_edge_permutation, 0);
-
-            // TODO: Should we check time here? What to do if timeout is reached?
 
             // We found a solution, return true
             true
