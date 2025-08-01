@@ -431,7 +431,7 @@ impl MulAssign for Edges {
 }
 
 #[cfg(test)]
-mod test {
+mod tests {
     use {super::*, crate::alg::Alg, std::str::FromStr};
 
     #[cfg(feature = "rand")]

@@ -933,7 +933,7 @@ impl MulAssign for Rubiks2x2x2 {
 }
 
 #[cfg(test)]
-mod test {
+mod tests {
     use {super::*, crate::alg::Alg, std::str::FromStr};
 
     #[cfg(feature = "rand")]
