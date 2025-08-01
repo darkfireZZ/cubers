@@ -179,7 +179,8 @@ impl Phase1PatternDatabase {
     #[allow(clippy::unnecessary_cast)]
     fn get_distance_mod_3(table: &[UintPacked], idx: u32) -> UintPacked {
         debug_assert!(idx < Self::COUNT as u32);
-        (table[(idx / (ENTRIES_PER_INT as u32)) as usize] >> ((idx % (ENTRIES_PER_INT as u32)) * 2)) & 0b11
+        (table[(idx / (ENTRIES_PER_INT as u32)) as usize] >> ((idx % (ENTRIES_PER_INT as u32)) * 2))
+            & 0b11
     }
 
     #[allow(clippy::unnecessary_cast)]

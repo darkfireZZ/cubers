@@ -4,7 +4,7 @@ use {
         rubiks3x3x3::{self, Rubiks3x3x3, index_mappings},
     },
     std::{
-        cmp,
+        cmp, thread,
         time::{Duration, Instant},
     },
 };
@@ -68,13 +68,22 @@ impl Solver {
 
     pub fn new() -> Self {
         let move_table = MoveTable::new();
-        let flipslice_symmetry_reduction_table = FlipsliceSymmetryReductionTable::new();
+
+        // TODO: This multithreaded implementation is only a temporary solution to speed up
+        // development and testing.
+        // It should and will be replaced by a more elegant, permanent solution later.
+        let phase_1_move_table = move_table.clone();
+        let phase_1_init_thread = thread::spawn(move || {
+            let flipslice_symmetry_reduction_table = FlipsliceSymmetryReductionTable::new();
+            Phase1PatternDatabase::new(&phase_1_move_table, &flipslice_symmetry_reduction_table)
+        });
+
         let corner_permutation_symmetry_reduction_table =
             CornerPermutationSymmetryReductionTable::new();
-        let phase_1_pattern_db =
-            Phase1PatternDatabase::new(&move_table, &flipslice_symmetry_reduction_table);
         let phase_2_pattern_db =
             Phase2PatternDatabase::new(&move_table, &corner_permutation_symmetry_reduction_table);
+
+        let phase_1_pattern_db = phase_1_init_thread.join().unwrap();
 
         Self {
             // Tables
