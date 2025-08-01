@@ -1,7 +1,7 @@
 //! Contains [`Permutation`].
 
 use {
-    crate::utils,
+    crate::{groups::Parity, utils},
     std::{
         array,
         error::Error,
@@ -285,6 +285,42 @@ impl<const N: usize> Permutation<N> {
         }
         Self { perm }
     }
+
+    /// Calculate the parity of the permutation.
+    ///
+    /// Refer to the Wikipedia article for a mathematical definition:
+    /// <https://en.wikipedia.org/wiki/Parity_of_a_permutation>
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # use cubers::groups::{Parity, Permutation};
+    /// // The identity permutation is even
+    /// assert_eq!(Permutation::<5>::IDENTITY.parity(), Parity::Even);
+    /// // A single swap is odd
+    /// assert_eq!(Permutation::from_array([0, 1, 3, 2, 4, 5]).parity(), Parity::Odd);
+    /// // A 3-cycle is even
+    /// assert_eq!(Permutation::from_array([1, 2, 0]).parity(), Parity::Even);
+    /// ```
+    pub fn parity(&self) -> Parity {
+        let mut perm = self.perm;
+        let mut idx = 0;
+        for i in 0..(N - 1) {
+            let mut k = i;
+            while perm[k] != i {
+                k += 1;
+            }
+            if k != i {
+                perm.swap(i, k);
+                idx += 1;
+            }
+        }
+        if idx % 2 == 0 {
+            Parity::Even
+        } else {
+            Parity::Odd
+        }
+    }
 }
 
 impl<const N: usize> Mul for Permutation<N> {
@@ -424,6 +460,98 @@ mod tests {
             let p2: Permutation<13> = rng.random();
             let permute_array_mul = Permutation::from_array(p1.permute_array(p2.as_array()));
             assert_eq!(&p1 * &p2, permute_array_mul);
+        }
+    }
+
+    #[test]
+    fn identity_is_even_parity() {
+        assert_eq!(Permutation::<1>::IDENTITY.parity(), Parity::Even);
+        assert_eq!(Permutation::<2>::IDENTITY.parity(), Parity::Even);
+        assert_eq!(Permutation::<3>::IDENTITY.parity(), Parity::Even);
+        assert_eq!(Permutation::<4>::IDENTITY.parity(), Parity::Even);
+        assert_eq!(Permutation::<5>::IDENTITY.parity(), Parity::Even);
+        assert_eq!(Permutation::<6>::IDENTITY.parity(), Parity::Even);
+        assert_eq!(Permutation::<7>::IDENTITY.parity(), Parity::Even);
+        assert_eq!(Permutation::<8>::IDENTITY.parity(), Parity::Even);
+        assert_eq!(Permutation::<9>::IDENTITY.parity(), Parity::Even);
+    }
+
+    #[test]
+    fn single_swap_is_odd_parity() {
+        assert_eq!(Permutation::from_array([1, 0]).parity(), Parity::Odd);
+        assert_eq!(Permutation::from_array([1, 0, 2]).parity(), Parity::Odd);
+        assert_eq!(Permutation::from_array([1, 0, 2, 3]).parity(), Parity::Odd);
+        assert_eq!(
+            Permutation::from_array([1, 0, 2, 3, 4]).parity(),
+            Parity::Odd
+        );
+
+        assert_eq!(Permutation::from_array([0, 2, 1]).parity(), Parity::Odd);
+        assert_eq!(Permutation::from_array([0, 2, 1, 3]).parity(), Parity::Odd);
+        assert_eq!(
+            Permutation::from_array([0, 2, 1, 3, 4]).parity(),
+            Parity::Odd
+        );
+
+        assert_eq!(Permutation::from_array([2, 1, 0]).parity(), Parity::Odd);
+        assert_eq!(Permutation::from_array([2, 1, 0, 3]).parity(), Parity::Odd);
+        assert_eq!(
+            Permutation::from_array([2, 1, 0, 3, 4]).parity(),
+            Parity::Odd
+        );
+
+        assert_eq!(Permutation::from_array([0, 1, 3, 2]).parity(), Parity::Odd);
+        assert_eq!(
+            Permutation::from_array([0, 1, 3, 2, 4]).parity(),
+            Parity::Odd
+        );
+
+        assert_eq!(Permutation::from_array([3, 1, 2, 0]).parity(), Parity::Odd);
+        assert_eq!(
+            Permutation::from_array([4, 1, 2, 3, 0]).parity(),
+            Parity::Odd
+        );
+    }
+
+    #[test]
+    fn double_swap_is_even_parity() {
+        assert_eq!(Permutation::from_array([1, 2, 0]).parity(), Parity::Even);
+        assert_eq!(Permutation::from_array([2, 0, 1]).parity(), Parity::Even);
+
+        assert_eq!(Permutation::from_array([0, 2, 3, 1]).parity(), Parity::Even);
+        assert_eq!(Permutation::from_array([0, 3, 1, 2]).parity(), Parity::Even);
+        assert_eq!(Permutation::from_array([2, 1, 3, 0]).parity(), Parity::Even);
+        assert_eq!(Permutation::from_array([3, 1, 0, 2]).parity(), Parity::Even);
+        assert_eq!(Permutation::from_array([1, 3, 2, 0]).parity(), Parity::Even);
+        assert_eq!(Permutation::from_array([3, 0, 2, 1]).parity(), Parity::Even);
+        assert_eq!(Permutation::from_array([1, 2, 0, 3]).parity(), Parity::Even);
+        assert_eq!(Permutation::from_array([2, 0, 1, 3]).parity(), Parity::Even);
+
+        assert_eq!(Permutation::from_array([1, 0, 3, 2]).parity(), Parity::Even);
+        assert_eq!(Permutation::from_array([2, 3, 0, 1]).parity(), Parity::Even);
+        assert_eq!(Permutation::from_array([3, 2, 1, 0]).parity(), Parity::Even);
+    }
+
+    #[test]
+    fn parity_is_additive() {
+        const N: usize = 4;
+
+        for i in 0..utils::factorial(N) {
+            let i_perm = Permutation::<N>::from_index(i);
+            let i_parity = i_perm.parity();
+            for k in 0..utils::factorial(N) {
+                let k_perm = Permutation::<N>::from_index(k);
+                let k_parity = k_perm.parity();
+
+                let res_parity = if i_parity == k_parity {
+                    Parity::Even
+                } else {
+                    Parity::Odd
+                };
+
+                assert_eq!((i_perm * k_perm).parity(), res_parity);
+                assert_eq!((k_perm * i_perm).parity(), res_parity);
+            }
         }
     }
 }
