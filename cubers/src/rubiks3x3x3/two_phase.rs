@@ -404,11 +404,15 @@ mod tests {
     fn solver_works() {
         const REPS: usize = 20000;
 
-        // ======= solve random states ======= //
-
         let mut solver = Solver::new();
         solver.disable_timeout();
         solver.accept_first_solution();
+
+        // ======= solve the identity configuration ======= //
+
+        assert!(solver.solve(&Rubiks3x3x3::IDENTITY).is_empty());
+
+        // ======= solve random states ======= //
 
         let mut rng = ChaCha8Rng::seed_from_u64(2025_08_01_12_16);
         for _ in 0..REPS {
