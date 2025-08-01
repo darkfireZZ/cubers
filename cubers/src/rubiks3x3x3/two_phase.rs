@@ -137,6 +137,11 @@ impl Solver {
         // TODO: Get rid of magic number 40
         let mut moves_buffer = [0; 40];
         for phase_1_length in distance_phase_1..rubiks3x3x3::MAX_SOLUTION_LENGTH {
+            if phase_1_length >= shortest_solution_len {
+                // We found the shortest possible solution, we can stop the search
+                break;
+            }
+
             // TODO: Check timer here?
             let result = self.search_phase_1(
                 &cube,
@@ -220,7 +225,7 @@ impl Solver {
                 *shortest_solution_len - 1,
                 phase_1_length + MAX_PHASE_2_LENGTH,
             );
-            for length in (phase_1_length + distance_phase_2)..max_length {
+            for length in (phase_1_length + distance_phase_2)..=max_length {
                 let solution_found = self.search_phase_2(
                     solution,
                     corner_permutation,
@@ -238,8 +243,6 @@ impl Solver {
                     break;
                 }
             }
-
-            // TODO: Stop search after optimal solution is found
 
             if *shortest_solution_len != usize::MAX {
                 // If we found any solution
@@ -391,6 +394,7 @@ impl Solver {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::alg::Alg;
 
     #[cfg(feature = "rand")]
     use {
@@ -402,20 +406,22 @@ mod tests {
     #[test]
     #[ignore = "slow"]
     fn solver_works() {
-        const REPS: usize = 20000;
-
         let mut solver = Solver::new();
-        solver.disable_timeout();
-        solver.accept_first_solution();
 
         // ======= solve the identity configuration ======= //
 
+        solver.disable_timeout();
+        solver.set_optimal_solver();
         assert!(solver.solve(&Rubiks3x3x3::IDENTITY).is_empty());
 
         // ======= solve random states ======= //
 
+        const RAND_REPS: usize = 20000;
+
+        solver.disable_timeout();
+        solver.accept_first_solution();
         let mut rng = ChaCha8Rng::seed_from_u64(2025_08_01_12_16);
-        for _ in 0..REPS {
+        for _ in 0..RAND_REPS {
             let cube: Rubiks3x3x3 = rng.random();
             let solution = solver.solve(&cube);
             assert_eq!(cube.apply_alg(solution).unwrap(), Rubiks3x3x3::IDENTITY);
@@ -423,6 +429,8 @@ mod tests {
 
         // ======= solve superflip ======= //
 
+        solver.disable_timeout();
+        solver.accept_first_solution();
         let superflip_solution = solver.solve(&Rubiks3x3x3::SUPERFLIP);
         assert_eq!(
             Rubiks3x3x3::SUPERFLIP
@@ -430,5 +438,32 @@ mod tests {
                 .unwrap(),
             Rubiks3x3x3::IDENTITY
         );
+
+        // ======= test optimal solver ======= //
+
+        const OPT_REPS: usize = 100;
+
+        solver.disable_timeout();
+        solver.set_optimal_solver();
+        let mut rng = ChaCha8Rng::seed_from_u64(2025_08_01_20_23);
+        for len in 1..=10 {
+            for _ in 0..OPT_REPS {
+                let mut cube = Rubiks3x3x3::new();
+                let mut moves = Vec::new();
+                for _ in 0..len {
+                    let mov = MOVES[rng.random_range(0..18)];
+                    cube = cube.apply_move(mov).unwrap();
+                    moves.push(mov);
+                }
+                let solution = solver.solve(&cube);
+                let scramble_alg = Alg::from_moves(moves);
+                let solution_alg = Alg::from_moves(solution.iter().copied());
+                assert!(
+                    solution.len() <= len,
+                    "len: {len}, scramble: {scramble_alg}, solution: {solution_alg}"
+                );
+                assert_eq!(cube.apply_alg(solution).unwrap(), Rubiks3x3x3::IDENTITY);
+            }
+        }
     }
 }
