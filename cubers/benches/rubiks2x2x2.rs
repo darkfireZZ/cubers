@@ -1,5 +1,5 @@
 use {
-    criterion::{Criterion, criterion_group, criterion_main},
+    criterion::{Criterion, criterion_group},
     cubers::{
         alg::Move,
         rubiks2x2x2::{

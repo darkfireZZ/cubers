@@ -96,12 +96,15 @@ impl Solver {
     }
 
     pub fn set_max_solution_length(&mut self, max_length: usize) {
-        // TODO: Should we allow max_length < 20 ?
         self.max_length = max_length;
     }
 
     pub fn accept_first_solution(&mut self) {
         self.max_length = usize::MAX;
+    }
+
+    pub fn set_optimal_solver(&mut self) {
+        self.max_length = 0;
     }
 
     pub fn disable_timeout(&mut self) {
