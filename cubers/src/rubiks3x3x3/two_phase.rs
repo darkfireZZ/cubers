@@ -22,6 +22,9 @@ pub use phase_2_pattern_database::Phase2PatternDatabase;
 mod move_table;
 pub use move_table::MoveTable;
 
+const MAX_PHASE_1_LENGTH: usize = 12;
+const MAX_PHASE_2_LENGTH: usize = 18;
+
 const MOVES: [Move; rubiks3x3x3::NUM_MOVES] = [
     Move::U1,
     Move::U2,
@@ -217,8 +220,10 @@ impl Solver {
             // TODO: Cap phase 2 length at some arbitrary constant? That could speed up the solver.
             // TODO: Does using max_length here significantly speed up the search? If no, remove it
             // and allow any solution.
-            // TODO: Remove magic number 28
-            let max_length = cmp::min(*shortest_solution_len - 1, 28);
+            let max_length = cmp::min(
+                *shortest_solution_len - 1,
+                phase_1_length + MAX_PHASE_2_LENGTH,
+            );
             for length in (phase_1_length + distance_phase_2)..max_length {
                 let solution_found = self.search_phase_2(
                     solution,
@@ -240,7 +245,8 @@ impl Solver {
 
             // TODO: Stop search after optimal solution is found
 
-            if *shortest_solution_len <= self.max_length {
+            if (*shortest_solution_len <= self.max_length) && (*shortest_solution_len != usize::MAX)
+            {
                 return Phase1Result::Stop;
             }
             if let Some(timeout) = self.timeout {
