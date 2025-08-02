@@ -27,6 +27,8 @@ const MAX_PHASE_2_LENGTH: usize = 18;
 
 const LIMIT_PHASE_2_LENGTH: usize = 13;
 
+const MAX_SOLUTION_LENGTH: usize = MAX_PHASE_1_LENGTH + LIMIT_PHASE_2_LENGTH;
+
 const MOVES: [Move; rubiks3x3x3::NUM_MOVES] = [
     Move::U1,
     Move::U2,
@@ -131,13 +133,9 @@ impl Solver {
             self.phase_1_pattern_db
                 .distance(corner_orientation, edge_orientation, slice);
 
-        // TODO: Get rid of magic number 40
-        // should be max phase 1 len + max phase 2 len
-        // unless we cap phase 2 len, then it should be smaller
-        let mut shortest_solution = [0; 40];
+        let mut shortest_solution = [0; MAX_SOLUTION_LENGTH];
         let mut shortest_solution_len = usize::MAX;
-        // TODO: Get rid of magic number 40
-        let mut moves_buffer = [0; 40];
+        let mut moves_buffer = [0; MAX_SOLUTION_LENGTH];
         for phase_1_length in distance_phase_1..=rubiks3x3x3::MAX_SOLUTION_LENGTH {
             if phase_1_length >= shortest_solution_len {
                 // We found the shortest possible solution, we can stop the search

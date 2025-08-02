@@ -76,8 +76,6 @@ impl Phase2PatternDatabase {
         for depth in 1..=two_phase::LIMIT_PHASE_2_LENGTH as u32 {
             let prev_depth_mod_3 = (depth + 2) % 3;
 
-            dbg!(depth);
-
             let mut idx = 0;
             for corner_permutation_class in
                 0..corner_permutation_symmetry_reduction_table::NUM_CORNER_PERMUTATION_SYMMETRY_CLASSES as u16
