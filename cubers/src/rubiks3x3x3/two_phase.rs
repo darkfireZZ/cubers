@@ -146,7 +146,7 @@ impl Solver {
 
             // TODO: Check timer here?
             let result = self.search_phase_1(
-                &cube,
+                cube,
                 &mut shortest_solution,
                 &mut shortest_solution_len,
                 &mut moves_buffer,
@@ -166,7 +166,7 @@ impl Solver {
         debug_assert_ne!(shortest_solution_len, usize::MAX);
 
         shortest_solution[..shortest_solution_len]
-            .into_iter()
+            .iter()
             .map(|mov| MOVES[*mov as usize])
             .collect()
     }
@@ -270,11 +270,16 @@ impl Solver {
 
                 let new_corner_orientation = self
                     .move_table
-                    .apply_move_corner_orientation(corner_orientation, mov);
+                    .apply_move_corner_orientation(corner_orientation as usize, mov)
+                    as u16;
                 let new_edge_orientation = self
                     .move_table
-                    .apply_move_edge_orientation(edge_orientation, mov);
-                let new_slice = self.move_table.apply_move_e_edge_permutation(slice, mov);
+                    .apply_move_edge_orientation(edge_orientation as usize, mov)
+                    as u16;
+                let new_slice = self
+                    .move_table
+                    .apply_move_e_edge_permutation(slice as usize, mov)
+                    as u16;
 
                 let new_distance = self.phase_1_pattern_db.update_distance(
                     distance,
@@ -349,9 +354,10 @@ impl Solver {
                 let new_ud_edge_permutation = self
                     .move_table
                     .apply_phase_2_move_ud_edge_permutation(ud_edge_permutation, phase_2_mov);
-                let new_slice =
-                    self.move_table
-                        .apply_move_e_edge_permutation(slice as u16, mov) as u8;
+                let new_slice = self
+                    .move_table
+                    .apply_move_e_edge_permutation(slice as usize, mov)
+                    as u8;
 
                 let new_distance = self.phase_2_pattern_db.update_distance(
                     distance,

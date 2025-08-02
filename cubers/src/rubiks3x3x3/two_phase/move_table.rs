@@ -286,22 +286,22 @@ impl MoveTable {
         }
     }
 
-    pub(crate) fn apply_move_corner_orientation(&self, orientation: u16, mov: usize) -> u16 {
-        debug_assert!((orientation as usize) < NUM_CORNER_ORIENTATIONS);
+    pub(crate) fn apply_move_corner_orientation(&self, orientation: usize, mov: usize) -> usize {
+        debug_assert!(orientation < NUM_CORNER_ORIENTATIONS);
         debug_assert!(mov < NUM_MOVES);
-        self.corner_orientation_table[(orientation as usize) * NUM_MOVES + mov]
+        self.corner_orientation_table[orientation * NUM_MOVES + mov] as usize
     }
 
-    pub(crate) fn apply_move_edge_orientation(&self, orientation: u16, mov: usize) -> u16 {
-        debug_assert!((orientation as usize) < NUM_EDGE_ORIENTATIONS);
+    pub(crate) fn apply_move_edge_orientation(&self, orientation: usize, mov: usize) -> usize {
+        debug_assert!(orientation < NUM_EDGE_ORIENTATIONS);
         debug_assert!(mov < NUM_MOVES);
-        self.edge_orientation_table[(orientation as usize) * NUM_MOVES + mov]
+        self.edge_orientation_table[orientation * NUM_MOVES + mov] as usize
     }
 
-    pub(crate) fn apply_move_e_edge_permutation(&self, permutation: u16, mov: usize) -> u16 {
-        debug_assert!((permutation as usize) < NUM_E_EDGE_PERMUTATIONS);
+    pub(crate) fn apply_move_e_edge_permutation(&self, permutation: usize, mov: usize) -> usize {
+        debug_assert!(permutation < NUM_E_EDGE_PERMUTATIONS);
         debug_assert!(mov < NUM_MOVES);
-        self.e_edge_permutation_table[(permutation as usize) * NUM_MOVES + mov]
+        self.e_edge_permutation_table[permutation * NUM_MOVES + mov] as usize
     }
 
     pub(crate) fn apply_move_u_edge_permutation(&self, permutation: u16, mov: usize) -> u16 {
@@ -331,14 +331,14 @@ impl MoveTable {
 
     pub(crate) fn symmetry_conjugate_corner_orientation(
         &self,
-        orientation: u16,
+        orientation: usize,
         d4h_symmetry_idx: u8,
-    ) -> u16 {
-        debug_assert!((orientation as usize) < NUM_CORNER_ORIENTATIONS);
+    ) -> usize {
+        debug_assert!(orientation < NUM_CORNER_ORIENTATIONS);
         debug_assert!((d4h_symmetry_idx as usize) < CubeSymmetry::ORDER_D4H_SUBGROUP);
-        self.conj_sym_corner_orientation_table[(orientation as usize)
-            * CubeSymmetry::ORDER_D4H_SUBGROUP
-            + (d4h_symmetry_idx as usize)]
+        self.conj_sym_corner_orientation_table
+            [orientation * CubeSymmetry::ORDER_D4H_SUBGROUP + (d4h_symmetry_idx as usize)]
+            as usize
     }
 
     pub(crate) fn apply_move_corner_permutation(&self, permutation: u16, mov: usize) -> u16 {
