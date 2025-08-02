@@ -4,7 +4,8 @@ use {
         rubiks3x3x3::{
             self, Edges, Rubiks3x3x3, index_mappings,
             two_phase::{
-                FlipsliceSymmetryReductionTable, MoveTable, flipslice_symmetry_reduction_table,
+                self, FlipsliceSymmetryReductionTable, MoveTable,
+                flipslice_symmetry_reduction_table,
             },
         },
         utils,
@@ -74,12 +75,9 @@ impl Phase1PatternDatabase {
 
         let mut table = vec![UintPacked::MAX; Self::COUNT.div_ceil(ENTRIES_PER_INT as usize)];
 
-        // TODO: Replace done with a fixed depth?
-        let mut done = 1;
-        let mut depth = 0;
         Self::set_distance_mod_3(&mut table, 0, 0);
-        while done != Self::COUNT {
-            let depth_mod_3 = depth % 3;
+        for depth in 1..=(two_phase::MAX_PHASE_1_LENGTH - 1) as u32 {
+            let prev_depth_mod_3 = (depth + 2) % 3;
 
             dbg!(depth);
 
@@ -100,7 +98,7 @@ impl Phase1PatternDatabase {
                         continue;
                     }
 
-                    if Self::get_distance_mod_3(&table, idx) == depth_mod_3 {
+                    if Self::get_distance_mod_3(&table, idx) == prev_depth_mod_3 {
                         let flipslice_representant =
                             symmetry_reduction_table.representant(flipslice_class);
                         let slice_idx = (flipslice_representant
@@ -135,8 +133,7 @@ impl Phase1PatternDatabase {
                                 (new_flipslice_class * rubiks3x3x3::NUM_CORNER_ORIENTATIONS) as u32
                                     + new_corner_orientation as u32;
                             if Self::get_distance_mod_3(&table, new_idx) == UNINITIALIZED {
-                                Self::set_distance_mod_3(&mut table, new_idx, (depth + 1) % 3);
-                                done += 1;
+                                Self::set_distance_mod_3(&mut table, new_idx, depth % 3);
                                 let mut symmetries: u16 = flipslice_symmetries[new_flipslice_class];
                                 if symmetries != 1 {
                                     for d4h_sym_idx in 1..CubeSymmetry::ORDER_D4H_SUBGROUP as u8 {
@@ -157,9 +154,8 @@ impl Phase1PatternDatabase {
                                                 Self::set_distance_mod_3(
                                                     &mut table,
                                                     sym_idx,
-                                                    (depth + 1) % 3,
+                                                    depth % 3,
                                                 );
-                                                done += 1;
                                             }
                                         }
                                     }
@@ -171,7 +167,16 @@ impl Phase1PatternDatabase {
                     corner_orientation += 1;
                 }
             }
-            depth += 1;
+        }
+
+        // Now, the only entries remaining uninitialized are the ones at maximum depth, so we can
+        // just set them all directly.
+        // This speeds up table generation significantly.
+        let max_depth_mod_3 = (two_phase::MAX_PHASE_1_LENGTH as u32) % 3;
+        for idx in 0..Self::COUNT as u32 {
+            if Self::get_distance_mod_3(&table, idx) == UNINITIALIZED {
+                Self::set_distance_mod_3(&mut table, idx, max_depth_mod_3);
+            }
         }
 
         Self {
