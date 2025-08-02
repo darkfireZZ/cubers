@@ -177,6 +177,7 @@ impl Phase1PatternDatabase {
                             symmetry_reduction_table.representant(flipslice_class);
                         let slice_idx = flipslice_representant / rubiks3x3x3::NUM_EDGE_ORIENTATIONS;
                         let flip_idx = flipslice_representant % rubiks3x3x3::NUM_EDGE_ORIENTATIONS;
+                        let mut init = false;
                         for mov in 0..rubiks3x3x3::NUM_MOVES {
                             let new_flipslice_idx = {
                                 let new_flip_idx =
@@ -202,22 +203,26 @@ impl Phase1PatternDatabase {
                                 + new_corner_orientation;
                             if Self::get_distance_mod_3(&table, new_idx) == prev_depth_mod_3 {
                                 Self::set_distance_mod_3(&mut table, idx, depth % 3);
+                                init = true;
                                 break;
                             }
+                        }
+
+                        // If we are 1 below maximum depth, the only entries remaining
+                        // uninitialized are the ones at maximum depth, so we can just set them
+                        // all directly.
+                        // Doing this in the same pass means that the relevant portion of the table
+                        // is still in cache.
+                        if (depth == two_phase::MAX_PHASE_1_LENGTH - 1) && !init {
+                            Self::set_distance_mod_3(
+                                &mut table,
+                                idx,
+                                two_phase::MAX_PHASE_1_LENGTH % 3,
+                            );
                         }
                     }
                     idx += 1;
                 }
-            }
-        }
-
-        // Now, the only entries remaining uninitialized are the ones at maximum depth, so we can
-        // just set them all directly.
-        // This speeds up table generation significantly.
-        let max_depth_mod_3 = two_phase::MAX_PHASE_1_LENGTH % 3;
-        for idx in 0..Self::COUNT {
-            if Self::get_distance_mod_3(&table, idx) == UNINITIALIZED {
-                Self::set_distance_mod_3(&mut table, idx, max_depth_mod_3);
             }
         }
 
