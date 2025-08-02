@@ -121,10 +121,10 @@ impl Solver {
 
     // TODO: Properly deal with rotated cubes.
     pub fn solve(&self, cube: &Rubiks3x3x3) -> Vec<Move> {
-        let corner_orientation = cube.corners.orientation.to_index() as u16;
-        let edge_orientation = cube.edges.orientation.to_index() as u16;
-        let e_edge_permutation = cube.edges.get_e_slice_permutation_index() as u16;
-        let slice = e_edge_permutation / (index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2 as u16);
+        let corner_orientation = cube.corners.orientation.to_index();
+        let edge_orientation = cube.edges.orientation.to_index();
+        let e_edge_permutation = cube.edges.get_e_slice_permutation_index();
+        let slice = e_edge_permutation / index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2;
         let distance_phase_1 =
             self.phase_1_pattern_db
                 .distance(corner_orientation, edge_orientation, slice);
@@ -144,9 +144,9 @@ impl Solver {
                 &mut shortest_solution,
                 &mut shortest_solution_len,
                 &mut moves_buffer,
-                corner_orientation,
-                edge_orientation,
-                e_edge_permutation,
+                corner_orientation as u16,
+                edge_orientation as u16,
+                e_edge_permutation as u16,
                 distance_phase_1,
                 0,
                 phase_1_length,
@@ -264,22 +264,19 @@ impl Solver {
 
                 let new_corner_orientation = self
                     .move_table
-                    .apply_move_corner_orientation(corner_orientation as usize, mov)
-                    as u16;
+                    .apply_move_corner_orientation(corner_orientation as usize, mov);
                 let new_edge_orientation = self
                     .move_table
-                    .apply_move_edge_orientation(edge_orientation as usize, mov)
-                    as u16;
+                    .apply_move_edge_orientation(edge_orientation as usize, mov);
                 let new_slice = self
                     .move_table
-                    .apply_move_e_edge_permutation(slice as usize, mov)
-                    as u16;
+                    .apply_move_e_edge_permutation(slice as usize, mov);
 
                 let new_distance = self.phase_1_pattern_db.update_distance(
                     distance,
                     new_corner_orientation,
                     new_edge_orientation,
-                    new_slice / (index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2 as u16),
+                    new_slice / index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2,
                 );
                 if new_distance + depth >= phase_1_length {
                     continue;
@@ -291,9 +288,9 @@ impl Solver {
                     shortest_solution,
                     shortest_solution_len,
                     solution,
-                    new_corner_orientation,
-                    new_edge_orientation,
-                    new_slice,
+                    new_corner_orientation as u16,
+                    new_edge_orientation as u16,
+                    new_slice as u16,
                     new_distance,
                     depth + 1,
                     phase_1_length,
