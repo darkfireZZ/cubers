@@ -8,8 +8,8 @@ use {
         rubiks3x3x3::{
             Rubiks3x3x3,
             two_phase::{
-                self, CornerPermutationSymmetryReductionTable, FlipsliceSymmetryReductionTable,
-                MoveTable, Phase1PatternDatabase, Phase2PatternDatabase,
+                self, CornerPermutationSymmetryReductionTable, MoveTable, Phase1PatternDatabase,
+                Phase2PatternDatabase,
             },
         },
     },
@@ -167,11 +167,10 @@ pub fn move_table_new(c: &mut Criterion) {
 
 pub fn phase_1_pattern_database_new(c: &mut Criterion) {
     let move_table = MoveTable::new();
-    let symmetry_reduction_table = FlipsliceSymmetryReductionTable::new();
     let mut group = c.benchmark_group("phase_1_pattern_database_new");
     group.sample_size(10);
     group.bench_function("rubiks3x3x3::two_phase::Phase1PatternDatabase::new", |b| {
-        b.iter(|| Phase1PatternDatabase::new(&move_table, &symmetry_reduction_table))
+        b.iter(|| Phase1PatternDatabase::new(&move_table))
     });
     group.finish();
 }

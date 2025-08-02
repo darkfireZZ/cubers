@@ -13,8 +13,6 @@ use {
 
 mod corner_permutation_symmetry_reduction_table;
 pub use corner_permutation_symmetry_reduction_table::CornerPermutationSymmetryReductionTable;
-mod flipslice_symmetry_reduction_table;
-pub use flipslice_symmetry_reduction_table::FlipsliceSymmetryReductionTable;
 mod phase_1_pattern_database;
 pub use phase_1_pattern_database::Phase1PatternDatabase;
 mod phase_2_pattern_database;
@@ -79,10 +77,8 @@ impl Solver {
         // development and testing.
         // It should and will be replaced by a more elegant, permanent solution later.
         let phase_1_move_table = move_table.clone();
-        let phase_1_init_thread = thread::spawn(move || {
-            let flipslice_symmetry_reduction_table = FlipsliceSymmetryReductionTable::new();
-            Phase1PatternDatabase::new(&phase_1_move_table, &flipslice_symmetry_reduction_table)
-        });
+        let phase_1_init_thread =
+            thread::spawn(move || Phase1PatternDatabase::new(&phase_1_move_table));
 
         let corner_permutation_symmetry_reduction_table =
             CornerPermutationSymmetryReductionTable::new();
