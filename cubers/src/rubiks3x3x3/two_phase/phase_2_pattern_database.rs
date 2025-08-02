@@ -4,7 +4,7 @@ use {
         rubiks3x3x3::{
             self, Rubiks3x3x3, index_mappings,
             two_phase::{
-                CornerPermutationSymmetryReductionTable, MoveTable,
+                self, CornerPermutationSymmetryReductionTable, MoveTable,
                 corner_permutation_symmetry_reduction_table, move_table,
             },
         },
@@ -72,13 +72,9 @@ impl Phase2PatternDatabase {
 
         let mut table = vec![UintPacked::MAX; Self::COUNT.div_ceil(ENTRIES_PER_INT as usize)];
 
-        // TODO: Replace done with a fixed depth?
-        let mut done = 1;
-        let mut depth = 0;
         Self::set_distance_mod_3(&mut table, 0, 0);
-        // TODO: only calculate up to depth 10?
-        while done != Self::COUNT {
-            let depth_mod_3 = depth % 3;
+        for depth in 1..=two_phase::LIMIT_PHASE_2_LENGTH as u32 {
+            let prev_depth_mod_3 = (depth + 2) % 3;
 
             dbg!(depth);
 
@@ -98,7 +94,7 @@ impl Phase2PatternDatabase {
                         continue;
                     }
 
-                    if Self::get_distance_mod_3(&table, idx) == depth_mod_3 {
+                    if Self::get_distance_mod_3(&table, idx) == prev_depth_mod_3 {
                         let corner_permutation_representant =
                             symmetry_reduction_table.representant(corner_permutation_class);
                         for mov in 0..move_table::NUM_MOVES_PHASE_2 {
@@ -117,8 +113,7 @@ impl Phase2PatternDatabase {
                                 (new_corner_permutation_class * index_mappings::NUM_UD_EDGE_PERMUTATIONS) as u32
                                     + new_ud_edge_permutation as u32;
                             if Self::get_distance_mod_3(&table, new_idx) == UNINITIALIZED {
-                                Self::set_distance_mod_3(&mut table, new_idx, (depth + 1) % 3);
-                                done += 1;
+                                Self::set_distance_mod_3(&mut table, new_idx, depth % 3);
                                 let mut symmetries: u16 = corner_permutation_symmetries[new_corner_permutation_class];
                                 if symmetries != 1 {
                                     for d4h_sym_idx in 1..CubeSymmetry::ORDER_D4H_SUBGROUP as u8 {
@@ -139,9 +134,8 @@ impl Phase2PatternDatabase {
                                                 Self::set_distance_mod_3(
                                                     &mut table,
                                                     sym_idx,
-                                                    (depth + 1) % 3,
+                                                    depth % 3,
                                                 );
-                                                done += 1;
                                             }
                                         }
                                     }
@@ -153,7 +147,6 @@ impl Phase2PatternDatabase {
                     ud_edge_permutation += 1;
                 }
             }
-            depth += 1;
         }
 
         Self {
@@ -201,8 +194,14 @@ impl Phase2PatternDatabase {
             * (index_mappings::NUM_UD_EDGE_PERMUTATIONS as u32)
             + (conj_ud_edge_permutation as u32);
 
-        let mut depth = 0;
         let mut distance_mod_3 = Self::get_distance_mod_3(&self.table, idx);
+
+        // TODO: Replace 0b11 with a constant
+        if distance_mod_3 == 0b11 {
+            return two_phase::LIMIT_PHASE_2_LENGTH + 1;
+        }
+
+        let mut depth = 0;
         while (corner_permutation != 0) || (ud_edge_permutation != 0) {
             for mov in 0..move_table::NUM_MOVES_PHASE_2 {
                 let new_corner_permutation = self
@@ -226,7 +225,9 @@ impl Phase2PatternDatabase {
                     + (new_conj_ud_edge_permutation as u32);
 
                 let new_distance_mod_3 = Self::get_distance_mod_3(&self.table, new_idx);
-                if (new_distance_mod_3 + 1) % 3 == distance_mod_3 {
+                // TODO: Replace 0b11 with a constant
+                if (new_distance_mod_3 != 0b11) && ((new_distance_mod_3 + 1) % 3 == distance_mod_3)
+                {
                     depth += 1;
                     corner_permutation = new_corner_permutation;
                     ud_edge_permutation = new_ud_edge_permutation;
@@ -263,7 +264,12 @@ impl Phase2PatternDatabase {
             + (conj_ud_edge_permutation as u32);
 
         let new_distance_mod_3 = Self::get_distance_mod_3(&self.table, idx);
-        utils::update_distance_from_mod_3(old_distance, new_distance_mod_3 as usize)
+        // TODO: Replace 0b11 with a constant
+        if new_distance_mod_3 == 0b11 {
+            two_phase::LIMIT_PHASE_2_LENGTH + 1
+        } else {
+            utils::update_distance_from_mod_3(old_distance, new_distance_mod_3 as usize)
+        }
     }
 }
 

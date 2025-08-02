@@ -25,6 +25,8 @@ pub use move_table::MoveTable;
 const MAX_PHASE_1_LENGTH: usize = 12;
 const MAX_PHASE_2_LENGTH: usize = 18;
 
+const LIMIT_PHASE_2_LENGTH: usize = 13;
+
 const MOVES: [Move; rubiks3x3x3::NUM_MOVES] = [
     Move::U1,
     Move::U2,
@@ -136,7 +138,7 @@ impl Solver {
         let mut shortest_solution_len = usize::MAX;
         // TODO: Get rid of magic number 40
         let mut moves_buffer = [0; 40];
-        for phase_1_length in distance_phase_1..rubiks3x3x3::MAX_SOLUTION_LENGTH {
+        for phase_1_length in distance_phase_1..=rubiks3x3x3::MAX_SOLUTION_LENGTH {
             if phase_1_length >= shortest_solution_len {
                 // We found the shortest possible solution, we can stop the search
                 break;
@@ -218,7 +220,7 @@ impl Solver {
             // TODO: Cap phase 2 length at some arbitrary constant? That could speed up the solver.
             let max_length = cmp::min(
                 *shortest_solution_len - 1,
-                phase_1_length + MAX_PHASE_2_LENGTH,
+                phase_1_length + LIMIT_PHASE_2_LENGTH,
             );
             for length in (phase_1_length + distance_phase_2)..=max_length {
                 let solution_found = self.search_phase_2(
@@ -359,6 +361,7 @@ impl Solver {
                 if new_distance + depth >= length {
                     continue;
                 }
+                debug_assert!(new_distance < LIMIT_PHASE_2_LENGTH);
 
                 solution[depth] = mov as u8;
                 let solution_found = self.search_phase_2(
