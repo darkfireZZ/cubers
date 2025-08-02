@@ -94,6 +94,10 @@ impl Phase1PatternDatabase {
             for flipslice_class in
                 0..flipslice_symmetry_reduction_table::NUM_FLIPSLICE_SYMMETRY_CLASSES
             {
+                let flipslice_representant = symmetry_reduction_table.representant(flipslice_class);
+                let slice_idx = flipslice_representant / rubiks3x3x3::NUM_EDGE_ORIENTATIONS;
+                let flip_idx = flipslice_representant % rubiks3x3x3::NUM_EDGE_ORIENTATIONS;
+
                 let mut corner_orientation = 0;
                 while corner_orientation < rubiks3x3x3::NUM_CORNER_ORIENTATIONS {
                     if (idx % ENTRIES_PER_INT == 0)
@@ -107,10 +111,6 @@ impl Phase1PatternDatabase {
                     }
 
                     if Self::get_distance_mod_3(&table, idx) == prev_depth_mod_3 {
-                        let flipslice_representant =
-                            symmetry_reduction_table.representant(flipslice_class);
-                        let slice_idx = flipslice_representant / rubiks3x3x3::NUM_EDGE_ORIENTATIONS;
-                        let flip_idx = flipslice_representant % rubiks3x3x3::NUM_EDGE_ORIENTATIONS;
                         for mov in 0..rubiks3x3x3::NUM_MOVES {
                             let new_flipslice_idx = {
                                 let new_flip_idx =
@@ -177,12 +177,12 @@ impl Phase1PatternDatabase {
             for flipslice_class in
                 0..flipslice_symmetry_reduction_table::NUM_FLIPSLICE_SYMMETRY_CLASSES
             {
+                let flipslice_representant = symmetry_reduction_table.representant(flipslice_class);
+                let slice_idx = flipslice_representant / rubiks3x3x3::NUM_EDGE_ORIENTATIONS;
+                let flip_idx = flipslice_representant % rubiks3x3x3::NUM_EDGE_ORIENTATIONS;
+
                 for corner_orientation in 0..rubiks3x3x3::NUM_CORNER_ORIENTATIONS {
                     if Self::get_distance_mod_3(&table, idx) == UNINITIALIZED {
-                        let flipslice_representant =
-                            symmetry_reduction_table.representant(flipslice_class);
-                        let slice_idx = flipslice_representant / rubiks3x3x3::NUM_EDGE_ORIENTATIONS;
-                        let flip_idx = flipslice_representant % rubiks3x3x3::NUM_EDGE_ORIENTATIONS;
                         let mut init = false;
                         for mov in 0..rubiks3x3x3::NUM_MOVES {
                             let new_flipslice_idx = {
