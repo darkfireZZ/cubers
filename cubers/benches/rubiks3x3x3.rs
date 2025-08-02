@@ -190,7 +190,10 @@ pub fn phase_2_pattern_database_new(c: &mut Criterion) {
 pub fn two_phase_solver_solve(c: &mut Criterion) {
     let hard_confs = get_hard_3x3x3_configurations();
 
+    eprint!("initializing two-phase solver...");
     let mut solver = two_phase::Solver::new();
+    eprintln!(" done");
+
     solver.disable_timeout();
 
     let mut group = c.benchmark_group("rubiks3x3x3::two_phase::Solver--times");
@@ -364,7 +367,9 @@ fn measure_moves() -> Criterion<MovesMeasurement> {
 fn two_phase_solver_solve_measure_moves(c: &mut Criterion<MovesMeasurement>) {
     let hard_confs = get_hard_3x3x3_configurations();
 
+    eprint!("initializing two-phase solver...");
     let mut solver = two_phase::Solver::new();
+    eprintln!(" done");
 
     let mut group = c.benchmark_group("rubiks3x3x3::two_phase::Solver--moves");
 

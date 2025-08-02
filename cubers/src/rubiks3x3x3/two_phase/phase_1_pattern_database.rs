@@ -18,6 +18,10 @@ type UintPacked = u32;
 const ENTRIES_PER_INT: usize = (UintPacked::BITS / 2) as usize;
 const UNINITIALIZED: usize = 0b11;
 
+/// From this depth on, search backwards instead of forwards.
+/// This constant is empirically chosen as the value that minimizes initialization time.
+const BACKWARDS_INIT_DEPTH: usize = 10;
+
 #[derive(Clone, Debug)]
 pub struct Phase1PatternDatabase {
     move_table: MoveTable,
@@ -75,12 +79,9 @@ impl Phase1PatternDatabase {
         let mut table = vec![UintPacked::MAX; Self::COUNT.div_ceil(ENTRIES_PER_INT)];
 
         Self::set_distance_mod_3(&mut table, 0, 0);
-        for depth in 1..=(two_phase::MAX_PHASE_1_LENGTH - 1) {
+        for depth in 1..BACKWARDS_INIT_DEPTH {
             let prev_depth_mod_3 = (depth + 2) % 3;
 
-            dbg!(depth);
-
-            // TODO: idx should be a usize
             let mut idx: usize = 0;
             for flipslice_class in
                 0..flipslice_symmetry_reduction_table::NUM_FLIPSLICE_SYMMETRY_CLASSES
@@ -157,6 +158,55 @@ impl Phase1PatternDatabase {
                     }
                     idx += 1;
                     corner_orientation += 1;
+                }
+            }
+        }
+
+        // When there are few entries left uninitialized, search backwards is much faster.
+        // This cuts the initialization time more than in half.
+        for depth in BACKWARDS_INIT_DEPTH..=(two_phase::MAX_PHASE_1_LENGTH - 1) {
+            let prev_depth_mod_3 = (depth + 2) % 3;
+
+            let mut idx: usize = 0;
+            for flipslice_class in
+                0..flipslice_symmetry_reduction_table::NUM_FLIPSLICE_SYMMETRY_CLASSES
+            {
+                for corner_orientation in 0..rubiks3x3x3::NUM_CORNER_ORIENTATIONS {
+                    if Self::get_distance_mod_3(&table, idx) == UNINITIALIZED {
+                        let flipslice_representant =
+                            symmetry_reduction_table.representant(flipslice_class);
+                        let slice_idx = flipslice_representant / rubiks3x3x3::NUM_EDGE_ORIENTATIONS;
+                        let flip_idx = flipslice_representant % rubiks3x3x3::NUM_EDGE_ORIENTATIONS;
+                        for mov in 0..rubiks3x3x3::NUM_MOVES {
+                            let new_flipslice_idx = {
+                                let new_flip_idx =
+                                    move_table.apply_move_edge_orientation(flip_idx, mov);
+                                let new_slice_idx = move_table.apply_move_e_edge_permutation(
+                                    slice_idx * index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2,
+                                    mov,
+                                )
+                                    / index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2;
+                                new_slice_idx * rubiks3x3x3::NUM_EDGE_ORIENTATIONS + new_flip_idx
+                            };
+                            let new_flipslice_class =
+                                symmetry_reduction_table.symmetry_class(new_flipslice_idx);
+                            let new_corner_orientation = {
+                                let sym =
+                                    symmetry_reduction_table.d4h_symmetry_index(new_flipslice_idx);
+                                let co = move_table
+                                    .apply_move_corner_orientation(corner_orientation, mov);
+                                move_table.symmetry_conjugate_corner_orientation(co, sym)
+                            };
+                            let new_idx = new_flipslice_class
+                                * rubiks3x3x3::NUM_CORNER_ORIENTATIONS
+                                + new_corner_orientation;
+                            if Self::get_distance_mod_3(&table, new_idx) == prev_depth_mod_3 {
+                                Self::set_distance_mod_3(&mut table, idx, depth % 3);
+                                break;
+                            }
+                        }
+                    }
+                    idx += 1;
                 }
             }
         }
