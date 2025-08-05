@@ -89,7 +89,12 @@ impl Phase1PatternDatabase {
         // TODO: Also try recursive initialization
 
         Self::set_distance_mod_3(&mut table, 0, 0);
-        for depth in 1..BACKWARDS_INIT_DEPTH {
+
+        // There is only a single distance 1 position. We can hardcode it and avoid the depth 1
+        // search.
+        Self::set_distance_mod_3(&mut table, 46623258, 1);
+
+        for depth in 2..BACKWARDS_INIT_DEPTH {
             let prev_depth_mod_3 = (depth + 2) % 3;
 
             let mut idx: usize = 0;
