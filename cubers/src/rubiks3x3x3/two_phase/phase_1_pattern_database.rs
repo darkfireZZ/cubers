@@ -10,16 +10,22 @@ use {
     std::sync::Arc,
 };
 
+// TODO: Document modulo 3 storage
+
 mod conjugate_corner_orientation_table;
 use conjugate_corner_orientation_table::ConjugateCornerOrientationTable;
 
 mod flipslice_symmetry_reduction_table;
 use flipslice_symmetry_reduction_table::FlipsliceSymmetryReductionTable;
 
+// TODO: Test if this works for different integer types
 type UintPacked = u32;
 
 const ENTRIES_PER_INT: usize = (UintPacked::BITS / 2) as usize;
 const UNINITIALIZED: usize = 0b11;
+
+/// The phase 1 index of the solved/identity configuration of the Rubik's Cube.
+const SOLVED_INDEX: usize = 0;
 
 /// From this depth on, search backwards instead of forwards.
 /// This constant is empirically chosen as the value that minimizes initialization time.
@@ -32,9 +38,6 @@ pub struct Phase1PatternDatabase {
     conj_co_table: ConjugateCornerOrientationTable,
     table: Arc<[UintPacked]>,
 }
-
-// TODO: Optimize performance
-// TODO: Cleanup. Make this code more readable
 
 fn flipslice_symmetry_bitarrays(
     symmetry_reduction_table: &FlipsliceSymmetryReductionTable,
@@ -79,6 +82,11 @@ impl Phase1PatternDatabase {
     /// If you have another instance of [`Phase1PatternDatabase`] available, you should use that
     /// instead or create a clone of it (which is cheap).
     pub fn new(move_table: &MoveTable) -> Self {
+        // Creating the phase 1 pattern database is a very expensive operation.
+        // This function uses many small tricks and optimizations thereby reducing said cost
+        // drastically.
+
+        // Initialize auxiliary tables
         let symmetry_reduction_table = FlipsliceSymmetryReductionTable::new();
         let flipslice_symmetries_bitarrays =
             flipslice_symmetry_bitarrays(&symmetry_reduction_table);
@@ -86,14 +94,13 @@ impl Phase1PatternDatabase {
 
         let mut table = vec![UintPacked::MAX; Self::COUNT.div_ceil(ENTRIES_PER_INT)];
 
-        // TODO: Also try recursive initialization
-
-        Self::set_distance_mod_3(&mut table, 0, 0);
+        Self::set_distance_mod_3(&mut table, SOLVED_INDEX, 0);
 
         // There is only a single distance 1 position. We can hardcode it and avoid the depth 1
         // search.
         Self::set_distance_mod_3(&mut table, 46623258, 1);
 
+        // Breadth-first search to initialize all entries up to BACKWARDS_INIT_DEPTH.
         for depth in 2..BACKWARDS_INIT_DEPTH {
             let prev_depth_mod_3 = (depth + 2) % 3;
 
@@ -125,6 +132,8 @@ impl Phase1PatternDatabase {
 
                 let mut corner_orientation = 0;
                 while corner_orientation < rubiks3x3x3::NUM_CORNER_ORIENTATIONS {
+                    // When many entries are still uninitialized, we can skip past multiple entries
+                    // at once and achieve a drastic speedup.
                     if (idx % ENTRIES_PER_INT == 0)
                         && (corner_orientation + ENTRIES_PER_INT
                             < rubiks3x3x3::NUM_CORNER_ORIENTATIONS)
@@ -136,6 +145,7 @@ impl Phase1PatternDatabase {
                     }
 
                     if Self::get_distance_mod_3(&table, idx) == prev_depth_mod_3 {
+                        // TODO: Use symmetries to skip past uninteresting moves?
                         for mov in 0..rubiks3x3x3::NUM_MOVES {
                             let new_flipslice_class = new_flipslice_class[mov];
                             let new_corner_orientation = {
@@ -150,6 +160,14 @@ impl Phase1PatternDatabase {
                                 Self::set_distance_mod_3(&mut table, new_idx, depth % 3);
                                 let mut symmetries_bitarray: u16 =
                                     flipslice_symmetries_bitarrays[new_flipslice_class];
+                                // For symmetric configurations, multiple moves act on the
+                                // flipslice_class in the same way.
+                                // However, the moves typically don't act on corner orientations in
+                                // the same way.
+                                // Therefore, we need to initialize all the corner orientations
+                                // that are not invariant under the symmetries of the current
+                                // flipslice_class.
+                                // TODO: All of this could be a while != 0 loop
                                 if symmetries_bitarray != 1 {
                                     for d4h_sym_idx in 1..CubeSymmetry::ORDER_D4H_SUBGROUP as u8 {
                                         symmetries_bitarray >>= 1;
@@ -181,7 +199,6 @@ impl Phase1PatternDatabase {
         }
 
         // When there are few entries left uninitialized, search backwards is much faster.
-        // This cuts the initialization time more than in half.
         for depth in BACKWARDS_INIT_DEPTH..=(two_phase::MAX_PHASE_1_LENGTH - 1) {
             let prev_depth_mod_3 = (depth + 2) % 3;
 
@@ -358,14 +375,5 @@ mod tests {
         assert_eq!(pattern_db.distance(0, 0, 0), 0);
 
         // FIXME: Add more tests
-    }
-
-    /// This is a very crude test, but it ensures that there are no arithmetic errors and that no
-    /// debug assertions are triggered.
-    #[ignore = "slow"]
-    #[test]
-    fn init_pattern_database() {
-        let move_table = MoveTable::new();
-        Phase1PatternDatabase::new(&move_table);
     }
 }
