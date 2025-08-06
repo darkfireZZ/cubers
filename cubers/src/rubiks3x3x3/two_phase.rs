@@ -211,6 +211,7 @@ impl Solver {
             debug_assert_eq!(corner_orientation, 0);
             debug_assert_eq!(edge_orientation, 0);
             debug_assert!(slice < (index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2 as u16));
+            debug_assert!(phase_1_length < *shortest_solution_len);
 
             // TODO: Phase 1 solution pair optimization? Is it worth it?
 
@@ -258,7 +259,11 @@ impl Solver {
                 if solution_found {
                     shortest_solution[..length].copy_from_slice(&solution[..length]);
                     *shortest_solution_len = length;
-                    if *shortest_solution_len <= self.max_length {
+                    // If we found a solution that is short enough or if we found the optimal
+                    // solution, stop the search.
+                    if (*shortest_solution_len <= self.max_length)
+                        || (*shortest_solution_len == phase_1_length)
+                    {
                         return Phase1Result::Stop;
                     }
                     break;
