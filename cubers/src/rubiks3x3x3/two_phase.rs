@@ -11,8 +11,6 @@ use {
 
 // TODO: Rename slice to e_edge_permutation
 
-mod corner_permutation_symmetry_reduction_table;
-pub use corner_permutation_symmetry_reduction_table::CornerPermutationSymmetryReductionTable;
 mod phase_1_pattern_database;
 pub use phase_1_pattern_database::Phase1PatternDatabase;
 mod phase_2_pattern_database;

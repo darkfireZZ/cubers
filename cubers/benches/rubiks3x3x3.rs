@@ -8,7 +8,7 @@ use {
         rubiks3x3x3::{
             Rubiks3x3x3,
             two_phase::{
-                self, CornerPermutationSymmetryReductionTable, MoveTable, Phase1PatternDatabase,
+                self, MoveTable, Phase1PatternDatabase,
                 Phase2PatternDatabase,
             },
         },

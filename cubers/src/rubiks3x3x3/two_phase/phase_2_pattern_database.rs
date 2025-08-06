@@ -3,15 +3,15 @@ use {
         groups::{CubeSymmetry, Permutation},
         rubiks3x3x3::{
             self, Rubiks3x3x3, index_mappings,
-            two_phase::{
-                self, CornerPermutationSymmetryReductionTable, MoveTable,
-                corner_permutation_symmetry_reduction_table, move_table,
-            },
+            two_phase::{self, MoveTable, move_table},
         },
         utils,
     },
     std::sync::Arc,
 };
+
+mod corner_permutation_symmetry_reduction_table;
+use corner_permutation_symmetry_reduction_table::CornerPermutationSymmetryReductionTable;
 
 type UintPacked = u32;
 
