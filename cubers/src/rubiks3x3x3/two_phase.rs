@@ -215,15 +215,34 @@ impl Solver {
 
             // TODO: Phase 1 solution pair optimization? Is it worth it?
 
-            // TODO: These 3 should probably not be calculated anew everytime
+            let max_phase_2_length = cmp::min(
+                *shortest_solution_len - 1 - phase_1_length,
+                LIMIT_PHASE_2_LENGTH,
+            );
+
+            // TODO: This should probably not be calculated anew everytime
             let mut corner_permutation = cube.corners.permutation.to_index();
-            let mut u_edge_permutation = cube.edges.get_u_edge_permutation_index() as u16;
-            let mut d_edge_permutation = cube.edges.get_d_edge_permutation_index() as u16;
             for i in 0..phase_1_length {
                 let mov = solution[i] as usize;
                 corner_permutation = self
                     .move_table
                     .apply_move_corner_permutation(corner_permutation, mov);
+            }
+            let corner_slice_distance = self
+                .phase_2_pattern_db
+                .corner_slice_distance(corner_permutation, slice as usize);
+
+            // TODO: This doesn't seem to provide any improvement. Remove this? Analzye more in
+            // depth.
+            if corner_slice_distance > max_phase_2_length {
+                return Phase1Result::Continue;
+            }
+
+            // TODO: These 2 should probably not be calculated anew everytime
+            let mut u_edge_permutation = cube.edges.get_u_edge_permutation_index() as u16;
+            let mut d_edge_permutation = cube.edges.get_d_edge_permutation_index() as u16;
+            for i in 0..phase_1_length {
+                let mov = solution[i] as usize;
                 u_edge_permutation = self
                     .move_table
                     .apply_move_u_edge_permutation(u_edge_permutation, mov);
@@ -240,11 +259,8 @@ impl Solver {
                 .phase_2_pattern_db
                 .distance(corner_permutation, ud_edge_permutation);
 
-            let max_length = cmp::min(
-                *shortest_solution_len - 1,
-                phase_1_length + LIMIT_PHASE_2_LENGTH,
-            );
-            for length in (phase_1_length + distance_phase_2)..=max_length {
+            for phase_2_length in distance_phase_2..=max_phase_2_length {
+                let length = phase_1_length + phase_2_length;
                 let solution_found = self.search_phase_2(
                     solution,
                     corner_permutation as u16,
@@ -394,6 +410,13 @@ impl Solver {
                     continue;
                 }
                 debug_assert!(new_distance < LIMIT_PHASE_2_LENGTH);
+
+                let corner_slice_distance = self
+                    .phase_2_pattern_db
+                    .corner_slice_distance(new_corner_permutation, new_slice as usize);
+                if corner_slice_distance + depth >= length {
+                    continue;
+                }
 
                 solution[depth] = mov as u8;
                 let solution_found = self.search_phase_2(

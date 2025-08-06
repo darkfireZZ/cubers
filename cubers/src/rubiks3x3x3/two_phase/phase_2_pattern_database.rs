@@ -16,6 +16,9 @@ use conjugate_ud_edge_permutation_table::ConjugateUdEdgePermutationTable;
 mod corner_permutation_symmetry_reduction_table;
 use corner_permutation_symmetry_reduction_table::CornerPermutationSymmetryReductionTable;
 
+mod corner_slice_pattern_database;
+use corner_slice_pattern_database::CornerSlicePatternDatabase;
+
 type UintPacked = u32;
 
 const ENTRIES_PER_INT: usize = (UintPacked::BITS / 2) as usize;
@@ -29,6 +32,7 @@ pub struct Phase2PatternDatabase {
     move_table: MoveTable,
     symmetry_reduction_table: CornerPermutationSymmetryReductionTable,
     conj_ud_edge_perm_table: ConjugateUdEdgePermutationTable,
+    corner_slice_pattern_db: CornerSlicePatternDatabase,
     table: Arc<[UintPacked]>,
 }
 
@@ -172,6 +176,7 @@ impl Phase2PatternDatabase {
             move_table: move_table.clone(),
             symmetry_reduction_table,
             conj_ud_edge_perm_table,
+            corner_slice_pattern_db: CornerSlicePatternDatabase::new(&move_table),
             table: Arc::from(table),
         }
     }
@@ -207,6 +212,11 @@ impl Phase2PatternDatabase {
             .conjugate(ud_edge_permutation, sym);
         corner_permutation_class * index_mappings::NUM_UD_EDGE_PERMUTATIONS
             + conj_ud_edge_permutation
+    }
+
+    pub(crate) fn corner_slice_distance(&self, corner_permutation: usize, slice: usize) -> usize {
+        self.corner_slice_pattern_db
+            .distance(corner_permutation, slice)
     }
 
     pub(crate) fn distance(
