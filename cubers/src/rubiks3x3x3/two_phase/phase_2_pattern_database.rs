@@ -3,7 +3,7 @@ use {
         groups::{CubeSymmetry, Permutation},
         rubiks3x3x3::{
             self, Rubiks3x3x3, index_mappings,
-            two_phase::{self, MoveTable, move_table},
+            two_phase::{self, MoveTable},
         },
         utils,
     },
@@ -108,7 +108,7 @@ impl Phase2PatternDatabase {
                     if Self::get_distance_mod_3(&table, idx) == prev_depth_mod_3 {
                         let corner_permutation_representant =
                             symmetry_reduction_table.representant(corner_permutation_class);
-                        for mov in 0..move_table::NUM_MOVES_PHASE_2 {
+                        for mov in 0..two_phase::NUM_MOVES_PHASE_2 {
                             let new_corner_permutation = move_table.apply_phase_2_move_corner_permutation(corner_permutation_representant, mov);
                             let new_corner_permutation_class = symmetry_reduction_table
                                 .symmetry_class(new_corner_permutation);
@@ -224,7 +224,7 @@ impl Phase2PatternDatabase {
 
         let mut depth = 0;
         while (corner_permutation != 0) || (ud_edge_permutation != 0) {
-            for mov in 0..move_table::NUM_MOVES_PHASE_2 {
+            for mov in 0..two_phase::NUM_MOVES_PHASE_2 {
                 let new_corner_permutation = self
                     .move_table
                     .apply_phase_2_move_corner_permutation(corner_permutation, mov);

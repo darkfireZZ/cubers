@@ -52,6 +52,38 @@ enum Phase1Result {
     Continue,
 }
 
+const NUM_MOVES_PHASE_2: usize = 10;
+
+const MOVES_PHASE_2: [Rubiks3x3x3; NUM_MOVES_PHASE_2] = [
+    Rubiks3x3x3::U1,
+    Rubiks3x3x3::U2,
+    Rubiks3x3x3::U3,
+    Rubiks3x3x3::R2,
+    Rubiks3x3x3::F2,
+    Rubiks3x3x3::D1,
+    Rubiks3x3x3::D2,
+    Rubiks3x3x3::D3,
+    Rubiks3x3x3::L2,
+    Rubiks3x3x3::B2,
+];
+
+// FIXME: This could be optimized a lot more
+fn phase_2_move_to_phase_1_move_index(phase_2_mov: usize) -> usize {
+    match phase_2_mov {
+        0 => 0,  // U
+        1 => 1,  // U2
+        2 => 2,  // U'
+        3 => 4,  // R2
+        4 => 7,  // F2
+        5 => 9,  // D
+        6 => 10, // D2
+        7 => 11, // D'
+        8 => 13, // L2
+        9 => 16, // B2
+        _ => panic!("phase 2 move index out of range"),
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Solver {
     // Tables
@@ -319,8 +351,8 @@ impl Solver {
             // We found a solution, return true
             true
         } else {
-            for phase_2_mov in 0..move_table::NUM_MOVES_PHASE_2 {
-                let mov = move_table::phase_2_move_to_phase_1_move_index(phase_2_mov);
+            for phase_2_mov in 0..NUM_MOVES_PHASE_2 {
+                let mov = phase_2_move_to_phase_1_move_index(phase_2_mov);
                 if depth > 0 {
                     // TODO: Remove this optimization and verify the same solutions are generated.
                     let prev_mov = solution[depth - 1];
