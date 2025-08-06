@@ -167,27 +167,29 @@ impl Phase1PatternDatabase {
                                 // Therefore, we need to initialize all the corner orientations
                                 // that are not invariant under the symmetries of the current
                                 // flipslice_class.
-                                // TODO: All of this could be a while != 0 loop
-                                if symmetries_bitarray != 1 {
-                                    for d4h_sym_idx in 1..CubeSymmetry::ORDER_D4H_SUBGROUP as u8 {
-                                        symmetries_bitarray >>= 1;
-                                        if symmetries_bitarray & 1 == 1 {
-                                            let sym_corner_orientation = conj_co_table
-                                                .conjugate(new_corner_orientation, d4h_sym_idx);
-                                            let sym_idx = new_flipslice_class
-                                                * rubiks3x3x3::NUM_CORNER_ORIENTATIONS
-                                                + sym_corner_orientation;
-                                            if Self::get_distance_mod_3(&table, sym_idx)
-                                                == UNINITIALIZED
-                                            {
-                                                Self::set_distance_mod_3(
-                                                    &mut table,
-                                                    sym_idx,
-                                                    depth % 3,
-                                                );
-                                            }
+
+                                // Every configuration of the cube has the identity symmetry.
+                                symmetries_bitarray >>= 1;
+                                let mut d4h_sym_idx = 1;
+                                while symmetries_bitarray != 0 {
+                                    if symmetries_bitarray & 1 == 1 {
+                                        let sym_corner_orientation = conj_co_table
+                                            .conjugate(new_corner_orientation, d4h_sym_idx);
+                                        let sym_idx = new_flipslice_class
+                                            * rubiks3x3x3::NUM_CORNER_ORIENTATIONS
+                                            + sym_corner_orientation;
+                                        if Self::get_distance_mod_3(&table, sym_idx)
+                                            == UNINITIALIZED
+                                        {
+                                            Self::set_distance_mod_3(
+                                                &mut table,
+                                                sym_idx,
+                                                depth % 3,
+                                            );
                                         }
                                     }
+                                    symmetries_bitarray >>= 1;
+                                    d4h_sym_idx += 1;
                                 }
                             }
                         }
