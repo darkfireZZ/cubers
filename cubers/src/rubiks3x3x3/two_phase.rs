@@ -286,6 +286,7 @@ impl Solver {
                 }
             }
 
+            // TODO: Replace usize::MAX with a constant
             if *shortest_solution_len != usize::MAX {
                 if let Some(timeout) = self.timeout {
                     if Instant::now() - start_time > timeout {
@@ -295,7 +296,21 @@ impl Solver {
             }
         } else {
             for mov in 0..rubiks3x3x3::NUM_MOVES {
-                // TODO: dist 0 optimization? Is it worth it?
+                // TODO: This does seem to provide some speedup, especially for longer searches.
+                // However, it needs to be reevalutated later when other optimizations have been
+                // implemented.
+                // TODO: Remove this optimization and verify the same solutions are generated.
+                // This optimization may be incorrect.
+                //
+                // Any sequence of < 5 moves that maps a solved phase 1 state to another solved
+                // phase 1 state consists of only phase 2 moves.
+                // Therefore, if phase 1 is already solved and there are less than 5 moves
+                // remaining, all moves must be phase 2 moves which we can explore in phase 2.
+                if distance == 0 {
+                    if phase_1_length - depth < 5 {
+                        return Phase1Result::Continue;
+                    }
+                }
 
                 if depth > 0 {
                     // TODO: Remove this optimization and verify the same solutions are generated.
@@ -490,12 +505,12 @@ mod tests {
 
         // ======= test optimal solver ======= //
 
-        const OPT_REPS: usize = 100;
+        const OPT_REPS: usize = 200;
 
         solver.disable_timeout();
         solver.set_optimal_solver();
         let mut rng = ChaCha8Rng::seed_from_u64(2025_08_01_20_23);
-        for len in 1..=10 {
+        for len in 1..=13 {
             for _ in 0..OPT_REPS {
                 let mut cube = Rubiks3x3x3::new();
                 let mut moves = Vec::new();
