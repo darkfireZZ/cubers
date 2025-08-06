@@ -56,7 +56,6 @@ pub struct MoveTable {
     u_edge_permutation_table: Arc<[u16]>,
     d_edge_permutation_table: Arc<[u16]>,
     ud_edge_permutation_table: Arc<[u16]>,
-    conj_sym_ud_edge_permutation_table: Arc<[u16]>,
     merge_ud_edge_permutation_table: Arc<[u16]>,
     // TODO: Is this actually unnecessary?
     conj_sym_move_table: Arc<[u8]>,
@@ -195,28 +194,6 @@ impl MoveTable {
             }
         }
 
-        let d4h_subgroup = CubeSymmetry::d4h_subgroup();
-
-        let mut edges = Edges::IDENTITY;
-        let mut conj_sym_ud_edge_permutation_table: Arc<[u16]> = Arc::from(vec![
-                0;
-                NUM_UD_EDGE_PERMUTATIONS
-                    * CubeSymmetry::ORDER_D4H_SUBGROUP
-            ]);
-        let inner_table =
-            Arc::get_mut(&mut conj_sym_ud_edge_permutation_table).expect("no other references");
-        for ud_edge_perm_idx in 0..NUM_UD_EDGE_PERMUTATIONS {
-            edges.set_ud_edge_permutation_index(ud_edge_perm_idx);
-            for sym_idx in 0..CubeSymmetry::ORDER_D4H_SUBGROUP {
-                let sym = d4h_subgroup[sym_idx];
-                let sym_cube = Rubiks3x3x3::from_symmetry(sym).edges;
-                let sym_cube_inv = Rubiks3x3x3::from_symmetry(sym.inverse()).edges;
-                let conj_cube = sym_cube * edges * sym_cube_inv;
-                inner_table[ud_edge_perm_idx * CubeSymmetry::ORDER_D4H_SUBGROUP + sym_idx] =
-                    conj_cube.get_ud_edge_permutation_index() as u16;
-            }
-        }
-
         // TODO: We could get rid of this table by being smart about how we construct the
         // ud_edge_permutation_indices.
         let mut merge_ud_edge_permutation_table = vec![0; NUM_U_EDGE_PERMUTATIONS * 24];
@@ -259,7 +236,6 @@ impl MoveTable {
             d_edge_permutation_table,
             ud_edge_permutation_table,
             conj_sym_move_table,
-            conj_sym_ud_edge_permutation_table,
             merge_ud_edge_permutation_table,
         }
     }
@@ -332,18 +308,6 @@ impl MoveTable {
         debug_assert!(permutation < NUM_UD_EDGE_PERMUTATIONS);
         debug_assert!(phase_2_mov < NUM_MOVES_PHASE_2);
         self.ud_edge_permutation_table[permutation * NUM_MOVES_PHASE_2 + phase_2_mov] as usize
-    }
-
-    pub(crate) fn symmetry_conjugate_ud_edge_permutation(
-        &self,
-        permutation: usize,
-        d4h_symmetry_idx: u8,
-    ) -> usize {
-        debug_assert!(permutation < NUM_UD_EDGE_PERMUTATIONS);
-        debug_assert!((d4h_symmetry_idx as usize) < CubeSymmetry::ORDER_D4H_SUBGROUP);
-        self.conj_sym_ud_edge_permutation_table
-            [permutation * CubeSymmetry::ORDER_D4H_SUBGROUP + (d4h_symmetry_idx as usize)]
-            as usize
     }
 }
 

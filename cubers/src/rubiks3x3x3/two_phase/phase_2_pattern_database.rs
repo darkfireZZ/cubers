@@ -10,6 +10,9 @@ use {
     std::sync::Arc,
 };
 
+mod conjugate_ud_edge_permutation_table;
+use conjugate_ud_edge_permutation_table::ConjugateUdEdgePermutationTable;
+
 mod corner_permutation_symmetry_reduction_table;
 use corner_permutation_symmetry_reduction_table::CornerPermutationSymmetryReductionTable;
 
@@ -25,6 +28,7 @@ const SOLVED_INDEX: usize = 0;
 pub struct Phase2PatternDatabase {
     move_table: MoveTable,
     symmetry_reduction_table: CornerPermutationSymmetryReductionTable,
+    conj_ud_edge_perm_table: ConjugateUdEdgePermutationTable,
     table: Arc<[UintPacked]>,
 }
 
@@ -75,6 +79,7 @@ impl Phase2PatternDatabase {
         let symmetry_reduction_table = CornerPermutationSymmetryReductionTable::new();
         let corner_perm_symmetries_bitarrays =
             corner_permutation_symmetry_bitarrays(&symmetry_reduction_table);
+        let conj_ud_edge_perm_table = ConjugateUdEdgePermutationTable::new();
 
         let mut table = vec![UintPacked::MAX; Self::COUNT.div_ceil(ENTRIES_PER_INT)];
 
@@ -112,7 +117,7 @@ impl Phase2PatternDatabase {
                                     .d4h_symmetry_index(new_corner_permutation);
                                 let perm = move_table
                                     .apply_phase_2_move_ud_edge_permutation(ud_edge_permutation, mov);
-                                move_table.symmetry_conjugate_ud_edge_permutation(perm, sym)
+                                conj_ud_edge_perm_table.conjugate(perm, sym)
                             };
                             let new_idx =
                                 new_corner_permutation_class * index_mappings::NUM_UD_EDGE_PERMUTATIONS
@@ -133,8 +138,8 @@ impl Phase2PatternDatabase {
                                 let mut d4h_sym_idx = 1;
                                 while symmetries != 0 {
                                     if symmetries & 1 == 1 {
-                                        let sym_ud_edge_permutation = move_table
-                                            .symmetry_conjugate_ud_edge_permutation(
+                                        let sym_ud_edge_permutation = conj_ud_edge_perm_table
+                                            .conjugate(
                                                 new_ud_edge_permutation,
                                                 d4h_sym_idx,
                                             );
@@ -165,7 +170,8 @@ impl Phase2PatternDatabase {
 
         Self {
             move_table: move_table.clone(),
-            symmetry_reduction_table: symmetry_reduction_table,
+            symmetry_reduction_table,
+            conj_ud_edge_perm_table,
             table: Arc::from(table),
         }
     }
@@ -197,8 +203,8 @@ impl Phase2PatternDatabase {
             .symmetry_reduction_table
             .d4h_symmetry_index(corner_permutation);
         let conj_ud_edge_permutation = self
-            .move_table
-            .symmetry_conjugate_ud_edge_permutation(ud_edge_permutation, sym);
+            .conj_ud_edge_perm_table
+            .conjugate(ud_edge_permutation, sym);
         corner_permutation_class * index_mappings::NUM_UD_EDGE_PERMUTATIONS
             + conj_ud_edge_permutation
     }

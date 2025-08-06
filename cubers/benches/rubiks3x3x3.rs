@@ -7,10 +7,7 @@ use {
         alg::Move,
         rubiks3x3x3::{
             Rubiks3x3x3,
-            two_phase::{
-                self, MoveTable, Phase1PatternDatabase,
-                Phase2PatternDatabase,
-            },
+            two_phase::{self, MoveTable, Phase1PatternDatabase, Phase2PatternDatabase},
         },
     },
     rand::{Rng, SeedableRng, distr::Uniform},
