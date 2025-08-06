@@ -80,10 +80,7 @@ impl Solver {
         let phase_1_init_thread =
             thread::spawn(move || Phase1PatternDatabase::new(&phase_1_move_table));
 
-        let corner_permutation_symmetry_reduction_table =
-            CornerPermutationSymmetryReductionTable::new();
-        let phase_2_pattern_db =
-            Phase2PatternDatabase::new(&move_table, &corner_permutation_symmetry_reduction_table);
+        let phase_2_pattern_db = Phase2PatternDatabase::new(&move_table);
 
         let phase_1_pattern_db = phase_1_init_thread.join().unwrap();
 
@@ -188,7 +185,7 @@ impl Solver {
             // TODO: Phase 1 solution pair optimization? Is it worth it?
 
             // TODO: These 3 should probably not be calculated anew everytime
-            let mut corner_permutation = cube.corners.permutation.to_index() as u16;
+            let mut corner_permutation = cube.corners.permutation.to_index();
             let mut u_edge_permutation = cube.edges.get_u_edge_permutation_index() as u16;
             let mut d_edge_permutation = cube.edges.get_d_edge_permutation_index() as u16;
             for i in 0..phase_1_length {
@@ -205,13 +202,13 @@ impl Solver {
             }
             let ud_edge_permutation = self
                 .move_table
-                .combine_u_and_d_edge_permutation(u_edge_permutation, d_edge_permutation);
+                .combine_u_and_d_edge_permutation(u_edge_permutation, d_edge_permutation)
+                as usize;
 
             let distance_phase_2 = self
                 .phase_2_pattern_db
                 .distance(corner_permutation, ud_edge_permutation);
 
-            // TODO: Cap phase 2 length at some arbitrary constant? That could speed up the solver.
             let max_length = cmp::min(
                 *shortest_solution_len - 1,
                 phase_1_length + LIMIT_PHASE_2_LENGTH,
@@ -219,8 +216,8 @@ impl Solver {
             for length in (phase_1_length + distance_phase_2)..=max_length {
                 let solution_found = self.search_phase_2(
                     solution,
-                    corner_permutation,
-                    ud_edge_permutation,
+                    corner_permutation as u16,
+                    ud_edge_permutation as u16,
                     slice as u8,
                     distance_phase_2,
                     depth,
@@ -339,12 +336,15 @@ impl Solver {
                     }
                 }
 
-                let new_corner_permutation = self
-                    .move_table
-                    .apply_phase_2_move_corner_permutation(corner_permutation, phase_2_mov);
-                let new_ud_edge_permutation = self
-                    .move_table
-                    .apply_phase_2_move_ud_edge_permutation(ud_edge_permutation, phase_2_mov);
+                let new_corner_permutation = self.move_table.apply_phase_2_move_corner_permutation(
+                    corner_permutation as usize,
+                    phase_2_mov,
+                );
+                let new_ud_edge_permutation =
+                    self.move_table.apply_phase_2_move_ud_edge_permutation(
+                        ud_edge_permutation as usize,
+                        phase_2_mov,
+                    );
                 let new_slice = self
                     .move_table
                     .apply_move_e_edge_permutation(slice as usize, mov)
@@ -363,8 +363,8 @@ impl Solver {
                 solution[depth] = mov as u8;
                 let solution_found = self.search_phase_2(
                     solution,
-                    new_corner_permutation,
-                    new_ud_edge_permutation,
+                    new_corner_permutation as u16,
+                    new_ud_edge_permutation as u16,
                     new_slice,
                     new_distance,
                     depth + 1,

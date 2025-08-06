@@ -177,11 +177,10 @@ pub fn phase_1_pattern_database_new(c: &mut Criterion) {
 
 pub fn phase_2_pattern_database_new(c: &mut Criterion) {
     let move_table = MoveTable::new();
-    let symmetry_reduction_table = CornerPermutationSymmetryReductionTable::new();
     let mut group = c.benchmark_group("phase_2_pattern_database_new");
     group.sample_size(10);
     group.bench_function("rubiks3x3x3::two_phase::Phase2PatternDatabase::new", |b| {
-        b.iter(|| Phase2PatternDatabase::new(&move_table, &symmetry_reduction_table))
+        b.iter(|| Phase2PatternDatabase::new(&move_table))
     });
     group.finish();
 }
