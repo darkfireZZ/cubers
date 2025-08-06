@@ -250,15 +250,46 @@ impl Phase2PatternDatabase {
 mod tests {
     use super::*;
 
-    /// This is a very crude test, but it ensures that there are no arithmetic errors and that no
-    /// debug assertions are triggered.
+    // We only have a single test because initializing the pattern database is expensive.
     #[ignore = "slow"]
     #[test]
-    fn init_pattern_database() {
-        let move_table = MoveTable::new();
-        Phase2PatternDatabase::new(&move_table);
+    fn combined_tests() {
+        // ------- initialization ------- //
 
-        // TODO: Solved state distance test
-        // TODO: Distance distribution test
+        let move_table = MoveTable::new();
+        let pattern_db = Phase2PatternDatabase::new(&move_table);
+
+        // ------- test: solved state at distance 0 ------- //
+
+        assert_eq!(pattern_db.distance(0, 0), 0);
+
+        // ------- test: distribution of distance mod 3 ------- //
+        //
+        // We check distance mod 3 because that is what we actually store in the pattern database
+        // and is therefore much faster to check.
+
+        // Data taken from https://kociemba.org/math/distribution.htm
+        // Accessed 2025-08-06
+        const EXPECTED_DISTRIBUTION: [usize; two_phase::MAX_PHASE_2_LENGTH + 1] = [
+            1, 3, 10, 52, 285, 1318, 5671, 26502, 115467, 470846, 1853056, 6535823, 18349792,
+            32843350, 34118883, 15974563, 1290346, 19777, 15,
+        ];
+
+        let mut expected_distr_mod_3 = [0; 4];
+        for (idx, count) in EXPECTED_DISTRIBUTION.iter().enumerate() {
+            if idx <= two_phase::LIMIT_PHASE_2_LENGTH {
+                expected_distr_mod_3[idx % 3] += *count;
+            } else {
+                expected_distr_mod_3[3] += *count;
+            }
+        }
+
+        let mut actual_distr_mod_3 = [0; 4];
+        for idx in 0..Phase2PatternDatabase::COUNT {
+            let dist_mod_3 = Phase2PatternDatabase::get_distance_mod_3(&pattern_db.table, idx);
+            actual_distr_mod_3[dist_mod_3] += 1;
+        }
+
+        assert_eq!(actual_distr_mod_3, expected_distr_mod_3);
     }
 }
