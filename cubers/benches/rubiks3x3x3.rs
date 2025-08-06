@@ -233,6 +233,16 @@ pub fn two_phase_solver_solve(c: &mut Criterion) {
         )
     });
 
+    let mut rng = ChaCha8Rng::seed_from_u64(2025_08_01_13_51);
+    solver.set_max_solution_length(21);
+    group.bench_function("sub_21+random", |b| {
+        b.iter_batched(
+            || rng.random::<Rubiks3x3x3>(),
+            |cube: Rubiks3x3x3| solver.solve(&cube),
+            BatchSize::SmallInput,
+        )
+    });
+
     let mut counter;
 
     counter = 0;
