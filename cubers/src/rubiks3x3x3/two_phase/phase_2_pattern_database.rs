@@ -32,6 +32,34 @@ pub struct Phase2PatternDatabase {
 // TODO: Cleanup. Make this code more readable
 // FIXME: Abstract the bit array away into a new type?
 
+fn corner_permutation_symmetry_bitarrays(
+    symmetry_reduction_table: &CornerPermutationSymmetryReductionTable,
+) -> Vec<u16> {
+    let d4h_symmetries = CubeSymmetry::d4h_subgroup();
+    let mut cube = Rubiks3x3x3::IDENTITY;
+    let mut corner_permutation_symmetries: Vec<u16> = vec![
+            0;
+            corner_permutation_symmetry_reduction_table::NUM_CORNER_PERMUTATION_SYMMETRY_CLASSES
+        ];
+    for symmetry_class in
+        0..corner_permutation_symmetry_reduction_table::NUM_CORNER_PERMUTATION_SYMMETRY_CLASSES
+    {
+        let representant = symmetry_reduction_table.representant(symmetry_class);
+        cube.corners.permutation = Permutation::from_index(representant);
+        for (sym_idx, sym) in d4h_symmetries.iter().enumerate() {
+            let sym_cube = Rubiks3x3x3::from_symmetry(*sym);
+            let sym_cube_inv = Rubiks3x3x3::from_symmetry(sym.inverse());
+            let conj_cube = sym_cube * cube * sym_cube_inv;
+
+            let new_corner_permutation = conj_cube.corners.permutation.to_index();
+            if new_corner_permutation == representant {
+                corner_permutation_symmetries[symmetry_class] |= 1 << sym_idx;
+            }
+        }
+    }
+    corner_permutation_symmetries
+}
+
 impl Phase2PatternDatabase {
     const COUNT: usize =
         corner_permutation_symmetry_reduction_table::NUM_CORNER_PERMUTATION_SYMMETRY_CLASSES
@@ -43,33 +71,10 @@ impl Phase2PatternDatabase {
     /// If you have another instance of [`Phase2PatternDatabase`] available, you should use that
     /// instead or create a clone of it (which is cheap).
     pub fn new(move_table: &MoveTable) -> Self {
+        // Initialize auxiliary tables
         let symmetry_reduction_table = CornerPermutationSymmetryReductionTable::new();
-
-        let d4h_symmetries = CubeSymmetry::d4h_subgroup();
-
-        // FIXME: Move this to CornerPermutationSymmetryReductionTable? Or elsewhere?
-        let mut cube = Rubiks3x3x3::IDENTITY;
-        let mut corner_permutation_symmetries: Vec<u16> =
-            vec![0; corner_permutation_symmetry_reduction_table::NUM_CORNER_PERMUTATION_SYMMETRY_CLASSES];
-        for symmetry_class in
-            0..corner_permutation_symmetry_reduction_table::NUM_CORNER_PERMUTATION_SYMMETRY_CLASSES
-        {
-            let representant = symmetry_reduction_table.representant(symmetry_class);
-
-            cube.corners.permutation = Permutation::from_index(representant);
-
-            for (sym_idx, sym) in d4h_symmetries.iter().enumerate() {
-                let sym_cube = Rubiks3x3x3::from_symmetry(*sym);
-                let sym_cube_inv = Rubiks3x3x3::from_symmetry(sym.inverse());
-                let conj_cube = sym_cube * cube * sym_cube_inv;
-
-                let new_corner_permutation = conj_cube.corners.permutation.to_index();
-
-                if new_corner_permutation == representant {
-                    corner_permutation_symmetries[symmetry_class] |= 1 << sym_idx;
-                }
-            }
-        }
+        let corner_perm_symmetries_bitarrays =
+            corner_permutation_symmetry_bitarrays(&symmetry_reduction_table);
 
         let mut table = vec![UintPacked::MAX; Self::COUNT.div_ceil(ENTRIES_PER_INT)];
 
@@ -114,30 +119,40 @@ impl Phase2PatternDatabase {
                                     + new_ud_edge_permutation;
                             if Self::get_distance_mod_3(&table, new_idx) == UNINITIALIZED {
                                 Self::set_distance_mod_3(&mut table, new_idx, depth % 3);
-                                let mut symmetries: u16 = corner_permutation_symmetries[new_corner_permutation_class];
-                                if symmetries != 1 {
-                                    for d4h_sym_idx in 1..CubeSymmetry::ORDER_D4H_SUBGROUP as u8 {
-                                        symmetries >>= 1;
-                                        if symmetries & 1 == 1 {
-                                            let sym_ud_edge_permutation = move_table
-                                                .symmetry_conjugate_ud_edge_permutation(
-                                                    new_ud_edge_permutation,
-                                                    d4h_sym_idx,
-                                                );
-                                            let sym_idx = new_corner_permutation_class
-                                                * index_mappings::NUM_UD_EDGE_PERMUTATIONS
-                                                + sym_ud_edge_permutation;
-                                            if Self::get_distance_mod_3(&table, sym_idx)
-                                                == UNINITIALIZED
-                                            {
-                                                Self::set_distance_mod_3(
-                                                    &mut table,
-                                                    sym_idx,
-                                                    depth % 3,
-                                                );
-                                            }
+                                let mut symmetries = corner_perm_symmetries_bitarrays[new_corner_permutation_class];
+                                // For symmetric configurations, multiple moves act on the
+                                // corner permutation class in the same way.
+                                // However, the moves typically don't act on UD-edge permutations in
+                                // the same way.
+                                // Therefore, we need to initialize all the UD-edge permutations
+                                // that are not invariant under the symmetries of the current
+                                // corner permutation class.
+
+                                // Every configuration of the cube has the identity symmetry.
+                                symmetries >>= 1;
+                                let mut d4h_sym_idx = 1;
+                                while symmetries != 0 {
+                                    if symmetries & 1 == 1 {
+                                        let sym_ud_edge_permutation = move_table
+                                            .symmetry_conjugate_ud_edge_permutation(
+                                                new_ud_edge_permutation,
+                                                d4h_sym_idx,
+                                            );
+                                        let sym_idx = new_corner_permutation_class
+                                            * index_mappings::NUM_UD_EDGE_PERMUTATIONS
+                                            + sym_ud_edge_permutation;
+                                        if Self::get_distance_mod_3(&table, sym_idx)
+                                            == UNINITIALIZED
+                                        {
+                                            Self::set_distance_mod_3(
+                                                &mut table,
+                                                sym_idx,
+                                                depth % 3,
+                                            );
                                         }
                                     }
+                                    symmetries >>= 1;
+                                    d4h_sym_idx += 1;
                                 }
                             }
                         }

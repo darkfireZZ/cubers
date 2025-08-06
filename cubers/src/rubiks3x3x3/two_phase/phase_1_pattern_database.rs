@@ -158,7 +158,7 @@ impl Phase1PatternDatabase {
                                 + new_corner_orientation;
                             if Self::get_distance_mod_3(&table, new_idx) == UNINITIALIZED {
                                 Self::set_distance_mod_3(&mut table, new_idx, depth % 3);
-                                let mut symmetries_bitarray: u16 =
+                                let mut symmetries =
                                     flipslice_symmetries_bitarrays[new_flipslice_class];
                                 // For symmetric configurations, multiple moves act on the
                                 // flipslice_class in the same way.
@@ -169,10 +169,10 @@ impl Phase1PatternDatabase {
                                 // flipslice_class.
 
                                 // Every configuration of the cube has the identity symmetry.
-                                symmetries_bitarray >>= 1;
+                                symmetries >>= 1;
                                 let mut d4h_sym_idx = 1;
-                                while symmetries_bitarray != 0 {
-                                    if symmetries_bitarray & 1 == 1 {
+                                while symmetries != 0 {
+                                    if symmetries & 1 == 1 {
                                         let sym_corner_orientation = conj_co_table
                                             .conjugate(new_corner_orientation, d4h_sym_idx);
                                         let sym_idx = new_flipslice_class
@@ -188,7 +188,7 @@ impl Phase1PatternDatabase {
                                             );
                                         }
                                     }
-                                    symmetries_bitarray >>= 1;
+                                    symmetries >>= 1;
                                     d4h_sym_idx += 1;
                                 }
                             }
