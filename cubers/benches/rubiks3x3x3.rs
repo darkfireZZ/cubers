@@ -379,9 +379,9 @@ fn two_phase_solver_solve_measure_moves(c: &mut Criterion<MovesMeasurement>) {
     let mut group = c.benchmark_group("rubiks3x3x3::two_phase::Solver--moves");
 
     let mut rng = ChaCha8Rng::seed_from_u64(2025_08_01_13_51);
-    solver.accept_first_solution();
-    solver.disable_timeout();
-    group.bench_function("accept_first+inf_time+random", |b| {
+    solver.set_optimal_solver();
+    solver.set_timeout(Duration::from_millis(10));
+    group.bench_function("10ms+random", |b| {
         b.iter_custom(|iters| {
             let mut total_len = 0;
             for _ in 0..iters {
@@ -394,9 +394,9 @@ fn two_phase_solver_solve_measure_moves(c: &mut Criterion<MovesMeasurement>) {
     });
 
     let mut rng = ChaCha8Rng::seed_from_u64(2025_08_01_13_51);
-    solver.set_max_solution_length(24);
-    solver.disable_timeout();
-    group.bench_function("sub_24+inf_time+random", |b| {
+    solver.set_optimal_solver();
+    solver.set_timeout(Duration::from_millis(1));
+    group.bench_function("1ms+random", |b| {
         b.iter_custom(|iters| {
             let mut total_len = 0;
             for _ in 0..iters {
@@ -409,9 +409,9 @@ fn two_phase_solver_solve_measure_moves(c: &mut Criterion<MovesMeasurement>) {
     });
 
     let mut rng = ChaCha8Rng::seed_from_u64(2025_08_01_13_51);
-    solver.set_max_solution_length(23);
-    solver.disable_timeout();
-    group.bench_function("sub_23+inf_time+random", |b| {
+    solver.set_optimal_solver();
+    solver.set_timeout(Duration::from_micros(100));
+    group.bench_function("100µs+random", |b| {
         b.iter_custom(|iters| {
             let mut total_len = 0;
             for _ in 0..iters {
@@ -424,9 +424,9 @@ fn two_phase_solver_solve_measure_moves(c: &mut Criterion<MovesMeasurement>) {
     });
 
     let mut rng = ChaCha8Rng::seed_from_u64(2025_08_01_13_51);
-    solver.set_max_solution_length(22);
-    solver.disable_timeout();
-    group.bench_function("sub_22+inf_time+random", |b| {
+    solver.set_optimal_solver();
+    solver.set_timeout(Duration::from_micros(10));
+    group.bench_function("10µs+random", |b| {
         b.iter_custom(|iters| {
             let mut total_len = 0;
             for _ in 0..iters {
@@ -441,9 +441,9 @@ fn two_phase_solver_solve_measure_moves(c: &mut Criterion<MovesMeasurement>) {
     let mut counter;
 
     counter = 0;
-    solver.accept_first_solution();
-    solver.disable_timeout();
-    group.bench_function("accept_first+inf_time+hard", |b| {
+    solver.set_optimal_solver();
+    solver.set_timeout(Duration::from_millis(10));
+    group.bench_function("10ms+hard", |b| {
         b.iter_custom(|iters| {
             let mut total_len = 0;
             for _ in 0..iters {
@@ -457,9 +457,9 @@ fn two_phase_solver_solve_measure_moves(c: &mut Criterion<MovesMeasurement>) {
     });
 
     counter = 0;
-    solver.set_max_solution_length(24);
-    solver.disable_timeout();
-    group.bench_function("sub_24+inf_time+hard", |b| {
+    solver.set_optimal_solver();
+    solver.set_timeout(Duration::from_millis(1));
+    group.bench_function("1ms+hard", |b| {
         b.iter_custom(|iters| {
             let mut total_len = 0;
             for _ in 0..iters {
@@ -473,9 +473,9 @@ fn two_phase_solver_solve_measure_moves(c: &mut Criterion<MovesMeasurement>) {
     });
 
     counter = 0;
-    solver.set_max_solution_length(23);
-    solver.disable_timeout();
-    group.bench_function("sub_23+inf_time+hard", |b| {
+    solver.set_optimal_solver();
+    solver.set_timeout(Duration::from_micros(100));
+    group.bench_function("100µs+hard", |b| {
         b.iter_custom(|iters| {
             let mut total_len = 0;
             for _ in 0..iters {
@@ -489,9 +489,9 @@ fn two_phase_solver_solve_measure_moves(c: &mut Criterion<MovesMeasurement>) {
     });
 
     counter = 0;
-    solver.set_max_solution_length(22);
-    solver.disable_timeout();
-    group.bench_function("sub_22+inf_time+hard", |b| {
+    solver.set_optimal_solver();
+    solver.set_timeout(Duration::from_micros(10));
+    group.bench_function("10µs+hard", |b| {
         b.iter_custom(|iters| {
             let mut total_len = 0;
             for _ in 0..iters {
@@ -503,23 +503,6 @@ fn two_phase_solver_solve_measure_moves(c: &mut Criterion<MovesMeasurement>) {
             total_len
         })
     });
-
-    /*
-    let mut rng = ChaCha8Rng::seed_from_u64(2025_08_01_13_51);
-    solver.set_optimal_solver
-    solver.set_timeout(Duration::from_millis(100));
-    group.bench_function("optimal_solver+100ms+random", |b| {
-        b.iter_custom(|iters| {
-            let mut total_len = 0;
-            for _ in 0..iters {
-                let cube: Rubiks3x3x3 = rng.random();
-                let solution = solver.solve(&cube);
-                total_len += solution.len();
-            }
-            total_len
-        })
-    });
-    */
 
     group.finish();
 }
