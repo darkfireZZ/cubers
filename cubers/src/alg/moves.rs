@@ -1,9 +1,15 @@
 //! Contains [`Move`].
 
-use std::{
-    error::Error,
-    fmt::{self, Debug, Display, Formatter},
-    str::FromStr,
+use {
+    crate::{
+        groups::CubeSymmetry,
+        rubiks3x3x3::{self, Rubiks3x3x3},
+    },
+    std::{
+        error::Error,
+        fmt::{self, Debug, Display, Formatter},
+        str::FromStr,
+    },
 };
 
 /// A move that can be applied to an NxNxN Rubik's Cube.
@@ -70,6 +76,192 @@ impl Move {
         Self {
             kind: self.kind,
             num_turns: 4 - self.num_turns,
+        }
+    }
+
+    /// Converts a [`CubeSymmetry`] to a [`Move`] with [`MoveKind::Rotation`].
+    ///
+    /// # Panics
+    ///
+    /// Panics if the given [`CubeSymmetry`] cannot be represented as a [`Move`].
+    const fn rotation_from_cube_symmetry(rotation: CubeSymmetry) -> Self {
+        let (axis, num_turns) = match rotation {
+            CubeSymmetry::X1 => (Axis::X, 1),
+            CubeSymmetry::X2 => (Axis::X, 2),
+            CubeSymmetry::X3 => (Axis::X, 3),
+            CubeSymmetry::Y1 => (Axis::Y, 1),
+            CubeSymmetry::Y2 => (Axis::Y, 2),
+            CubeSymmetry::Y3 => (Axis::Y, 3),
+            CubeSymmetry::Z1 => (Axis::Z, 1),
+            CubeSymmetry::Z2 => (Axis::Z, 2),
+            CubeSymmetry::Z3 => (Axis::Z, 3),
+            _ => panic!("not a basic rotation"),
+        };
+        Self {
+            kind: MoveKind::Rotation(axis),
+            num_turns,
+        }
+    }
+
+    /// Converts a [`CubeSymmetry`] to the slice move that has the same effect on the centers.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the given [`CubeSymmetry`] has no corresponding slice [`Move`].
+    const fn slice_move_from_cube_symmetry(rotation: CubeSymmetry) -> Self {
+        let (slice, num_turns) = match rotation {
+            CubeSymmetry::X1 => (Slice::M, 3),
+            CubeSymmetry::X2 => (Slice::M, 2),
+            CubeSymmetry::X3 => (Slice::M, 1),
+            CubeSymmetry::Y1 => (Slice::E, 3),
+            CubeSymmetry::Y2 => (Slice::E, 2),
+            CubeSymmetry::Y3 => (Slice::E, 1),
+            CubeSymmetry::Z1 => (Slice::S, 1),
+            CubeSymmetry::Z2 => (Slice::S, 2),
+            CubeSymmetry::Z3 => (Slice::S, 3),
+            _ => panic!("not a basic rotation"),
+        };
+        Self {
+            kind: MoveKind::SliceMove(slice),
+            num_turns,
+        }
+    }
+
+    const CONJ_FACE: [Face; CubeSymmetry::ORDER * 6] = {
+        let cubes = [
+            Rubiks3x3x3::U1.corners.permutation,
+            Rubiks3x3x3::R1.corners.permutation,
+            Rubiks3x3x3::F1.corners.permutation,
+            Rubiks3x3x3::D1.corners.permutation,
+            Rubiks3x3x3::L1.corners.permutation,
+            Rubiks3x3x3::B1.corners.permutation,
+            Rubiks3x3x3::U3.corners.permutation,
+            Rubiks3x3x3::R3.corners.permutation,
+            Rubiks3x3x3::F3.corners.permutation,
+            Rubiks3x3x3::D3.corners.permutation,
+            Rubiks3x3x3::L3.corners.permutation,
+            Rubiks3x3x3::B3.corners.permutation,
+        ];
+        let faces = [Face::U, Face::R, Face::F, Face::D, Face::L, Face::B];
+
+        let mut table = [Face::U; CubeSymmetry::ORDER * 6];
+        let mut sym = 0;
+        while sym < CubeSymmetry::ORDER {
+            let sym_cube = Rubiks3x3x3::from_symmetry(CubeSymmetry::from_index(sym as u8))
+                .corners
+                .permutation;
+            let sym_cube_inv = sym_cube.inverse();
+            let mut face = 0;
+            while face < 6 {
+                let conj_cube = sym_cube.const_mul(&cubes[face]).const_mul(&sym_cube_inv);
+                let conj_cube = conj_cube.as_array();
+                let mut conj_face = 0;
+                'outer: loop {
+                    let face_cube = cubes[conj_face].as_array();
+                    let mut i = 0;
+                    while i < rubiks3x3x3::NUM_CORNERS {
+                        if conj_cube[i] != face_cube[i] {
+                            conj_face += 1;
+                            continue 'outer;
+                        }
+                        i += 1;
+                    }
+                    table[sym * 6 + face] = faces[conj_face % 6];
+                    break;
+                }
+                face += 1;
+            }
+            sym += 1;
+        }
+        table
+    };
+    /// Conjugates this moves by a cube symmetry `sym^(-1) * move * sym`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, groups::CubeSymmetry};
+    /// // This is essentially just "rotating" the move
+    /// assert_eq!(Move::U1.symmetry_conjugate(CubeSymmetry::Z1), Move::R1);
+    /// assert_eq!(Move::F2.symmetry_conjugate(CubeSymmetry::X2), Move::B2);
+    /// assert_eq!(Move::D3.symmetry_conjugate(CubeSymmetry::Y3), Move::D3);
+    ///
+    /// // The identity symmetry leaves the moves unchanged
+    /// assert_eq!(Move::D3.symmetry_conjugate(CubeSymmetry::IDENTITY), Move::D3);
+    /// assert_eq!(Move::L2.symmetry_conjugate(CubeSymmetry::IDENTITY), Move::L2);
+    /// assert_eq!(Move::U3.symmetry_conjugate(CubeSymmetry::IDENTITY), Move::U3);
+    ///
+    /// // The point reflection reflects the moves through the center of the cube
+    /// assert_eq!(Move::R1.symmetry_conjugate(CubeSymmetry::POINT_REFLECTION), Move::L3);
+    /// assert_eq!(Move::F2.symmetry_conjugate(CubeSymmetry::POINT_REFLECTION), Move::B2);
+    /// assert_eq!(Move::D3.symmetry_conjugate(CubeSymmetry::POINT_REFLECTION), Move::U1);
+    ///
+    /// // All of this of course also works for rotations, slice moves and wide moves.
+    /// assert_eq!(Move::X1.symmetry_conjugate(CubeSymmetry::Z3), Move::Y1);
+    /// assert_eq!(Move::M3.symmetry_conjugate(CubeSymmetry::Y3), Move::S3);
+    /// let dw: Move = "2Dw3".parse().unwrap();
+    /// let uw: Move = "2Uw3".parse().unwrap();
+    /// assert_eq!(dw.symmetry_conjugate(CubeSymmetry::X2), uw);
+    /// ```
+    pub fn symmetry_conjugate(self, sym: CubeSymmetry) -> Self {
+        match self.kind {
+            MoveKind::FaceTurn(face) => {
+                let kind = MoveKind::FaceTurn(
+                    Self::CONJ_FACE[(sym.to_index() as usize) * 6 + (face as usize)],
+                );
+                let num_turns = if sym.is_orientation_preserving() {
+                    self.num_turns
+                } else {
+                    4 - self.num_turns
+                };
+                Self { kind, num_turns }
+            }
+            MoveKind::OuterBlockMove { face, num_layers } => {
+                let kind = MoveKind::OuterBlockMove {
+                    face: Self::CONJ_FACE[(sym.to_index() as usize) * 6 + (face as usize)],
+                    num_layers,
+                };
+                let num_turns = if sym.is_orientation_preserving() {
+                    self.num_turns
+                } else {
+                    4 - self.num_turns
+                };
+                Self { kind, num_turns }
+            }
+            MoveKind::Rotation(axis) => {
+                const CUBE_SYM_FROM_ROT: [CubeSymmetry; 9] = [
+                    CubeSymmetry::X1,
+                    CubeSymmetry::X2,
+                    CubeSymmetry::X3,
+                    CubeSymmetry::Y1,
+                    CubeSymmetry::Y2,
+                    CubeSymmetry::Y3,
+                    CubeSymmetry::Z1,
+                    CubeSymmetry::Z2,
+                    CubeSymmetry::Z3,
+                ];
+                let rot_sym =
+                    CUBE_SYM_FROM_ROT[(axis as usize) * 3 + (self.num_turns as usize) - 1];
+                let res_sym = sym.inverse() * rot_sym * sym;
+                Self::rotation_from_cube_symmetry(res_sym)
+            }
+            MoveKind::SliceMove(slice) => {
+                const CUBE_SYM_FROM_SLICE: [CubeSymmetry; 9] = [
+                    CubeSymmetry::Y3, /* E1 */
+                    CubeSymmetry::Y2, /* E2 */
+                    CubeSymmetry::Y1, /* E3 */
+                    CubeSymmetry::X3, /* M1 */
+                    CubeSymmetry::X2, /* M2 */
+                    CubeSymmetry::X1, /* M3 */
+                    CubeSymmetry::Z1, /* S1 */
+                    CubeSymmetry::Z2, /* S2 */
+                    CubeSymmetry::Z3, /* S3 */
+                ];
+                let rot_sym =
+                    CUBE_SYM_FROM_SLICE[(slice as usize) * 3 + (self.num_turns as usize) - 1];
+                let res_sym = sym.inverse() * rot_sym * sym;
+                Self::slice_move_from_cube_symmetry(res_sym)
+            }
         }
     }
 }
@@ -559,6 +751,7 @@ impl Error for ParseMoveError {}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub(crate) enum MoveKind {
+    // TODO: Combine FaceTurn and OuterBlockMove into one?
     FaceTurn(Face),
     OuterBlockMove { face: Face, num_layers: u16 },
     Rotation(Axis),
@@ -584,9 +777,9 @@ impl Display for MoveKind {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub(crate) enum Axis {
-    X,
-    Y,
-    Z,
+    X = 0,
+    Y = 1,
+    Z = 2,
 }
 
 impl Axis {
@@ -607,12 +800,12 @@ impl Display for Axis {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub(crate) enum Face {
-    U,
-    R,
-    F,
-    D,
-    L,
-    B,
+    U = 0,
+    R = 1,
+    F = 2,
+    D = 3,
+    L = 4,
+    B = 5,
 }
 
 impl Face {
@@ -636,9 +829,9 @@ impl Display for Face {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub(crate) enum Slice {
-    E,
-    M,
-    S,
+    E = 0,
+    M = 1,
+    S = 2,
 }
 
 impl Slice {
@@ -660,6 +853,35 @@ impl Display for Slice {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn conjugate_rotation() {
+        let rotations = [
+            (Move::X1, CubeSymmetry::X1),
+            (Move::X2, CubeSymmetry::X2),
+            (Move::X3, CubeSymmetry::X3),
+            (Move::Y1, CubeSymmetry::Y1),
+            (Move::Y2, CubeSymmetry::Y2),
+            (Move::Y3, CubeSymmetry::Y3),
+            (Move::Z1, CubeSymmetry::Z1),
+            (Move::Z2, CubeSymmetry::Z2),
+            (Move::Z3, CubeSymmetry::Z3),
+        ];
+
+        for (conjugand_move, conjugand_sym) in &rotations {
+            for (_, conjugator_sym) in &rotations {
+                let conjugate_move = conjugand_move.symmetry_conjugate(*conjugator_sym);
+                let conjugate_sym = rotations
+                    .iter()
+                    .find(|(mov, _)| *mov == conjugate_move)
+                    .unwrap()
+                    .1;
+                let expected_conjugate_sym =
+                    conjugator_sym.inverse() * *conjugand_sym * *conjugator_sym;
+                assert_eq!(conjugate_sym, expected_conjugate_sym);
+            }
+        }
+    }
 
     #[test]
     fn face_turn_to_string() {

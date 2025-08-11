@@ -106,7 +106,7 @@ impl<const N: usize, const P: u8> CyclicGroupProduct<N, P> {
     }
 
     /// Returns the array representation of the group element.
-    pub fn as_array(&self) -> &[u8; N] {
+    pub const fn as_array(&self) -> &[u8; N] {
         &self.value
     }
 }

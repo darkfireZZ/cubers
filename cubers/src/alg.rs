@@ -3,13 +3,16 @@
 //! This module mainly contains the [`Alg`] struct which represents sequences of moves that can be
 //! applied to any NxNxN Rubik's Cube.
 
-use std::{
-    error::Error,
-    fmt::{self, Debug, Display, Formatter},
-    iter::FusedIterator,
-    slice,
-    str::FromStr,
-    vec,
+use {
+    crate::groups::CubeSymmetry,
+    std::{
+        error::Error,
+        fmt::{self, Debug, Display, Formatter},
+        iter::FusedIterator,
+        slice,
+        str::FromStr,
+        vec,
+    },
 };
 
 pub(crate) mod moves;
@@ -71,9 +74,61 @@ impl Alg {
         Self { moves: Vec::new() }
     }
 
+    /// Returns the inverse of this [`Alg`].
+    ///
+    /// Reverses the sequence of moves in the [`Alg`] as well as each move in the [`Alg`]
+    /// individually.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # use cubers::alg::Alg;
+    /// let sune: Alg = "R U R' U R U2 R'".parse().unwrap();
+    /// let antisune = "R U2 R' U' R U' R'".parse().unwrap();
+    ///
+    /// assert_eq!(sune.inverse(), antisune);
+    /// assert_eq!(antisune.inverse(), sune);
+    /// ```
+    pub fn inverse(&self) -> Self {
+        Self {
+            moves: self
+                .moves
+                .iter()
+                .rev()
+                .copied()
+                .map(Move::inverse)
+                .collect(),
+        }
+    }
+
+    /// Conjugates this [`Alg`] by a cube symmetry `sym^(-1) * move * sym`.
+    ///
+    /// Applies [`Move::symmetry_conjugate`] to each move in the [`Alg`].
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # use cubers::{alg::Alg, groups::CubeSymmetry};
+    /// // Sune algorithm
+    /// let mut alg: Alg = "R U R' U R U2 R'".parse().unwrap();
+    /// alg.symmetry_conjugate(CubeSymmetry::XY_PLANE_REFLECTION);
+    /// let back_sune: Alg = "R' U' R U' R' U2 R".parse().unwrap();
+    /// assert_eq!(alg, back_sune);
+    /// ```
+    pub fn symmetry_conjugate(&mut self, sym: CubeSymmetry) {
+        for mov in &mut self.moves {
+            *mov = mov.symmetry_conjugate(sym);
+        }
+    }
+
     /// Gets an iterator over the moves.
     pub fn iter(&self) -> Iter<'_> {
         self.into_iter()
+    }
+
+    /// Returns the number of moves in the [`Alg`].
+    pub fn len(&self) -> usize {
+        self.moves.len()
     }
 }
 
@@ -193,6 +248,11 @@ mod tests {
         assert!(moves_ref.is_empty());
         let moves_owned = Alg::new_empty().into_iter().collect::<Vec<_>>();
         assert!(moves_owned.is_empty());
+    }
+
+    #[test]
+    fn inverse_empty_alg() {
+        assert_eq!(Alg::new_empty(), Alg::new_empty().inverse());
     }
 
     #[test]

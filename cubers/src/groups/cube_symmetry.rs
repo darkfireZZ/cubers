@@ -32,7 +32,7 @@ pub struct CubeSymmetry {
     // We map group elements to unique indices by encoding in the first bit of the index whether
     // the group element is orientation preserving and adding to that the unique index of the
     // permutation of the axes left-shifted by one.
-    index: u8,
+    pub(crate) index: u8,
 }
 
 impl CubeSymmetry {

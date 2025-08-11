@@ -77,9 +77,9 @@ const MOVES: [Rubiks3x3x3; NUM_MOVES] = [
 /// A 3x3x3 Rubik's Cube.
 #[derive(Clone, Copy, Eq, PartialEq, Hash)]
 pub struct Rubiks3x3x3 {
-    corners: Corners,
-    edges: Edges,
-    centers: CubeSymmetry,
+    pub(crate) corners: Corners,
+    pub(crate) edges: Edges,
+    pub(crate) centers: CubeSymmetry,
 }
 
 impl Rubiks3x3x3 {

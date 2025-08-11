@@ -124,7 +124,7 @@ impl<const N: usize, const P: u8> Orientation<N, P> {
     }
 
     /// Returns the array representation of the orientation.
-    pub fn as_array(&self) -> &[u8; N] {
+    pub const fn as_array(&self) -> &[u8; N] {
         self.inner.as_array()
     }
 
