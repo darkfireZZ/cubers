@@ -436,21 +436,6 @@ fn two_phase_solver_solve_measure_moves(c: &mut Criterion<MovesMeasurement>) {
         })
     });
 
-    let mut rng = ChaCha8Rng::seed_from_u64(2025_08_01_13_51);
-    solver.set_optimal_solver();
-    solver.set_timeout(Duration::from_micros(10));
-    group.bench_function("10µs+random", |b| {
-        b.iter_custom(|iters| {
-            let mut total_len = 0;
-            for _ in 0..iters {
-                let cube: Rubiks3x3x3 = rng.random();
-                let solution = solver.solve(&cube);
-                total_len += solution.len();
-            }
-            total_len
-        })
-    });
-
     let mut counter;
 
     counter = 0;
@@ -489,22 +474,6 @@ fn two_phase_solver_solve_measure_moves(c: &mut Criterion<MovesMeasurement>) {
     solver.set_optimal_solver();
     solver.set_timeout(Duration::from_micros(100));
     group.bench_function("100µs+hard", |b| {
-        b.iter_custom(|iters| {
-            let mut total_len = 0;
-            for _ in 0..iters {
-                let cube = &hard_confs[counter % hard_confs.len()];
-                counter += 1;
-                let solution = solver.solve(cube);
-                total_len += solution.len();
-            }
-            total_len
-        })
-    });
-
-    counter = 0;
-    solver.set_optimal_solver();
-    solver.set_timeout(Duration::from_micros(10));
-    group.bench_function("10µs+hard", |b| {
         b.iter_custom(|iters| {
             let mut total_len = 0;
             for _ in 0..iters {
