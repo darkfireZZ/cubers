@@ -2,8 +2,8 @@ use {
     crate::{
         groups::{Orientation, Permutation},
         rubiks3x3x3::{
-            self, Corners, CubeSymmetry, Edges, MOVES, NUM_CORNER_ORIENTATIONS,
-            NUM_CORNER_PERMUTATIONS, NUM_EDGE_ORIENTATIONS, Rubiks3x3x3, edges,
+            self, Corners, Edges, MOVES, NUM_CORNER_ORIENTATIONS, NUM_CORNER_PERMUTATIONS,
+            NUM_EDGE_ORIENTATIONS, edges,
             index_mappings::{
                 self, NUM_D_EDGE_PERMUTATIONS, NUM_E_EDGE_PERMUTATIONS, NUM_U_EDGE_PERMUTATIONS,
                 NUM_UD_EDGE_PERMUTATIONS,
@@ -35,8 +35,6 @@ pub struct MoveTable {
     d_edge_permutation_table: Arc<[u16]>,
     ud_edge_permutation_table: Arc<[u16]>,
     merge_ud_edge_permutation_table: Arc<[u16]>,
-    // TODO: Is this actually unnecessary?
-    conj_sym_move_table: Arc<[u8]>,
 }
 
 impl MoveTable {
@@ -131,23 +129,6 @@ impl MoveTable {
             }
         }
 
-        let mut conj_sym_move_table = [0; rubiks3x3x3::NUM_MOVES * CubeSymmetry::ORDER];
-        for sym_idx in 0..CubeSymmetry::ORDER {
-            let sym = CubeSymmetry::from_index(sym_idx as u8);
-            let sym_cube = Rubiks3x3x3::from_symmetry(sym);
-            let sym_cube_inv = Rubiks3x3x3::from_symmetry(sym.inverse());
-            for mov in 0..rubiks3x3x3::NUM_MOVES {
-                let mov_cube = MOVES[mov];
-                let conj_cube = sym_cube * mov_cube * sym_cube_inv;
-                for conj_mov in 0..rubiks3x3x3::NUM_MOVES {
-                    if MOVES[conj_mov] == conj_cube {
-                        conj_sym_move_table[sym_idx * rubiks3x3x3::NUM_MOVES + mov] =
-                            conj_mov as u8;
-                    }
-                }
-            }
-        }
-
         // TODO: We could get rid of this table by being smart about how we construct the
         // ud_edge_permutation_indices.
         let mut merge_ud_edge_permutation_table = vec![0; NUM_U_EDGE_PERMUTATIONS * 24];
@@ -189,7 +170,6 @@ impl MoveTable {
             d_edge_permutation_table: Arc::from(d_edge_permutation_table),
             ud_edge_permutation_table: Arc::from(ud_edge_permutation_table),
             merge_ud_edge_permutation_table: Arc::from(merge_ud_edge_permutation_table),
-            conj_sym_move_table: Arc::from(conj_sym_move_table),
         }
     }
 
