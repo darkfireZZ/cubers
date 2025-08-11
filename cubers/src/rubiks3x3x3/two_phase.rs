@@ -1,7 +1,7 @@
 use {
     crate::{
-        alg::Move,
-        rubiks3x3x3::{self, Rubiks3x3x3, index_mappings},
+        alg::{Alg, Move},
+        rubiks3x3x3::{self, CubeSymmetry, Rubiks3x3x3, index_mappings},
     },
     std::{
         cmp, thread,
@@ -146,50 +146,119 @@ impl Solver {
         self.timeout = Some(timeout);
     }
 
+    fn time_expired(&self, start_time: Instant) -> bool {
+        if let Some(timeout) = self.timeout {
+            Instant::now() - start_time > timeout
+        } else {
+            false
+        }
+    }
+
+    // TODO: Reduce / profile overhead for accept_first_solution solves
     // TODO: Properly deal with rotated cubes.
-    pub fn solve(&self, cube: &Rubiks3x3x3) -> Vec<Move> {
-        let corner_orientation = cube.corners.orientation.to_index();
-        let edge_orientation = cube.edges.orientation.to_index();
-        let e_edge_permutation = cube.edges.get_e_slice_permutation_index();
-        let slice = e_edge_permutation / index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2;
-        let distance_phase_1 =
-            self.phase_1_pattern_db
-                .distance(corner_orientation, edge_orientation, slice);
+    pub fn solve(&self, cube: &Rubiks3x3x3) -> Alg {
+        let start_time = Instant::now();
+
+        let sym_1 = CubeSymmetry::X1.const_mul(CubeSymmetry::Y1);
+        let sym_2 = sym_1 * sym_1;
+        let sym_cube_1 = Rubiks3x3x3::from_symmetry(sym_1);
+        let sym_cube_2 = Rubiks3x3x3::from_symmetry(sym_2);
+        let inverse = cube.inverse();
+        // TODO: Ignore symmetric cubes?
+        let cubes = [
+            *cube,
+            sym_cube_1 * *cube * sym_cube_2,
+            sym_cube_2 * *cube * sym_cube_1,
+            inverse,
+            sym_cube_1 * inverse * sym_cube_2,
+            sym_cube_2 * inverse * sym_cube_1,
+        ];
+
+        let mut corner_orientation = [0; 6];
+        let mut edge_orientation = [0; 6];
+        let mut e_edge_permutation = [0; 6];
+        let mut distance_phase_1 = [0; 6];
+        let mut min_distance_phase_1 = usize::MAX;
+        for i in 0..6 {
+            corner_orientation[i] = cubes[i].corners.orientation.to_index();
+            edge_orientation[i] = cubes[i].edges.orientation.to_index();
+            e_edge_permutation[i] = cubes[i].edges.get_e_slice_permutation_index();
+            let slice = e_edge_permutation[i] / index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2;
+            distance_phase_1[i] =
+                self.phase_1_pattern_db
+                    .distance(corner_orientation[i], edge_orientation[i], slice);
+            if distance_phase_1[i] < min_distance_phase_1 {
+                min_distance_phase_1 = distance_phase_1[i];
+            }
+        }
 
         let mut shortest_solution = [0; MAX_SOLUTION_LENGTH];
         let mut shortest_solution_len = usize::MAX;
         let mut moves_buffer = [0; MAX_SOLUTION_LENGTH];
-        for phase_1_length in distance_phase_1..=rubiks3x3x3::MAX_SOLUTION_LENGTH {
+        let mut prev_shortest_solution_len = usize::MAX;
+        let mut shortest_solution_sym = 6;
+        'outer: for phase_1_length in min_distance_phase_1..=rubiks3x3x3::MAX_SOLUTION_LENGTH {
+            // TODO: Is this check even necessary?
             if phase_1_length >= shortest_solution_len {
                 // We found the shortest possible solution, we can stop the search
                 break;
             }
 
-            // TODO: Check timer here?
-            let result = self.search_phase_1(
-                cube,
-                &mut shortest_solution,
-                &mut shortest_solution_len,
-                &mut moves_buffer,
-                corner_orientation as u16,
-                edge_orientation as u16,
-                e_edge_permutation as u16,
-                distance_phase_1,
-                0,
-                phase_1_length,
-                Instant::now(),
-            );
-            if result == Phase1Result::Stop {
-                break;
+            for i in 0..6 {
+                if distance_phase_1[i] > phase_1_length {
+                    continue;
+                }
+                // TODO: Check timer here?
+                let result = self.search_phase_1(
+                    &cubes[i],
+                    &mut shortest_solution,
+                    &mut shortest_solution_len,
+                    &mut moves_buffer,
+                    corner_orientation[i] as u16,
+                    edge_orientation[i] as u16,
+                    e_edge_permutation[i] as u16,
+                    distance_phase_1[i],
+                    0,
+                    phase_1_length,
+                    start_time,
+                );
+                if shortest_solution_len != prev_shortest_solution_len {
+                    // We only accept solutions that are shorter.
+                    // Entering this if statement therefore means we found a new solution in the
+                    // previous search.
+                    prev_shortest_solution_len = shortest_solution_len;
+                    shortest_solution_sym = i;
+                }
+                if result == Phase1Result::Stop {
+                    break 'outer;
+                }
+                if (shortest_solution_len != usize::MAX) && self.time_expired(start_time) {
+                    break 'outer;
+                }
             }
         }
 
         debug_assert_ne!(shortest_solution_len, usize::MAX);
 
-        shortest_solution[..shortest_solution_len]
-            .iter()
-            .map(|mov| MOVES[*mov as usize])
-            .collect()
+        let mut solution = Alg::from_moves(
+            shortest_solution[..shortest_solution_len]
+                .iter()
+                .map(|mov| MOVES[*mov as usize]),
+        );
+
+        // We may not have solved the original cube, but a rotated / inverted isomorphic puzzle.
+        // This means we also need to transform the solution accordingly.
+        match shortest_solution_sym % 3 {
+            0 => (),
+            1 => solution.symmetry_conjugate(sym_1),
+            2 => solution.symmetry_conjugate(sym_2),
+            _ => unreachable!(),
+        }
+        if shortest_solution_sym < 3 {
+            solution
+        } else {
+            solution.inverse()
+        }
     }
 
     fn search_phase_1(
@@ -287,12 +356,8 @@ impl Solver {
             }
 
             // TODO: Replace usize::MAX with a constant
-            if *shortest_solution_len != usize::MAX {
-                if let Some(timeout) = self.timeout {
-                    if Instant::now() - start_time > timeout {
-                        return Phase1Result::Stop;
-                    }
-                }
+            if (*shortest_solution_len != usize::MAX) && self.time_expired(start_time) {
+                return Phase1Result::Stop;
             }
         } else {
             for mov in 0..rubiks3x3x3::NUM_MOVES {
@@ -476,7 +541,7 @@ mod tests {
 
         solver.disable_timeout();
         solver.set_optimal_solver();
-        assert!(solver.solve(&Rubiks3x3x3::IDENTITY).is_empty());
+        assert_eq!(solver.solve(&Rubiks3x3x3::IDENTITY).len(), 0);
 
         // ======= solve random states ======= //
 
@@ -520,11 +585,10 @@ mod tests {
                     moves.push(mov);
                 }
                 let solution = solver.solve(&cube);
-                let scramble_alg = Alg::from_moves(moves);
-                let solution_alg = Alg::from_moves(solution.iter().copied());
+                let scramble = Alg::from_moves(moves);
                 assert!(
                     solution.len() <= len,
-                    "len: {len}, scramble: {scramble_alg}, solution: {solution_alg}"
+                    "len: {len}, scramble: {scramble}, solution: {solution}"
                 );
                 assert_eq!(cube.apply_alg(solution).unwrap(), Rubiks3x3x3::IDENTITY);
             }
