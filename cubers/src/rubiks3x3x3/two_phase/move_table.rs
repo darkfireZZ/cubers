@@ -74,10 +74,10 @@ impl MoveTable {
             vec![0; NUM_E_EDGE_PERMUTATIONS * rubiks3x3x3::NUM_MOVES];
         for permutation in 0..NUM_E_EDGE_PERMUTATIONS {
             for move_idx in 0..rubiks3x3x3::NUM_MOVES {
-                edges.set_e_slice_permutation_index(permutation);
+                edges.set_e_edge_permutation_index(permutation);
                 edges *= MOVES[move_idx].edges;
                 e_edge_permutation_table[permutation * rubiks3x3x3::NUM_MOVES + move_idx] =
-                    edges.get_e_slice_permutation_index() as u16;
+                    edges.get_e_edge_permutation_index() as u16;
             }
         }
 

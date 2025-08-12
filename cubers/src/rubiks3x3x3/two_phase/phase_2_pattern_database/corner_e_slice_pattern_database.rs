@@ -57,10 +57,10 @@ impl CornerSlicePatternDatabase {
         }
     }
 
-    pub fn distance(&self, corner_permutation: usize, slice: usize) -> usize {
+    pub fn distance(&self, corner_permutation: usize, e_edge_permutation: usize) -> usize {
         debug_assert!(corner_permutation < rubiks3x3x3::NUM_CORNER_PERMUTATIONS);
-        debug_assert!(slice < index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2);
-        self.table[corner_permutation * index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2 + slice]
-            as usize
+        debug_assert!(e_edge_permutation < index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2);
+        self.table[corner_permutation * index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2
+            + e_edge_permutation] as usize
     }
 }

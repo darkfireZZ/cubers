@@ -16,8 +16,8 @@ use conjugate_ud_edge_permutation_table::ConjugateUdEdgePermutationTable;
 mod corner_permutation_symmetry_reduction_table;
 use corner_permutation_symmetry_reduction_table::CornerPermutationSymmetryReductionTable;
 
-mod corner_slice_pattern_database;
-use corner_slice_pattern_database::CornerSlicePatternDatabase;
+mod corner_e_slice_pattern_database;
+use corner_e_slice_pattern_database::CornerSlicePatternDatabase;
 
 type UintPacked = u32;
 
@@ -33,7 +33,7 @@ pub struct Phase2PatternDatabase {
     move_table: MoveTable,
     symmetry_reduction_table: CornerPermutationSymmetryReductionTable,
     conj_ud_edge_perm_table: ConjugateUdEdgePermutationTable,
-    corner_slice_pattern_db: CornerSlicePatternDatabase,
+    corner_e_slice_pattern_db: CornerSlicePatternDatabase,
     table: Arc<[UintPacked]>,
 }
 
@@ -177,7 +177,7 @@ impl Phase2PatternDatabase {
             move_table: move_table.clone(),
             symmetry_reduction_table,
             conj_ud_edge_perm_table,
-            corner_slice_pattern_db: CornerSlicePatternDatabase::new(move_table),
+            corner_e_slice_pattern_db: CornerSlicePatternDatabase::new(move_table),
             table: Arc::from(table),
         }
     }
@@ -215,9 +215,13 @@ impl Phase2PatternDatabase {
             + conj_ud_edge_permutation
     }
 
-    pub(crate) fn corner_slice_distance(&self, corner_permutation: usize, slice: usize) -> usize {
-        self.corner_slice_pattern_db
-            .distance(corner_permutation, slice)
+    pub(crate) fn corner_e_slice_distance(
+        &self,
+        corner_permutation: usize,
+        e_edge_permutation: usize,
+    ) -> usize {
+        self.corner_e_slice_pattern_db
+            .distance(corner_permutation, e_edge_permutation)
     }
 
     pub(crate) fn distance(
@@ -225,8 +229,7 @@ impl Phase2PatternDatabase {
         mut corner_permutation: usize,
         mut ud_edge_permutation: usize,
     ) -> usize {
-        let index = self.coords_to_index(corner_permutation, ud_edge_permutation);
-
+        let mut index = self.coords_to_index(corner_permutation, ud_edge_permutation);
         let mut distance_mod_3 = Self::get_distance_mod_3(&self.table, index);
 
         if distance_mod_3 == UNINITIALIZED {
@@ -234,7 +237,7 @@ impl Phase2PatternDatabase {
         }
 
         let mut depth = 0;
-        while (corner_permutation != 0) || (ud_edge_permutation != 0) {
+        while index != 0 {
             for mov in 0..two_phase::NUM_MOVES_PHASE_2 {
                 let new_corner_permutation = self
                     .move_table
@@ -243,10 +246,9 @@ impl Phase2PatternDatabase {
                     .move_table
                     .apply_phase_2_move_ud_edge_permutation(ud_edge_permutation, mov);
 
-                let new_index =
-                    self.coords_to_index(new_corner_permutation, new_ud_edge_permutation);
+                index = self.coords_to_index(new_corner_permutation, new_ud_edge_permutation);
 
-                let new_distance_mod_3 = Self::get_distance_mod_3(&self.table, new_index);
+                let new_distance_mod_3 = Self::get_distance_mod_3(&self.table, index);
                 if (new_distance_mod_3 != UNINITIALIZED)
                     && ((new_distance_mod_3 + 1) % 3 == distance_mod_3)
                 {
@@ -286,6 +288,17 @@ pub(crate) mod tests {
     /// We use a single global instance for testing.
     pub static INSTANCE: LazyLock<Phase2PatternDatabase> =
         LazyLock::new(|| Phase2PatternDatabase::new(&MoveTable::new()));
+
+    #[test]
+    fn index_0_is_solved() {
+        let solved = Rubiks3x3x3::IDENTITY;
+        let corner_permutation = solved.corners.permutation.to_index();
+        assert_eq!(corner_permutation, 0);
+        let ud_edge_permutation = solved.edges.get_ud_edge_permutation_index();
+        assert_eq!(ud_edge_permutation, 0);
+        let index = INSTANCE.coords_to_index(corner_permutation, ud_edge_permutation);
+        assert_eq!(index, 0);
+    }
 
     #[test]
     fn solved_state_at_distance_0() {

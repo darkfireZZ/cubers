@@ -30,7 +30,7 @@ impl Edges {
     /// Index 0 corresponds to the solved cube.
     pub fn get_ud_edge_permutation_index(&self) -> usize {
         debug_assert!(
-            self.get_e_slice_permutation_index() < NUM_E_EDGE_PERMUTATIONS_PHASE_2,
+            self.get_e_edge_permutation_index() < NUM_E_EDGE_PERMUTATIONS_PHASE_2,
             "E-slice edges not all located in E-slice"
         );
         let perm = self.permutation.as_array()[0..8]
@@ -59,7 +59,7 @@ impl Edges {
     ///
     /// The index is guaranteed to be in `[0, 24)` if the E-slice edges are located in the E-slice
     /// and it is guaranteed to be 0 for the solved state.
-    pub fn get_e_slice_permutation_index(&self) -> usize {
+    pub fn get_e_edge_permutation_index(&self) -> usize {
         let mut a = 0;
         let mut x = 0;
         let mut edge4 = [0; 4];
@@ -86,7 +86,7 @@ impl Edges {
     /// E-slice and index 0 corresponds to the solved state.
     ///
     /// This function will not behave correctly if `idx >= 11880`.
-    pub fn set_e_slice_permutation_index(&mut self, idx: usize) {
+    pub fn set_e_edge_permutation_index(&mut self, idx: usize) {
         debug_assert!(idx < NUM_E_EDGE_PERMUTATIONS);
 
         let other_edges = [UR, UF, UL, UB, DR, DF, DL, DB];
@@ -94,14 +94,15 @@ impl Edges {
         let mut a = idx / 24; // Location
         let mut permutation = [usize::MAX; 12]; // Invalidate all edge positions
 
-        let slice_edges: [usize; 4] = Permutation::from_index(b).as_array().map(|i| i + edges::FR);
+        let e_slice_edges: [usize; 4] =
+            Permutation::from_index(b).as_array().map(|i| i + edges::FR);
 
-        // Set the slice edges
+        // Set the E-slice edges
         let mut x = 4;
         for j in UR..=BR {
             let bin_coeff = utils::binomial_coefficient(11 - j, x);
             if a >= bin_coeff {
-                permutation[j] = slice_edges[4 - x];
+                permutation[j] = e_slice_edges[4 - x];
                 a -= bin_coeff;
                 x -= 1;
             }
@@ -262,15 +263,15 @@ impl Edges {
 mod tests {
     use {super::*, crate::rubiks3x3x3::edges};
 
-    mod e_slice_permutation_index {
+    mod e_edge_permutation_index {
         use {super::*, crate::rubiks3x3x3::edges::E_EDGES};
 
         #[test]
         fn bijective() {
             let mut edges = Edges::IDENTITY;
             for idx in 0..NUM_E_EDGE_PERMUTATIONS {
-                edges.set_e_slice_permutation_index(idx);
-                let bijected = edges.get_e_slice_permutation_index();
+                edges.set_e_edge_permutation_index(idx);
+                let bijected = edges.get_e_edge_permutation_index();
                 assert_eq!(idx, bijected);
             }
         }
@@ -279,7 +280,7 @@ mod tests {
         fn e_slice_edges_in_e_slice_phase_2() {
             let mut edges = Edges::IDENTITY;
             for idx in 0..NUM_E_EDGE_PERMUTATIONS_PHASE_2 {
-                edges.set_e_slice_permutation_index(idx);
+                edges.set_e_edge_permutation_index(idx);
                 let perm = edges.permutation.as_array();
                 for edge in E_EDGES {
                     assert!(perm[FR..=BR].iter().find(|elem| **elem == edge).is_some());
@@ -289,9 +290,9 @@ mod tests {
 
         #[test]
         fn index_0_is_solved() {
-            assert_eq!(Edges::IDENTITY.get_e_slice_permutation_index(), 0);
+            assert_eq!(Edges::IDENTITY.get_e_edge_permutation_index(), 0);
             let mut edges = Edges::F2;
-            edges.set_e_slice_permutation_index(0);
+            edges.set_e_edge_permutation_index(0);
             assert_eq!(edges, Edges::IDENTITY);
         }
     }

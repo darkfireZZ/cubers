@@ -202,11 +202,12 @@ impl Solver {
         for i in 0..6 {
             corner_orientation[i] = cubes[i].corners.orientation.to_index();
             edge_orientation[i] = cubes[i].edges.orientation.to_index();
-            e_edge_permutation[i] = cubes[i].edges.get_e_slice_permutation_index();
-            let slice = e_edge_permutation[i] / index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2;
-            distance_phase_1[i] =
-                self.phase_1_pattern_db
-                    .distance(corner_orientation[i], edge_orientation[i], slice);
+            e_edge_permutation[i] = cubes[i].edges.get_e_edge_permutation_index();
+            distance_phase_1[i] = self.phase_1_pattern_db.distance(
+                corner_orientation[i],
+                edge_orientation[i],
+                e_edge_permutation[i],
+            );
             if distance_phase_1[i] < min_distance_phase_1 {
                 min_distance_phase_1 = distance_phase_1[i];
             }
@@ -289,7 +290,7 @@ impl Solver {
         solution: &mut [u8],
         corner_orientation: u16,
         edge_orientation: u16,
-        slice: u16,
+        e_edge_permutation: u16,
         distance: usize,
         depth: usize,
         phase_1_length: usize,
@@ -299,7 +300,9 @@ impl Solver {
             // If we are here, phase 1 is solved
             debug_assert_eq!(corner_orientation, 0);
             debug_assert_eq!(edge_orientation, 0);
-            debug_assert!(slice < (index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2 as u16));
+            debug_assert!(
+                e_edge_permutation < (index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2 as u16)
+            );
             debug_assert!(phase_1_length < *shortest_solution_len);
 
             // TODO: Phase 1 solution pair optimization? Is it worth it?
@@ -317,13 +320,13 @@ impl Solver {
                     .move_table
                     .apply_move_corner_permutation(corner_permutation, mov);
             }
-            let corner_slice_distance = self
+            let corner_e_slice_distance = self
                 .phase_2_pattern_db
-                .corner_slice_distance(corner_permutation, slice as usize);
+                .corner_e_slice_distance(corner_permutation, e_edge_permutation as usize);
 
             // TODO: This doesn't seem to provide any improvement. Remove this? Analzye more in
             // depth.
-            if corner_slice_distance > max_phase_2_length {
+            if corner_e_slice_distance > max_phase_2_length {
                 return Phase1Result::Continue;
             }
 
@@ -353,7 +356,7 @@ impl Solver {
                     solution,
                     corner_permutation as u16,
                     ud_edge_permutation as u16,
-                    slice as u8,
+                    e_edge_permutation as u8,
                     distance_phase_2,
                     depth,
                     length,
@@ -411,15 +414,15 @@ impl Solver {
                 let new_edge_orientation = self
                     .move_table
                     .apply_move_edge_orientation(edge_orientation as usize, mov);
-                let new_slice = self
+                let new_e_edge_permutation = self
                     .move_table
-                    .apply_move_e_edge_permutation(slice as usize, mov);
+                    .apply_move_e_edge_permutation(e_edge_permutation as usize, mov);
 
                 let new_distance = self.phase_1_pattern_db.update_distance(
                     distance,
                     new_corner_orientation,
                     new_edge_orientation,
-                    new_slice / index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2,
+                    new_e_edge_permutation,
                 );
                 if new_distance + depth >= phase_1_length {
                     continue;
@@ -433,7 +436,7 @@ impl Solver {
                     solution,
                     new_corner_orientation as u16,
                     new_edge_orientation as u16,
-                    new_slice as u16,
+                    new_e_edge_permutation as u16,
                     new_distance,
                     depth + 1,
                     phase_1_length,
@@ -453,12 +456,12 @@ impl Solver {
         solution: &mut [u8],
         corner_permutation: u16,
         ud_edge_permutation: u16,
-        slice: u8,
+        e_edge_permutation: u8,
         distance: usize,
         depth: usize,
         length: usize,
     ) -> bool {
-        if (depth == length) && (slice == 0) {
+        if (depth == length) && (e_edge_permutation == 0) {
             // If we are here, phase 2 is solved
             debug_assert_eq!(corner_permutation, 0);
             debug_assert_eq!(ud_edge_permutation, 0);
@@ -490,9 +493,9 @@ impl Solver {
                         ud_edge_permutation as usize,
                         phase_2_mov,
                     );
-                let new_slice = self
+                let new_e_edge_permutation = self
                     .move_table
-                    .apply_move_e_edge_permutation(slice as usize, mov)
+                    .apply_move_e_edge_permutation(e_edge_permutation as usize, mov)
                     as u8;
 
                 let new_distance = self.phase_2_pattern_db.update_distance(
@@ -505,10 +508,11 @@ impl Solver {
                 }
                 debug_assert!(new_distance < two_phase::LIMIT_PHASE_2_LENGTH);
 
-                let corner_slice_distance = self
-                    .phase_2_pattern_db
-                    .corner_slice_distance(new_corner_permutation, new_slice as usize);
-                if corner_slice_distance + depth >= length {
+                let corner_e_slice_distance = self.phase_2_pattern_db.corner_e_slice_distance(
+                    new_corner_permutation,
+                    new_e_edge_permutation as usize,
+                );
+                if corner_e_slice_distance + depth >= length {
                     continue;
                 }
 
@@ -517,7 +521,7 @@ impl Solver {
                     solution,
                     new_corner_permutation as u16,
                     new_ud_edge_permutation as u16,
-                    new_slice,
+                    new_e_edge_permutation,
                     new_distance,
                     depth + 1,
                     length,

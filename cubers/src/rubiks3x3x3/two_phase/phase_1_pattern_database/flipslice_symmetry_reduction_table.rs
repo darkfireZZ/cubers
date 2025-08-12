@@ -34,17 +34,18 @@ impl FlipsliceSymmetryReductionTable {
 
         let mut class_idx = 0;
         let mut edges = Edges::IDENTITY;
-        for slice_idx in 0..index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_1 {
-            edges.set_e_slice_permutation_index(
-                slice_idx * index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2,
+        for e_edge_permutation in 0..index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_1 {
+            edges.set_e_edge_permutation_index(
+                e_edge_permutation * index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2,
             );
-            for flip_idx in 0..rubiks3x3x3::NUM_EDGE_ORIENTATIONS {
-                let idx = slice_idx * rubiks3x3x3::NUM_EDGE_ORIENTATIONS + flip_idx;
+            for edge_orientation in 0..rubiks3x3x3::NUM_EDGE_ORIENTATIONS {
+                let idx =
+                    e_edge_permutation * rubiks3x3x3::NUM_EDGE_ORIENTATIONS + edge_orientation;
                 if class_table[idx] != INVALID {
                     continue;
                 }
 
-                edges.orientation = Orientation::from_index(flip_idx);
+                edges.orientation = Orientation::from_index(edge_orientation);
 
                 class_table[idx] = class_idx as u16;
                 symmetry_table[idx] = 0;
@@ -56,10 +57,11 @@ impl FlipsliceSymmetryReductionTable {
                         sym_cube_inv * edges * sym_cube
                     };
                     let new_idx = {
-                        let new_slice_idx = conj_cube.get_e_slice_permutation_index()
+                        let new_e_edge_permutation = conj_cube.get_e_edge_permutation_index()
                             / index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2;
-                        let new_flip_idx = conj_cube.orientation.to_index();
-                        new_slice_idx * rubiks3x3x3::NUM_EDGE_ORIENTATIONS + new_flip_idx
+                        let new_edge_orientation = conj_cube.orientation.to_index();
+                        new_e_edge_permutation * rubiks3x3x3::NUM_EDGE_ORIENTATIONS
+                            + new_edge_orientation
                     };
                     if class_table[new_idx] == INVALID {
                         class_table[new_idx] = class_idx as u16;

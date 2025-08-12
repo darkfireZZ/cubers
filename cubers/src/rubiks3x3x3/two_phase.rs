@@ -8,8 +8,6 @@ use crate::{
     rubiks3x3x3::{self, Rubiks3x3x3},
 };
 
-// TODO: Rename slice to e_edge_permutation
-
 mod move_table;
 pub use move_table::MoveTable;
 mod phase_1_pattern_database;
