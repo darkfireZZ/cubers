@@ -16,9 +16,11 @@ pub const NUM_E_EDGE_PERMUTATIONS: usize = 11880;
 
 pub const NUM_E_EDGE_PERMUTATIONS_PHASE_1: usize = 495;
 
-pub const NUM_E_EDGE_PERMUTATIONS_PHASE_2: usize = 24;
+pub const NUM_E_EDGE_PERMUTATIONS_PHASE_2: usize = FACTORIAL_4;
 pub const NUM_U_EDGE_PERMUTATIONS_PHASE_2: usize = 1680;
 pub const NUM_D_EDGE_PERMUTATIONS_PHASE_2: usize = 1680;
+
+pub const FACTORIAL_4: usize = utils::factorial(4);
 
 impl Edges {
     /// Encode the positions of the U- and D-layer edges in a unique index.
@@ -77,7 +79,7 @@ impl Edges {
         // Map the permutation of the E-slice in edge4 to a unique index.
         let b = Permutation::from_array(edge4.map(|i| i - edges::FR)).to_index();
 
-        24 * a + b
+        FACTORIAL_4 * a + b
     }
 
     /// Decode the positions of the E-slice edges FR, FL, BL, BR from a unique index.
@@ -90,8 +92,8 @@ impl Edges {
         debug_assert!(idx < NUM_E_EDGE_PERMUTATIONS);
 
         let other_edges = [UR, UF, UL, UB, DR, DF, DL, DB];
-        let b = idx % 24; // Permutation
-        let mut a = idx / 24; // Location
+        let b = idx % FACTORIAL_4; // Permutation
+        let mut a = idx / FACTORIAL_4; // Location
         let mut permutation = [usize::MAX; 12]; // Invalidate all edge positions
 
         let e_slice_edges: [usize; 4] =
@@ -145,7 +147,7 @@ impl Edges {
         // Compute the permutation index `b` for the 4 U edges
         let b = Permutation::from_array(edge4).to_index();
 
-        24 * a + b
+        FACTORIAL_4 * a + b
     }
 
     // FIXME: It would be prettier if the solved state were index 0
@@ -159,8 +161,8 @@ impl Edges {
         debug_assert!(idx < NUM_U_EDGE_PERMUTATIONS);
 
         let other_edges = [FR, FL, BL, BR, DR, DF, DL, DB];
-        let b = idx % 24; // Permutation
-        let mut a = idx / 24; // Location
+        let b = idx % FACTORIAL_4; // Permutation
+        let mut a = idx / FACTORIAL_4; // Location
         let mut permutation = [usize::MAX; 12]; // Invalidate all edge positions
 
         let u_layer_edges: [usize; 4] = *Permutation::from_index(b).as_array();
@@ -215,7 +217,7 @@ impl Edges {
         // Compute the permutation index `b` for the 4 D edges
         let b = Permutation::from_array(edge4.map(|i| i - edges::DR)).to_index();
 
-        24 * a + b
+        FACTORIAL_4 * a + b
     }
 
     /// Decode the positions of the D-layer edges DR, DF, DL, DB from a unique index.
@@ -226,8 +228,8 @@ impl Edges {
         debug_assert!(idx < NUM_D_EDGE_PERMUTATIONS);
 
         let other_edges = [FR, FL, BL, BR, UR, UF, UL, UB];
-        let b = idx % 24; // Permutation
-        let mut a = idx / 24; // Location
+        let b = idx % FACTORIAL_4; // Permutation
+        let mut a = idx / FACTORIAL_4; // Location
         let mut permutation = [usize::MAX; 12]; // Invalidate all edge positions
 
         let d_layer_edges: [usize; 4] =

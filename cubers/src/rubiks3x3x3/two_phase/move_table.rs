@@ -6,6 +6,7 @@ use {
             index_mappings::{
                 // TODO: Don't import these constants
                 self,
+                FACTORIAL_4,
                 NUM_D_EDGE_PERMUTATIONS,
                 NUM_E_EDGE_PERMUTATIONS,
                 NUM_U_EDGE_PERMUTATIONS,
@@ -135,13 +136,12 @@ impl MoveTable {
 
         // TODO: We could get rid of this table by being smart about how we construct the
         // ud_edge_permutation_indices.
-        let mut merge_ud_edge_permutation_table = vec![0; NUM_U_EDGE_PERMUTATIONS * 24];
+        let mut merge_ud_edge_permutation_table = vec![0; NUM_U_EDGE_PERMUTATIONS * FACTORIAL_4];
         let mut edges = Edges::IDENTITY;
         for u_edge_perm_idx in 0..index_mappings::NUM_U_EDGE_PERMUTATIONS_PHASE_2 {
             edges.set_u_edge_permutation_index(u_edge_perm_idx);
-            // TODO: Get rid of magic number 24
-            let d_edge_locations = edges.get_d_edge_permutation_index() / 24;
-            for d_edge_perm_idx in 0..24 {
+            let d_edge_locations = edges.get_d_edge_permutation_index() / FACTORIAL_4;
+            for d_edge_perm_idx in 0..FACTORIAL_4 {
                 let d_edge_perm = Permutation::<4>::from_index(d_edge_perm_idx);
                 let mut combined_perm = *edges.permutation.as_array();
                 let mut d_idx = 0;
@@ -158,9 +158,9 @@ impl MoveTable {
                 debug_assert_eq!(edges.get_u_edge_permutation_index(), u_edge_perm_idx);
                 debug_assert_eq!(
                     edges.get_d_edge_permutation_index(),
-                    d_edge_locations * 24 + d_edge_perm_idx
+                    d_edge_locations * FACTORIAL_4 + d_edge_perm_idx
                 );
-                merge_ud_edge_permutation_table[u_edge_perm_idx * 24 + d_edge_perm_idx] =
+                merge_ud_edge_permutation_table[u_edge_perm_idx * FACTORIAL_4 + d_edge_perm_idx] =
                     edges.get_ud_edge_permutation_index() as u16;
             }
         }
@@ -215,9 +215,9 @@ impl MoveTable {
         debug_assert!((u_edge_perm as usize) < index_mappings::NUM_U_EDGE_PERMUTATIONS_PHASE_2);
         debug_assert!((d_edge_perm as usize) < index_mappings::NUM_D_EDGE_PERMUTATIONS_PHASE_2);
 
-        // TODO: Remove magic number 24
         self.merge_ud_edge_permutation_table
-            [(u_edge_perm as usize) * 24 + ((d_edge_perm % 24) as usize)] as usize
+            [(u_edge_perm as usize) * FACTORIAL_4 + ((d_edge_perm as usize) % FACTORIAL_4)]
+            as usize
     }
 
     pub(crate) fn apply_move_corner_permutation(&self, permutation: usize, mov: usize) -> usize {
