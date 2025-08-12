@@ -260,7 +260,6 @@ impl Solver {
         let sym_cube_1 = Rubiks3x3x3::from_symmetry(sym_1);
         let sym_cube_2 = Rubiks3x3x3::from_symmetry(sym_2);
         let inverse = cube.inverse();
-        // TODO: Ignore symmetric cubes?
         let cubes = [
             cube,
             sym_cube_1 * cube * sym_cube_2,
@@ -304,7 +303,6 @@ impl Solver {
                 if distance_phase_1[i] > phase_1_length {
                     continue;
                 }
-                // TODO: Check timer here?
                 let result = self.search_phase_1(
                     &cubes[i],
                     &mut shortest_solution,
@@ -534,7 +532,6 @@ impl Solver {
         distance: usize,
         depth: usize,
         length: usize,
-        // TODO: Don't pass start time here?
     ) -> bool {
         if (depth == length) && (slice == 0) {
             // If we are here, phase 2 is solved
