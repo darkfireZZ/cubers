@@ -249,13 +249,6 @@ impl MoveTable {
 mod tests {
     use super::*;
 
-    /// This is a very crude test, but it ensures that there are no arithmetic errors and that no
-    /// debug assertions are triggered.
-    #[test]
-    fn init_move_table() {
-        MoveTable::new();
-    }
-
     #[test]
     fn u_and_d_edge_permutation_consistent_with_combined_table() {
         let move_table = MoveTable::new();
