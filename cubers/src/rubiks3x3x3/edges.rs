@@ -32,6 +32,7 @@ pub(crate) const BL: usize = 10;
 pub(crate) const BR: usize = 11;
 
 /// The edges of the top layer (U-layer).
+#[cfg(test)]
 pub const U_EDGES: [usize; 4] = [UR, UF, UL, UB];
 /// The edges of the bottom layer (D-layer).
 pub const D_EDGES: [usize; 4] = [DR, DF, DL, DB];
@@ -130,6 +131,7 @@ impl Edges {
     }
 
     /// Apply a sequence of [`Move`]s to the edges.
+    #[cfg(test)]
     pub fn apply_alg<A: IntoIterator<Item = Move>>(
         mut self,
         alg: A,

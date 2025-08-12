@@ -1,3 +1,8 @@
+//! Two-phase solver
+//!
+//! This module contains an implementation of Herbert Kociemba's two-phase solver.
+//! See [`Solver`] for more information
+
 use {
     crate::{
         alg::{Alg, Move},
