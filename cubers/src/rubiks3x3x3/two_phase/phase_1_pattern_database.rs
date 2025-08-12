@@ -365,24 +365,23 @@ impl Phase1PatternDatabase {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
+pub(crate) mod tests {
+    use {super::*, std::sync::LazyLock};
 
-    // We only have a single test because initializing the pattern database is expensive.
-    #[ignore = "slow"]
+    /// Initialization of the pattern database takes a long time.
+    /// We use a single global instance for testing.
+    pub static INSTANCE: LazyLock<Phase1PatternDatabase> =
+        LazyLock::new(|| Phase1PatternDatabase::new(&MoveTable::new()));
+
     #[test]
-    fn combined_tests() {
-        // ------- initialization ------- //
+    fn solved_state_at_distance_0() {
+        assert_eq!(INSTANCE.distance(0, 0, 0), 0);
+    }
 
-        let move_table = MoveTable::new();
-        let pattern_db = Phase1PatternDatabase::new(&move_table);
+    #[test]
+    fn distribution() {
+        let pattern_db = &INSTANCE;
 
-        // ------- test: solved state at distance 0 ------- //
-
-        assert_eq!(pattern_db.distance(0, 0, 0), 0);
-
-        // ------- test: distribution of distance mod 3 ------- //
-        //
         // We check distance mod 3 because that is what we actually store in the pattern database
         // and is therefore much faster to check.
 

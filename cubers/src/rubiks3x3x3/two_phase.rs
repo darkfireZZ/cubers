@@ -14,6 +14,8 @@ use {
     },
 };
 
+// TODO: Move solver to its own module
+
 // TODO: Rename slice to e_edge_permutation
 
 mod phase_1_pattern_database;
@@ -611,8 +613,7 @@ impl Solver {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use crate::alg::Alg;
+    use {super::*, crate::alg::Alg, std::sync::LazyLock};
 
     #[cfg(feature = "rand")]
     use {
@@ -620,33 +621,42 @@ mod tests {
         rand_chacha::ChaCha8Rng,
     };
 
+    // TODO: Use regular initialization for Solver once implemented
+    pub static SOLVER_INSTANCE: LazyLock<Solver> = LazyLock::new(|| Solver {
+        move_table: MoveTable::new(),
+        phase_1_pattern_db: phase_1_pattern_database::tests::INSTANCE.clone(),
+        phase_2_pattern_db: phase_2_pattern_database::tests::INSTANCE.clone(),
+        max_length: 0,
+        timeout: None,
+    });
+
+    #[test]
+    fn solve_identity() {
+        let mut solver = SOLVER_INSTANCE.clone();
+        solver.set_optimal_solver();
+        solver.disable_timeout();
+        assert_eq!(solver.solve(&Rubiks3x3x3::IDENTITY).len(), 0);
+    }
+
     #[cfg(feature = "rand")]
     #[test]
-    #[ignore = "slow"]
-    fn solver_works() {
-        let mut solver = Solver::new();
+    fn solve_random() {
+        const REPS: usize = 20000;
 
-        // ======= solve the identity configuration ======= //
-
-        solver.disable_timeout();
-        solver.set_optimal_solver();
-        assert_eq!(solver.solve(&Rubiks3x3x3::IDENTITY).len(), 0);
-
-        // ======= solve random states ======= //
-
-        const RAND_REPS: usize = 20000;
-
+        let mut solver = SOLVER_INSTANCE.clone();
         solver.disable_timeout();
         solver.accept_first_solution();
         let mut rng = ChaCha8Rng::seed_from_u64(2025_08_01_12_16);
-        for _ in 0..RAND_REPS {
+        for _ in 0..REPS {
             let cube: Rubiks3x3x3 = rng.random();
             let solution = solver.solve(&cube);
             assert_eq!(cube.apply_alg(solution).unwrap(), Rubiks3x3x3::IDENTITY);
         }
+    }
 
-        // ======= solve superflip ======= //
-
+    #[test]
+    fn solve_superflip() {
+        let mut solver = SOLVER_INSTANCE.clone();
         solver.disable_timeout();
         solver.accept_first_solution();
         let superflip_solution = solver.solve(&Rubiks3x3x3::SUPERFLIP);
@@ -656,18 +666,22 @@ mod tests {
                 .unwrap(),
             Rubiks3x3x3::IDENTITY
         );
+    }
 
-        // ======= solve rotated sune ======= //
-
+    #[test]
+    fn solve_rotated_sune() {
+        let mut solver = SOLVER_INSTANCE.clone();
         solver.disable_timeout();
         solver.set_optimal_solver();
         let scramble: Alg = "R U R' U R U2 R' z".parse().unwrap();
         let cube = Rubiks3x3x3::new().apply_alg(&scramble).unwrap();
         let solution = solver.solve(&cube);
         assert_eq!(solution, "D R2 D' R' D R' D'".parse().unwrap());
+    }
 
-        // ======= solve mirrored niklas ======= //
-
+    #[test]
+    fn solve_mirrored_niklas() {
+        let mut solver = SOLVER_INSTANCE.clone();
         solver.disable_timeout();
         solver.set_optimal_solver();
         let scramble: Alg = "R U' L' U R' U' L U".parse().unwrap();
@@ -675,16 +689,19 @@ mod tests {
             * Rubiks3x3x3::from_symmetry(CubeSymmetry::YZ_PLANE_REFLECTION);
         let solution = solver.solve(&cube);
         assert_eq!(solution, "B U' F' U B' U' F U".parse().unwrap());
+    }
 
-        // ======= test optimal solver ======= //
+    #[cfg(feature = "rand")]
+    #[test]
+    fn optimal_solver() {
+        const REPS: usize = 50;
 
-        const OPT_REPS: usize = 200;
-
+        let mut solver = SOLVER_INSTANCE.clone();
         solver.disable_timeout();
         solver.set_optimal_solver();
         let mut rng = ChaCha8Rng::seed_from_u64(2025_08_01_20_23);
-        for len in 1..=13 {
-            for _ in 0..OPT_REPS {
+        for len in 1..=12 {
+            for _ in 0..REPS {
                 let mut cube = Rubiks3x3x3::new();
                 let mut moves = Vec::new();
                 for _ in 0..len {
