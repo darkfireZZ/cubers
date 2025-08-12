@@ -25,6 +25,8 @@ const LIMIT_PHASE_2_LENGTH: usize = 13;
 
 const MAX_SOLUTION_LENGTH: usize = MAX_PHASE_1_LENGTH + LIMIT_PHASE_2_LENGTH;
 
+const NO_SOLUTION_FOUND: usize = usize::MAX;
+
 const MOVES: [Move; rubiks3x3x3::NUM_MOVES] = [
     Move::U1,
     Move::U2,
@@ -193,9 +195,9 @@ impl Solver {
         }
 
         let mut shortest_solution = [0; MAX_SOLUTION_LENGTH];
-        let mut shortest_solution_len = usize::MAX;
+        let mut shortest_solution_len = NO_SOLUTION_FOUND;
         let mut moves_buffer = [0; MAX_SOLUTION_LENGTH];
-        let mut prev_shortest_solution_len = usize::MAX;
+        let mut prev_shortest_solution_len = NO_SOLUTION_FOUND;
         let mut shortest_solution_sym = 6;
         'outer: for phase_1_length in min_distance_phase_1..=rubiks3x3x3::MAX_SOLUTION_LENGTH {
             // TODO: Is this check even necessary?
@@ -232,13 +234,13 @@ impl Solver {
                 if result == Phase1Result::Stop {
                     break 'outer;
                 }
-                if (shortest_solution_len != usize::MAX) && self.time_expired(start_time) {
+                if (shortest_solution_len != NO_SOLUTION_FOUND) && self.time_expired(start_time) {
                     break 'outer;
                 }
             }
         }
 
-        debug_assert_ne!(shortest_solution_len, usize::MAX);
+        debug_assert_ne!(shortest_solution_len, NO_SOLUTION_FOUND);
 
         let mut solution = Alg::from_moves(
             shortest_solution[..shortest_solution_len]
@@ -355,8 +357,7 @@ impl Solver {
                 }
             }
 
-            // TODO: Replace usize::MAX with a constant
-            if (*shortest_solution_len != usize::MAX) && self.time_expired(start_time) {
+            if (*shortest_solution_len != NO_SOLUTION_FOUND) && self.time_expired(start_time) {
                 return Phase1Result::Stop;
             }
         } else {
