@@ -3,10 +3,7 @@
 //! This module contains an implementation of Herbert Kociemba's two-phase solver.
 //! See [`Solver`] for more information
 
-use crate::{
-    alg::Move,
-    rubiks3x3x3::{self, Rubiks3x3x3},
-};
+use crate::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
 
 mod move_table;
 pub use move_table::MoveTable;
@@ -27,7 +24,12 @@ const MAX_PHASE_2_LENGTH: usize = 18;
 const LIMIT_PHASE_2_LENGTH: usize = 13;
 const MAX_SOLUTION_LENGTH: usize = MAX_PHASE_1_LENGTH + LIMIT_PHASE_2_LENGTH;
 
+const NUM_MOVES_PHASE_1: usize = 18;
 const NUM_MOVES_PHASE_2: usize = 10;
+
+const NUM_CORNER_PERMUTATIONS: usize = 40320;
+const NUM_CORNER_ORIENTATIONS: usize = 2187;
+const NUM_EDGE_ORIENTATIONS: usize = 2048;
 
 fn phase_2_move_to_phase_1_move_index(phase_2_mov: usize) -> usize {
     match phase_2_mov {
@@ -45,8 +47,7 @@ fn phase_2_move_to_phase_1_move_index(phase_2_mov: usize) -> usize {
     }
 }
 
-// TODO: This constant should probably be defined somewhere else
-const MOVES: [Move; rubiks3x3x3::NUM_MOVES] = [
+const MOVES: [Move; NUM_MOVES_PHASE_1] = [
     Move::U1,
     Move::U2,
     Move::U3,
@@ -65,6 +66,27 @@ const MOVES: [Move; rubiks3x3x3::NUM_MOVES] = [
     Move::B1,
     Move::B2,
     Move::B3,
+];
+
+const MOVES_PHASE_1: [Rubiks3x3x3; NUM_MOVES_PHASE_1] = [
+    Rubiks3x3x3::U1,
+    Rubiks3x3x3::U2,
+    Rubiks3x3x3::U3,
+    Rubiks3x3x3::R1,
+    Rubiks3x3x3::R2,
+    Rubiks3x3x3::R3,
+    Rubiks3x3x3::F1,
+    Rubiks3x3x3::F2,
+    Rubiks3x3x3::F3,
+    Rubiks3x3x3::D1,
+    Rubiks3x3x3::D2,
+    Rubiks3x3x3::D3,
+    Rubiks3x3x3::L1,
+    Rubiks3x3x3::L2,
+    Rubiks3x3x3::L3,
+    Rubiks3x3x3::B1,
+    Rubiks3x3x3::B2,
+    Rubiks3x3x3::B3,
 ];
 
 const MOVES_PHASE_2: [Rubiks3x3x3; NUM_MOVES_PHASE_2] = [

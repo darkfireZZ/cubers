@@ -1,6 +1,6 @@
 use {
     crate::rubiks3x3x3::{
-        self, index_mappings,
+        index_mappings,
         two_phase::{self, MoveTable},
     },
     std::sync::Arc,
@@ -16,7 +16,7 @@ pub struct CornerSlicePatternDatabase {
 
 impl CornerSlicePatternDatabase {
     const COUNT: usize =
-        rubiks3x3x3::NUM_CORNER_PERMUTATIONS * index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2;
+        two_phase::NUM_CORNER_PERMUTATIONS * index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2;
 
     pub fn new(move_table: &MoveTable) -> Self {
         let mut table = vec![UNINITIALIZED; Self::COUNT];
@@ -26,7 +26,7 @@ impl CornerSlicePatternDatabase {
         // TODO: Figure out max depth and replace done with max depth.
         while done != Self::COUNT {
             let mut index = 0;
-            for corner_permutation in 0..rubiks3x3x3::NUM_CORNER_PERMUTATIONS {
+            for corner_permutation in 0..two_phase::NUM_CORNER_PERMUTATIONS {
                 for e_edge_permutation in 0..index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2 {
                     if table[index] == depth - 1 {
                         for phase_2_mov in 0..two_phase::NUM_MOVES_PHASE_2 {
@@ -58,7 +58,7 @@ impl CornerSlicePatternDatabase {
     }
 
     pub fn distance(&self, corner_permutation: usize, e_edge_permutation: usize) -> usize {
-        debug_assert!(corner_permutation < rubiks3x3x3::NUM_CORNER_PERMUTATIONS);
+        debug_assert!(corner_permutation < two_phase::NUM_CORNER_PERMUTATIONS);
         debug_assert!(e_edge_permutation < index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2);
         self.table[corner_permutation * index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2
             + e_edge_permutation] as usize

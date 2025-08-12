@@ -2,10 +2,13 @@ use {
     crate::{
         groups::{Orientation, Permutation},
         rubiks3x3x3::{
-            self, Corners, Edges, MOVES, NUM_CORNER_ORIENTATIONS, NUM_CORNER_PERMUTATIONS,
-            NUM_EDGE_ORIENTATIONS, edges,
+            self, Corners, Edges, edges,
             index_mappings::{
-                self, NUM_D_EDGE_PERMUTATIONS, NUM_E_EDGE_PERMUTATIONS, NUM_U_EDGE_PERMUTATIONS,
+                // TODO: Don't import these constants
+                self,
+                NUM_D_EDGE_PERMUTATIONS,
+                NUM_E_EDGE_PERMUTATIONS,
+                NUM_U_EDGE_PERMUTATIONS,
                 NUM_UD_EDGE_PERMUTATIONS,
             },
             two_phase,
@@ -48,66 +51,67 @@ impl MoveTable {
     pub fn new() -> Self {
         let mut corners = Corners::IDENTITY;
         let mut corner_orientation_table =
-            vec![0; NUM_CORNER_ORIENTATIONS * rubiks3x3x3::NUM_MOVES];
-        for orientation in 0..NUM_CORNER_ORIENTATIONS {
-            for move_idx in 0..rubiks3x3x3::NUM_MOVES {
+            vec![0; two_phase::NUM_CORNER_ORIENTATIONS * two_phase::NUM_MOVES_PHASE_1];
+        for orientation in 0..two_phase::NUM_CORNER_ORIENTATIONS {
+            for move_idx in 0..two_phase::NUM_MOVES_PHASE_1 {
                 corners.orientation = Orientation::from_index(orientation);
-                corners *= MOVES[move_idx].corners;
-                corner_orientation_table[orientation * rubiks3x3x3::NUM_MOVES + move_idx] =
+                corners *= two_phase::MOVES_PHASE_1[move_idx].corners;
+                corner_orientation_table[orientation * two_phase::NUM_MOVES_PHASE_1 + move_idx] =
                     corners.orientation.to_index() as u16;
             }
         }
 
         let mut edges = Edges::IDENTITY;
-        let mut edge_orientation_table = vec![0; NUM_EDGE_ORIENTATIONS * rubiks3x3x3::NUM_MOVES];
-        for orientation in 0..NUM_EDGE_ORIENTATIONS {
-            for move_idx in 0..rubiks3x3x3::NUM_MOVES {
+        let mut edge_orientation_table =
+            vec![0; two_phase::NUM_EDGE_ORIENTATIONS * two_phase::NUM_MOVES_PHASE_1];
+        for orientation in 0..two_phase::NUM_EDGE_ORIENTATIONS {
+            for move_idx in 0..two_phase::NUM_MOVES_PHASE_1 {
                 edges.orientation = Orientation::from_index(orientation);
-                edges *= MOVES[move_idx].edges;
-                edge_orientation_table[orientation * rubiks3x3x3::NUM_MOVES + move_idx] =
+                edges *= two_phase::MOVES_PHASE_1[move_idx].edges;
+                edge_orientation_table[orientation * two_phase::NUM_MOVES_PHASE_1 + move_idx] =
                     edges.orientation.to_index() as u16;
             }
         }
 
         let mut edges = Edges::IDENTITY;
         let mut e_edge_permutation_table =
-            vec![0; NUM_E_EDGE_PERMUTATIONS * rubiks3x3x3::NUM_MOVES];
+            vec![0; NUM_E_EDGE_PERMUTATIONS * two_phase::NUM_MOVES_PHASE_1];
         for permutation in 0..NUM_E_EDGE_PERMUTATIONS {
-            for move_idx in 0..rubiks3x3x3::NUM_MOVES {
+            for move_idx in 0..two_phase::NUM_MOVES_PHASE_1 {
                 edges.set_e_edge_permutation_index(permutation);
-                edges *= MOVES[move_idx].edges;
-                e_edge_permutation_table[permutation * rubiks3x3x3::NUM_MOVES + move_idx] =
+                edges *= two_phase::MOVES_PHASE_1[move_idx].edges;
+                e_edge_permutation_table[permutation * two_phase::NUM_MOVES_PHASE_1 + move_idx] =
                     edges.get_e_edge_permutation_index() as u16;
             }
         }
 
         let mut edges = Edges::IDENTITY;
         let mut u_edge_permutation_table =
-            vec![0; NUM_U_EDGE_PERMUTATIONS * rubiks3x3x3::NUM_MOVES];
+            vec![0; NUM_U_EDGE_PERMUTATIONS * two_phase::NUM_MOVES_PHASE_1];
         for permutation in 0..NUM_U_EDGE_PERMUTATIONS {
-            for move_idx in 0..rubiks3x3x3::NUM_MOVES {
+            for move_idx in 0..two_phase::NUM_MOVES_PHASE_1 {
                 edges.set_u_edge_permutation_index(permutation);
-                edges *= MOVES[move_idx].edges;
-                u_edge_permutation_table[permutation * rubiks3x3x3::NUM_MOVES + move_idx] =
+                edges *= two_phase::MOVES_PHASE_1[move_idx].edges;
+                u_edge_permutation_table[permutation * two_phase::NUM_MOVES_PHASE_1 + move_idx] =
                     edges.get_u_edge_permutation_index() as u16;
             }
         }
 
         let mut edges = Edges::IDENTITY;
         let mut d_edge_permutation_table =
-            vec![0; NUM_D_EDGE_PERMUTATIONS * rubiks3x3x3::NUM_MOVES];
+            vec![0; NUM_D_EDGE_PERMUTATIONS * two_phase::NUM_MOVES_PHASE_1];
         for permutation in 0..NUM_D_EDGE_PERMUTATIONS {
-            for move_idx in 0..rubiks3x3x3::NUM_MOVES {
+            for move_idx in 0..two_phase::NUM_MOVES_PHASE_1 {
                 edges.set_d_edge_permutation_index(permutation);
-                edges *= MOVES[move_idx].edges;
-                d_edge_permutation_table[permutation * rubiks3x3x3::NUM_MOVES + move_idx] =
+                edges *= two_phase::MOVES_PHASE_1[move_idx].edges;
+                d_edge_permutation_table[permutation * two_phase::NUM_MOVES_PHASE_1 + move_idx] =
                     edges.get_d_edge_permutation_index() as u16;
             }
         }
 
         let mut edges = Edges::IDENTITY;
         let mut ud_edge_permutation_table =
-            vec![0; NUM_UD_EDGE_PERMUTATIONS * rubiks3x3x3::NUM_MOVES];
+            vec![0; NUM_UD_EDGE_PERMUTATIONS * two_phase::NUM_MOVES_PHASE_1];
         for permutation in 0..NUM_UD_EDGE_PERMUTATIONS {
             for move_idx in 0..two_phase::NUM_MOVES_PHASE_2 {
                 edges.set_ud_edge_permutation_index(permutation);
@@ -119,12 +123,12 @@ impl MoveTable {
 
         let mut corners = Corners::IDENTITY;
         let mut corner_permutation_table =
-            vec![0; NUM_CORNER_PERMUTATIONS * rubiks3x3x3::NUM_MOVES];
-        for permutation in 0..NUM_CORNER_PERMUTATIONS {
-            for move_idx in 0..rubiks3x3x3::NUM_MOVES {
+            vec![0; two_phase::NUM_CORNER_PERMUTATIONS * two_phase::NUM_MOVES_PHASE_1];
+        for permutation in 0..two_phase::NUM_CORNER_PERMUTATIONS {
+            for move_idx in 0..two_phase::NUM_MOVES_PHASE_1 {
                 corners.permutation = Permutation::from_index(permutation);
-                corners *= MOVES[move_idx].corners;
-                corner_permutation_table[permutation * rubiks3x3x3::NUM_MOVES + move_idx] =
+                corners *= two_phase::MOVES_PHASE_1[move_idx].corners;
+                corner_permutation_table[permutation * two_phase::NUM_MOVES_PHASE_1 + move_idx] =
                     corners.permutation.to_index() as u16;
             }
         }
@@ -174,33 +178,33 @@ impl MoveTable {
     }
 
     pub(crate) fn apply_move_corner_orientation(&self, orientation: usize, mov: usize) -> usize {
-        debug_assert!(orientation < NUM_CORNER_ORIENTATIONS);
-        debug_assert!(mov < rubiks3x3x3::NUM_MOVES);
-        self.corner_orientation_table[orientation * rubiks3x3x3::NUM_MOVES + mov] as usize
+        debug_assert!(orientation < two_phase::NUM_CORNER_ORIENTATIONS);
+        debug_assert!(mov < two_phase::NUM_MOVES_PHASE_1);
+        self.corner_orientation_table[orientation * two_phase::NUM_MOVES_PHASE_1 + mov] as usize
     }
 
     pub(crate) fn apply_move_edge_orientation(&self, orientation: usize, mov: usize) -> usize {
-        debug_assert!(orientation < NUM_EDGE_ORIENTATIONS);
-        debug_assert!(mov < rubiks3x3x3::NUM_MOVES);
-        self.edge_orientation_table[orientation * rubiks3x3x3::NUM_MOVES + mov] as usize
+        debug_assert!(orientation < two_phase::NUM_EDGE_ORIENTATIONS);
+        debug_assert!(mov < two_phase::NUM_MOVES_PHASE_1);
+        self.edge_orientation_table[orientation * two_phase::NUM_MOVES_PHASE_1 + mov] as usize
     }
 
     pub(crate) fn apply_move_e_edge_permutation(&self, permutation: usize, mov: usize) -> usize {
         debug_assert!(permutation < NUM_E_EDGE_PERMUTATIONS);
-        debug_assert!(mov < rubiks3x3x3::NUM_MOVES);
-        self.e_edge_permutation_table[permutation * rubiks3x3x3::NUM_MOVES + mov] as usize
+        debug_assert!(mov < two_phase::NUM_MOVES_PHASE_1);
+        self.e_edge_permutation_table[permutation * two_phase::NUM_MOVES_PHASE_1 + mov] as usize
     }
 
     pub(crate) fn apply_move_u_edge_permutation(&self, permutation: u16, mov: usize) -> u16 {
         debug_assert!((permutation as usize) < NUM_U_EDGE_PERMUTATIONS);
-        debug_assert!(mov < rubiks3x3x3::NUM_MOVES);
-        self.u_edge_permutation_table[(permutation as usize) * rubiks3x3x3::NUM_MOVES + mov]
+        debug_assert!(mov < two_phase::NUM_MOVES_PHASE_1);
+        self.u_edge_permutation_table[(permutation as usize) * two_phase::NUM_MOVES_PHASE_1 + mov]
     }
 
     pub(crate) fn apply_move_d_edge_permutation(&self, permutation: u16, mov: usize) -> u16 {
         debug_assert!((permutation as usize) < NUM_D_EDGE_PERMUTATIONS);
-        debug_assert!(mov < rubiks3x3x3::NUM_MOVES);
-        self.d_edge_permutation_table[(permutation as usize) * rubiks3x3x3::NUM_MOVES + mov]
+        debug_assert!(mov < two_phase::NUM_MOVES_PHASE_1);
+        self.d_edge_permutation_table[(permutation as usize) * two_phase::NUM_MOVES_PHASE_1 + mov]
     }
 
     pub(crate) fn combine_u_and_d_edge_permutation(
@@ -217,9 +221,9 @@ impl MoveTable {
     }
 
     pub(crate) fn apply_move_corner_permutation(&self, permutation: usize, mov: usize) -> usize {
-        debug_assert!(permutation < NUM_CORNER_PERMUTATIONS);
-        debug_assert!(mov < rubiks3x3x3::NUM_MOVES);
-        self.corner_permutation_table[permutation * rubiks3x3x3::NUM_MOVES + mov] as usize
+        debug_assert!(permutation < two_phase::NUM_CORNER_PERMUTATIONS);
+        debug_assert!(mov < two_phase::NUM_MOVES_PHASE_1);
+        self.corner_permutation_table[permutation * two_phase::NUM_MOVES_PHASE_1 + mov] as usize
     }
 
     pub(crate) fn apply_phase_2_move_corner_permutation(
@@ -227,7 +231,7 @@ impl MoveTable {
         permutation: usize,
         phase_2_mov: usize,
     ) -> usize {
-        debug_assert!(permutation < NUM_CORNER_PERMUTATIONS);
+        debug_assert!(permutation < two_phase::NUM_CORNER_PERMUTATIONS);
         debug_assert!(phase_2_mov < two_phase::NUM_MOVES_PHASE_2);
         let phase_1_mov = two_phase::phase_2_move_to_phase_1_move_index(phase_2_mov);
         self.apply_move_corner_permutation(permutation, phase_1_mov)

@@ -2,7 +2,7 @@ use {
     crate::{
         groups::{CubeSymmetry, Permutation},
         rubiks3x3x3::{
-            self, Rubiks3x3x3, index_mappings,
+            Rubiks3x3x3, index_mappings,
             two_phase::{self, MoveTable},
         },
         utils,
@@ -199,7 +199,7 @@ impl Phase2PatternDatabase {
     }
 
     fn coords_to_index(&self, corner_permutation: usize, ud_edge_permutation: usize) -> usize {
-        debug_assert!(corner_permutation < rubiks3x3x3::NUM_CORNER_PERMUTATIONS);
+        debug_assert!(corner_permutation < two_phase::NUM_CORNER_PERMUTATIONS);
         debug_assert!(ud_edge_permutation < index_mappings::NUM_UD_EDGE_PERMUTATIONS);
 
         let corner_permutation_class = self

@@ -380,7 +380,7 @@ impl Solver {
                 return Phase1Result::Stop;
             }
         } else {
-            for mov in 0..rubiks3x3x3::NUM_MOVES {
+            for mov in 0..two_phase::NUM_MOVES_PHASE_1 {
                 // TODO: This does seem to provide some speedup, especially for longer searches.
                 // However, it needs to be reevalutated later when other optimizations have been
                 // implemented.

@@ -1,7 +1,7 @@
 use {
     crate::{
         groups::{CubeSymmetry, Permutation},
-        rubiks3x3x3::{self, Corners, Rubiks3x3x3},
+        rubiks3x3x3::{Corners, Rubiks3x3x3, two_phase},
     },
     std::sync::Arc,
 };
@@ -19,10 +19,10 @@ pub struct CornerPermutationSymmetryReductionTable {
 
 impl CornerPermutationSymmetryReductionTable {
     pub fn new() -> Self {
-        let mut class: Arc<[u16]> = Arc::from(vec![INVALID; rubiks3x3x3::NUM_CORNER_PERMUTATIONS]);
+        let mut class: Arc<[u16]> = Arc::from(vec![INVALID; two_phase::NUM_CORNER_PERMUTATIONS]);
         let class_table = Arc::get_mut(&mut class).expect("no other references");
 
-        let mut symmetry: Arc<[u8]> = Arc::from(vec![0; rubiks3x3x3::NUM_CORNER_PERMUTATIONS]);
+        let mut symmetry: Arc<[u8]> = Arc::from(vec![0; two_phase::NUM_CORNER_PERMUTATIONS]);
         let symmetry_table = Arc::get_mut(&mut symmetry).expect("no other references");
 
         let mut representant: Arc<[u16]> =
@@ -33,7 +33,7 @@ impl CornerPermutationSymmetryReductionTable {
 
         let mut class_idx = 0;
         let mut corners = Corners::IDENTITY;
-        for corner_permutation in 0..rubiks3x3x3::NUM_CORNER_PERMUTATIONS {
+        for corner_permutation in 0..two_phase::NUM_CORNER_PERMUTATIONS {
             if class_table[corner_permutation] != INVALID {
                 continue;
             }
@@ -64,12 +64,12 @@ impl CornerPermutationSymmetryReductionTable {
     }
 
     pub(crate) fn symmetry_class(&self, corner_permutation: usize) -> usize {
-        debug_assert!(corner_permutation < rubiks3x3x3::NUM_CORNER_PERMUTATIONS);
+        debug_assert!(corner_permutation < two_phase::NUM_CORNER_PERMUTATIONS);
         self.class[corner_permutation] as usize
     }
 
     pub(crate) fn d4h_symmetry_index(&self, corner_permutation: usize) -> u8 {
-        debug_assert!(corner_permutation < rubiks3x3x3::NUM_CORNER_PERMUTATIONS);
+        debug_assert!(corner_permutation < two_phase::NUM_CORNER_PERMUTATIONS);
         self.symmetry[corner_permutation]
     }
 

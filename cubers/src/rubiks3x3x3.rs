@@ -38,11 +38,6 @@ pub mod two_phase;
 
 mod index_mappings;
 
-const NUM_CORNER_PERMUTATIONS: usize = 40320;
-const NUM_CORNER_ORIENTATIONS: usize = 2187;
-const NUM_EDGE_ORIENTATIONS: usize = 2048;
-const NUM_MOVES: usize = 18;
-
 // TODO: See that these constants are used everywhere instead of 8 or 12.
 pub(crate) const NUM_CORNERS: usize = 8;
 pub(crate) const NUM_EDGES: usize = 12;
@@ -50,27 +45,6 @@ pub(crate) const NUM_EDGES: usize = 12;
 // TODO: Improve documentation
 /// God's number for the 3x3x3 Rubik's Cube in the half turn metric.
 pub const MAX_SOLUTION_LENGTH: usize = 20;
-
-const MOVES: [Rubiks3x3x3; NUM_MOVES] = [
-    Rubiks3x3x3::U1,
-    Rubiks3x3x3::U2,
-    Rubiks3x3x3::U3,
-    Rubiks3x3x3::R1,
-    Rubiks3x3x3::R2,
-    Rubiks3x3x3::R3,
-    Rubiks3x3x3::F1,
-    Rubiks3x3x3::F2,
-    Rubiks3x3x3::F3,
-    Rubiks3x3x3::D1,
-    Rubiks3x3x3::D2,
-    Rubiks3x3x3::D3,
-    Rubiks3x3x3::L1,
-    Rubiks3x3x3::L2,
-    Rubiks3x3x3::L3,
-    Rubiks3x3x3::B1,
-    Rubiks3x3x3::B2,
-    Rubiks3x3x3::B3,
-];
 
 // TODO: Add documentation
 // TODO: Implement from facelet string

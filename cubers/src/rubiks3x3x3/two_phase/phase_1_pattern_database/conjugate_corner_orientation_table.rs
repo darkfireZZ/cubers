@@ -1,7 +1,7 @@
 use {
     crate::{
         groups::{CubeSymmetry, Orientation},
-        rubiks3x3x3::{self, Rubiks3x3x3},
+        rubiks3x3x3::{Rubiks3x3x3, two_phase},
     },
     std::sync::Arc,
 };
@@ -16,8 +16,8 @@ impl ConjugateCornerOrientationTable {
         let d4h_subgroup = CubeSymmetry::d4h_subgroup();
         let mut cube = Rubiks3x3x3::IDENTITY;
         let mut table =
-            vec![0; rubiks3x3x3::NUM_CORNER_ORIENTATIONS * CubeSymmetry::ORDER_D4H_SUBGROUP];
-        for co_idx in 0..rubiks3x3x3::NUM_CORNER_ORIENTATIONS {
+            vec![0; two_phase::NUM_CORNER_ORIENTATIONS * CubeSymmetry::ORDER_D4H_SUBGROUP];
+        for co_idx in 0..two_phase::NUM_CORNER_ORIENTATIONS {
             cube.corners.orientation = Orientation::from_index(co_idx);
             for sym_idx in 0..CubeSymmetry::ORDER_D4H_SUBGROUP {
                 let sym = d4h_subgroup[sym_idx];
@@ -35,7 +35,7 @@ impl ConjugateCornerOrientationTable {
 
     // TODO: should d4h_symmetry_index be a usize?
     pub fn conjugate(&self, corner_orientation: usize, d4h_symmetry_index: u8) -> usize {
-        debug_assert!(corner_orientation < rubiks3x3x3::NUM_CORNER_ORIENTATIONS);
+        debug_assert!(corner_orientation < two_phase::NUM_CORNER_ORIENTATIONS);
         debug_assert!((d4h_symmetry_index as usize) < CubeSymmetry::ORDER_D4H_SUBGROUP);
         self.table
             [corner_orientation * CubeSymmetry::ORDER_D4H_SUBGROUP + (d4h_symmetry_index as usize)]

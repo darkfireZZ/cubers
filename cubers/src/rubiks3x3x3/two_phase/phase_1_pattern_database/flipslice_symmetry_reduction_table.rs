@@ -1,13 +1,13 @@
 use {
     crate::{
         groups::{CubeSymmetry, Orientation},
-        rubiks3x3x3::{self, Edges, Rubiks3x3x3, index_mappings},
+        rubiks3x3x3::{Edges, Rubiks3x3x3, index_mappings, two_phase},
     },
     std::sync::Arc,
 };
 
 pub const NUM_FLIPSLICE_POSITIONS: usize =
-    rubiks3x3x3::NUM_EDGE_ORIENTATIONS * index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_1;
+    two_phase::NUM_EDGE_ORIENTATIONS * index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_1;
 pub const NUM_FLIPSLICE_SYMMETRY_CLASSES: usize = 64430;
 
 const INVALID: u16 = u16::MAX;
@@ -38,9 +38,8 @@ impl FlipsliceSymmetryReductionTable {
             edges.set_e_edge_permutation_index(
                 e_edge_permutation * index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2,
             );
-            for edge_orientation in 0..rubiks3x3x3::NUM_EDGE_ORIENTATIONS {
-                let idx =
-                    e_edge_permutation * rubiks3x3x3::NUM_EDGE_ORIENTATIONS + edge_orientation;
+            for edge_orientation in 0..two_phase::NUM_EDGE_ORIENTATIONS {
+                let idx = e_edge_permutation * two_phase::NUM_EDGE_ORIENTATIONS + edge_orientation;
                 if class_table[idx] != INVALID {
                     continue;
                 }
@@ -60,7 +59,7 @@ impl FlipsliceSymmetryReductionTable {
                         let new_e_edge_permutation = conj_cube.get_e_edge_permutation_index()
                             / index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2;
                         let new_edge_orientation = conj_cube.orientation.to_index();
-                        new_e_edge_permutation * rubiks3x3x3::NUM_EDGE_ORIENTATIONS
+                        new_e_edge_permutation * two_phase::NUM_EDGE_ORIENTATIONS
                             + new_edge_orientation
                     };
                     if class_table[new_idx] == INVALID {
