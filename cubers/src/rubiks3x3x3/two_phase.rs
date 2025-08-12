@@ -139,6 +139,7 @@ impl Solver {
 
     // TODO: Document more
     /// Initialize a new solver.
+    #[allow(clippy::new_without_default)]
     pub fn new() -> Self {
         let move_table = MoveTable::new();
 
@@ -354,6 +355,7 @@ impl Solver {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn search_phase_1(
         &self,
         cube: &Rubiks3x3x3,
@@ -414,8 +416,7 @@ impl Solver {
             }
             let ud_edge_permutation = self
                 .move_table
-                .combine_u_and_d_edge_permutation(u_edge_permutation, d_edge_permutation)
-                as usize;
+                .combine_u_and_d_edge_permutation(u_edge_permutation, d_edge_permutation);
 
             let distance_phase_2 = self
                 .phase_2_pattern_db
@@ -431,7 +432,6 @@ impl Solver {
                     distance_phase_2,
                     depth,
                     length,
-                    start_time,
                 );
 
                 if solution_found {
@@ -463,10 +463,8 @@ impl Solver {
                 // phase 1 state consists of only phase 2 moves.
                 // Therefore, if phase 1 is already solved and there are less than 5 moves
                 // remaining, all moves must be phase 2 moves which we can explore in phase 2.
-                if distance == 0 {
-                    if phase_1_length - depth < 5 {
-                        return Phase1Result::Continue;
-                    }
+                if (distance == 0) && (phase_1_length - depth < 5) {
+                    return Phase1Result::Continue;
                 }
 
                 if depth > 0 {
@@ -524,6 +522,7 @@ impl Solver {
         Phase1Result::Continue
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn search_phase_2(
         &self,
         solution: &mut [u8],
@@ -534,7 +533,6 @@ impl Solver {
         depth: usize,
         length: usize,
         // TODO: Don't pass start time here?
-        start_time: Instant,
     ) -> bool {
         if (depth == length) && (slice == 0) {
             // If we are here, phase 2 is solved
@@ -599,7 +597,6 @@ impl Solver {
                     new_distance,
                     depth + 1,
                     length,
-                    start_time,
                 );
                 if solution_found {
                     return true;

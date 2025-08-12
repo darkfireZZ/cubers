@@ -127,6 +127,10 @@ impl Alg {
     }
 
     /// Returns the number of moves in the [`Alg`].
+    #[allow(
+        clippy::len_without_is_empty,
+        reason = "is_empty is not very useful for an alg"
+    )]
     pub fn len(&self) -> usize {
         self.moves.len()
     }

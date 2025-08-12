@@ -94,10 +94,7 @@ impl Edges {
         let mut a = idx / 24; // Location
         let mut permutation = [usize::MAX; 12]; // Invalidate all edge positions
 
-        let slice_edges: [usize; 4] = Permutation::from_index(b)
-            .as_array()
-            .clone()
-            .map(|i| i + edges::FR);
+        let slice_edges: [usize; 4] = Permutation::from_index(b).as_array().map(|i| i + edges::FR);
 
         // Set the slice edges
         let mut x = 4;
@@ -165,7 +162,7 @@ impl Edges {
         let mut a = idx / 24; // Location
         let mut permutation = [usize::MAX; 12]; // Invalidate all edge positions
 
-        let u_layer_edges: [usize; 4] = Permutation::from_index(b).as_array().clone();
+        let u_layer_edges: [usize; 4] = *Permutation::from_index(b).as_array();
 
         // Set the U-layer edges
         let mut x = 4;
@@ -232,10 +229,8 @@ impl Edges {
         let mut a = idx / 24; // Location
         let mut permutation = [usize::MAX; 12]; // Invalidate all edge positions
 
-        let d_layer_edges: [usize; 4] = Permutation::from_index(b)
-            .as_array()
-            .clone()
-            .map(|i| i + edges::DR);
+        let d_layer_edges: [usize; 4] =
+            Permutation::from_index(b).as_array().map(|i| i + edges::DR);
 
         // Set the D-layer edges
         let mut x = 4;

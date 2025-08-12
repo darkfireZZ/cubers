@@ -177,7 +177,7 @@ impl Phase2PatternDatabase {
             move_table: move_table.clone(),
             symmetry_reduction_table,
             conj_ud_edge_perm_table,
-            corner_slice_pattern_db: CornerSlicePatternDatabase::new(&move_table),
+            corner_slice_pattern_db: CornerSlicePatternDatabase::new(move_table),
             table: Arc::from(table),
         }
     }
