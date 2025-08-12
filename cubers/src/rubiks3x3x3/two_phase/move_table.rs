@@ -15,7 +15,7 @@ use {
 };
 
 // TODO: Update documentation
-/// Stores precomputed move transitions of a 3x3x3 Rubik's Cube.
+/// Stores precomputed move transitions of a 3x3x3 Rubik's Cube for the two-phase solver.
 ///
 /// By computing the results of each move on each state of the cube in advance, solvers can be sped
 /// up immensely.
