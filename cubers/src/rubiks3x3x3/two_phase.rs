@@ -245,12 +245,12 @@ impl Solver {
     }
 
     // TODO: Reduce / profile overhead for accept_first_solution solves
-    // TODO: Properly deal with rotated cubes.
     // TODO: Add example to documentation.
-    // TODO: Does this work for mirrored cubes?
     /// Find a solution to a 3x3x3 Rubik's Cube.
     pub fn solve(&self, cube: &Rubiks3x3x3) -> Alg {
         let start_time = Instant::now();
+
+        let cube = Rubiks3x3x3::from_symmetry(cube.centers.inverse()) * *cube;
 
         let sym_1 = CubeSymmetry::X1.const_mul(CubeSymmetry::Y1);
         let sym_2 = sym_1 * sym_1;
@@ -259,9 +259,9 @@ impl Solver {
         let inverse = cube.inverse();
         // TODO: Ignore symmetric cubes?
         let cubes = [
-            *cube,
-            sym_cube_1 * *cube * sym_cube_2,
-            sym_cube_2 * *cube * sym_cube_1,
+            cube,
+            sym_cube_1 * cube * sym_cube_2,
+            sym_cube_2 * cube * sym_cube_1,
             inverse,
             sym_cube_1 * inverse * sym_cube_2,
             sym_cube_2 * inverse * sym_cube_1,
@@ -659,6 +659,25 @@ mod tests {
                 .unwrap(),
             Rubiks3x3x3::IDENTITY
         );
+
+        // ======= solve rotated sune ======= //
+
+        solver.disable_timeout();
+        solver.set_optimal_solver();
+        let scramble: Alg = "R U R' U R U2 R' z".parse().unwrap();
+        let cube = Rubiks3x3x3::new().apply_alg(&scramble).unwrap();
+        let solution = solver.solve(&cube);
+        assert_eq!(solution, "D R2 D' R' D R' D'".parse().unwrap());
+
+        // ======= solve mirrored niklas ======= //
+
+        solver.disable_timeout();
+        solver.set_optimal_solver();
+        let scramble: Alg = "R U' L' U R' U' L U".parse().unwrap();
+        let cube = Rubiks3x3x3::new().apply_alg(&scramble).unwrap()
+            * Rubiks3x3x3::from_symmetry(CubeSymmetry::YZ_PLANE_REFLECTION);
+        let solution = solver.solve(&cube);
+        assert_eq!(solution, "B U' F' U B' U' F U".parse().unwrap());
 
         // ======= test optimal solver ======= //
 
