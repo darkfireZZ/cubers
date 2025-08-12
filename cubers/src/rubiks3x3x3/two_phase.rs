@@ -86,6 +86,32 @@ fn phase_2_move_to_phase_1_move_index(phase_2_mov: usize) -> usize {
     }
 }
 
+// TODO: Document more
+/// Two-phase solver
+///
+/// # Continued search
+///
+/// Even after a solution has already been found, we can continue searching for more solutions
+/// using incrementally longer phase 1 solutions.
+/// Some of these longer phase 1 solutions will usually have much shorter phase 2 solutions,
+/// therefore enabling the solver to find shorter solutions in total.
+/// In fact, if we continue searching for long enough, the solver will eventually come to a point
+/// where it has searched all the phase 1 solutions shorter than the shortest solution found up to
+/// that point.
+/// This means that we can even use the solver to find optimal solutions.
+///
+/// However, the strength of the two-phase algorithm doesn't lie in finding optimal solutions.
+/// The two-phase algorithm is best at trading off between short search times and short solutions.
+/// In this implementation, the tradeoff can be controlled using two variables: A timeout and a
+/// maximum solution length.
+/// The solver stops the search as soon as any of the following 3 conditions is met.
+///
+///  - An optimal solution has been found.
+///  - The search time exceeds the configured timeout and some solution has been found.
+///  - A solution is found that is at most as long at the configured maximum solution length.
+///
+/// These variables can be configured using a range of methods of the [`Solver`] such as
+/// [`Self::set_max_solution_length`], [`Self::set_timeout`] and [`Self::disable_timeout`].
 #[derive(Clone, Debug)]
 pub struct Solver {
     // Tables
@@ -97,11 +123,15 @@ pub struct Solver {
     timeout: Option<Duration>,
 }
 
+// TODO: Reorder methods for documentation purposes
 impl Solver {
-    const DEFAULT_MAX_LENGTH: usize = 20;
-    // TODO: Find a sensible default timeout
-    const DEFAULT_TIMEOUT: Duration = Duration::from_millis(10);
+    /// Default maximum length of the solver.
+    pub const DEFAULT_MAX_LENGTH: usize = 22;
+    /// Default timeout of the solver.
+    pub const DEFAULT_TIMEOUT: Duration = Duration::from_micros(500);
 
+    // TODO: Document more
+    /// Initialize a new solver.
     pub fn new() -> Self {
         let move_table = MoveTable::new();
 
@@ -127,27 +157,78 @@ impl Solver {
         }
     }
 
+    /// Configure the maximum solution length of the solver.
+    ///
+    /// Generally, the solver can continue searching for shorter solutions after a first solution
+    /// is found.
+    /// This option determines what is considered "short enough".
+    /// The solver returns immediately as soon as it finds a solution that is at most as long as
+    /// the maximum solution length.
+    ///
+    /// Setting this option does not guarantee that the length solutions are less than or equal to
+    /// the maximum solution length.
+    /// The solver also stops the search if it reaches the timeout (see [`Self::set_timeout`]) or
+    /// if it determines that shortest possible solution has been found (which may be longer than
+    /// the maximum solution length).
     pub fn set_max_solution_length(&mut self, max_length: usize) {
         self.max_length = max_length;
     }
 
+    /// Set the solver to immediately return once it has found a solution.
+    ///
+    /// Generally, the solver can continue searching for shorter solutions after a first solution
+    /// is found.
+    /// Setting the solver to accept the first solution disables this feature entirely.
+    ///
+    /// This is equivalent to configuring the maximum solution length to [`usize::MAX`] using
+    /// [`Self::set_max_solution_length`].
     pub fn accept_first_solution(&mut self) {
         self.max_length = usize::MAX;
     }
 
+    /// Set the solver to find optimal solutions.
+    ///
+    /// If this option is set, the solver searches until it can guarantee that it found the
+    /// shortest possible solution or until it times out (see [`Self::set_timeout`]).
+    ///
+    /// [`Self::disable_timeout`] can be used in conjunction with this option to always search
+    /// until an optimal solution is found, no matter the time it takes.
+    /// This is not recommended however.
+    /// Finding optimal solutions may take a very long time because this solver is not primarily
+    /// designed to find optimal solutions.
+    ///
+    /// This is equivalent to configuring the maximum solution length to `0` using
+    /// [`Self::set_max_solution_length`].
     pub fn set_optimal_solver(&mut self) {
         self.max_length = 0;
     }
 
+    /// Disables the timeout mechanism of the solver.
+    ///
+    /// Setting this option forces the solver to always search until an optimal solution or a
+    /// solution at most as long as the configured maximum solution length is found (see also
+    /// [`Self::set_max_solution_length`]).
     pub fn disable_timeout(&mut self) {
         self.timeout = None;
     }
 
+    /// Set a timeout for the solver.
+    ///
+    /// Generally, the solver can continue searching for shorter solutions after a first solution
+    /// is found.
+    /// Setting a timeout limits how long the solver is allowed to search.
+    /// More precisely, if the time since the start of the search exceeds the configured timeout,
+    /// the solver stops looking for shorter solutions and return the best solution it has found
+    /// within this timeframe.
+    /// However, if no solution has been found up to that point, the solver continues searching
+    /// until it finds a first solution.
+    ///
+    /// Timeout can be disabled with [`Self::disable_timeout`].
     pub fn set_timeout(&mut self, timeout: Duration) {
-        // TODO: Validate timeout
         self.timeout = Some(timeout);
     }
 
+    /// Returns true if the timeout is reached.
     fn time_expired(&self, start_time: Instant) -> bool {
         if let Some(timeout) = self.timeout {
             Instant::now() - start_time > timeout
@@ -158,6 +239,9 @@ impl Solver {
 
     // TODO: Reduce / profile overhead for accept_first_solution solves
     // TODO: Properly deal with rotated cubes.
+    // TODO: Add example to documentation.
+    // TODO: Does this work for mirrored cubes?
+    /// Find a solution to a 3x3x3 Rubik's Cube.
     pub fn solve(&self, cube: &Rubiks3x3x3) -> Alg {
         let start_time = Instant::now();
 
