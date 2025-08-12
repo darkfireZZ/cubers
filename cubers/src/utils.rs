@@ -55,6 +55,7 @@ pub(crate) fn binomial_coefficient(n: usize, k: usize) -> usize {
     result
 }
 
+// TODO: Document
 // TODO: This is potentially quite slow and could be optimized
 pub(crate) fn update_distance_from_mod_3(old_distance: usize, new_distance_mod_3: usize) -> usize {
     debug_assert!(new_distance_mod_3 < 3);

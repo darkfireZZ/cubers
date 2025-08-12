@@ -24,10 +24,10 @@ mod move_table;
 pub use move_table::MoveTable;
 
 const MAX_PHASE_1_LENGTH: usize = 12;
-const MAX_PHASE_2_LENGTH: usize = 18;
-
+/// We limit phase 2 searches to a certain length as a performance optimization.
+///
+/// The actual maximum length for phase 2 is 18 moves.
 const LIMIT_PHASE_2_LENGTH: usize = 13;
-
 const MAX_SOLUTION_LENGTH: usize = MAX_PHASE_1_LENGTH + LIMIT_PHASE_2_LENGTH;
 
 const NO_SOLUTION_FOUND: usize = usize::MAX;

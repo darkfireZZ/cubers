@@ -31,6 +31,7 @@ const SOLVED_INDEX: usize = 0;
 /// This constant is empirically chosen as the value that minimizes initialization time.
 const BACKWARDS_INIT_DEPTH: usize = 10;
 
+/// Pattern database for phase 1 of the two-phase solver ([`two_phase::Solver`]).
 #[derive(Clone, Debug)]
 pub struct Phase1PatternDatabase {
     move_table: MoveTable,
