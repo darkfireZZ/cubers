@@ -129,6 +129,12 @@ impl<const N: usize> Permutation<N> {
     /// permutation.
     /// That is, it contains every non-negative integer up to `N` exactly once.
     pub const fn from_array_unchecked(perm: [usize; N]) -> Self {
+        #[cfg(debug_assertions)]
+        {
+            if !Self::array_is_permutation(&perm) {
+                panic!("Not a valid permutation")
+            }
+        }
         Self { perm }
     }
 

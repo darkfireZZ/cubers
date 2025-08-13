@@ -771,7 +771,7 @@ impl Distribution<Rubiks3x3x3> for StandardUniform {
         if corners.permutation.parity() != edges.permutation.parity() {
             let mut perm = *edges.permutation.as_array();
             perm.swap(0, 1);
-            edges.permutation = Permutation::from_array(perm);
+            edges.permutation = Permutation::from_array_unchecked(perm);
         }
         debug_assert_eq!(corners.permutation.parity(), edges.permutation.parity());
         Rubiks3x3x3 {

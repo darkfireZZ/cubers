@@ -591,7 +591,7 @@ impl Rubiks2x2x2 {
     /// ```
     pub const R1: Self = Self {
         permutation: Permutation::from_array([DRF, ULF, ULB, URF, DRB, DLF, URB, DLB]),
-        orientation: Orientation::from_array_unchecked([2, 0, 0, 1, 1, 0, 2, 0]),
+        orientation: Orientation::from_array([2, 0, 0, 1, 1, 0, 2, 0]),
     };
     /// Cube with the R-face rotated 180 degrees.
     ///
@@ -626,7 +626,7 @@ impl Rubiks2x2x2 {
     /// ```
     pub const F1: Self = Self {
         permutation: Permutation::from_array([ULF, DLF, ULB, URB, URF, DRF, DRB, DLB]),
-        orientation: Orientation::from_array_unchecked([1, 2, 0, 0, 2, 1, 0, 0]),
+        orientation: Orientation::from_array([1, 2, 0, 0, 2, 1, 0, 0]),
     };
     /// Cube with the F-face rotated 180 degrees.
     ///
@@ -696,7 +696,7 @@ impl Rubiks2x2x2 {
     /// ```
     pub const L1: Self = Self {
         permutation: Permutation::from_array([URF, ULB, DLB, URB, DRF, ULF, DRB, DLF]),
-        orientation: Orientation::from_array_unchecked([0, 1, 2, 0, 0, 2, 0, 1]),
+        orientation: Orientation::from_array([0, 1, 2, 0, 0, 2, 0, 1]),
     };
     /// Cube with the L-face rotated 180 degrees.
     ///
@@ -731,7 +731,7 @@ impl Rubiks2x2x2 {
     /// ```
     pub const B1: Self = Self {
         permutation: Permutation::from_array([URF, ULF, URB, DRB, DRF, DLF, DLB, ULB]),
-        orientation: Orientation::from_array_unchecked([0, 0, 1, 2, 0, 0, 1, 2]),
+        orientation: Orientation::from_array([0, 0, 1, 2, 0, 0, 1, 2]),
     };
     /// Cube with the B-face rotated 180 degrees.
     ///

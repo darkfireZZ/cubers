@@ -89,7 +89,7 @@ impl Edges {
         }
 
         // Map the permutation of the E-slice in edge4 to a unique index.
-        let b = Permutation::from_array(edge4.map(|i| i - edges::FR)).to_index();
+        let b = Permutation::from_array_unchecked(edge4.map(|i| i - edges::FR)).to_index();
 
         FACTORIAL_4 * a + b
     }
@@ -158,7 +158,7 @@ impl Edges {
         }
 
         // Compute the permutation index `b` for the 4 U edges
-        let b = Permutation::from_array(edge4).to_index();
+        let b = Permutation::from_array_unchecked(edge4).to_index();
 
         FACTORIAL_4 * a + b
     }
@@ -228,7 +228,7 @@ impl Edges {
         }
 
         // Compute the permutation index `b` for the 4 D edges
-        let b = Permutation::from_array(edge4.map(|i| i - edges::DR)).to_index();
+        let b = Permutation::from_array_unchecked(edge4.map(|i| i - edges::DR)).to_index();
 
         FACTORIAL_4 * a + b
     }

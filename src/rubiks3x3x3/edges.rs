@@ -207,7 +207,7 @@ impl Edges {
     /// Edges with the F-face rotated 90 degrees clockwise.
     pub const F1: Self = Self {
         permutation: Permutation::from_array([UR, FL, UL, UB, DR, FR, DL, DB, UF, DF, BL, BR]),
-        orientation: Orientation::from_array_unchecked([0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0]),
+        orientation: Orientation::from_array([0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0]),
     };
     /// Edges with the F-face rotated 180 degrees.
     pub const F2: Self = {
@@ -258,7 +258,7 @@ impl Edges {
     /// Edges with the B-face rotated 90 degrees clockwise.
     pub const B1: Self = Self {
         permutation: Permutation::from_array([UR, UF, UL, BR, DR, DF, DL, BL, FR, FL, UB, DB]),
-        orientation: Orientation::from_array_unchecked([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1]),
+        orientation: Orientation::from_array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1]),
     };
     /// Edges with the B-face rotated 180 degrees.
     pub const B2: Self = {
@@ -275,7 +275,7 @@ impl Edges {
     /// Edges with the E-slice turned once.
     pub const E1: Self = Self {
         permutation: Permutation::from_array([UR, UF, UL, UB, DR, DF, DL, DB, FL, BL, BR, FR]),
-        orientation: Orientation::from_array_unchecked([0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1]),
+        orientation: Orientation::from_array([0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1]),
     };
     /// Edges with the E-face turned twice.
     pub const E2: Self = {
@@ -292,7 +292,7 @@ impl Edges {
     /// Edges with the M-slice turned once.
     pub const M1: Self = Self {
         permutation: Permutation::from_array([UR, UB, UL, DB, DR, UF, DL, DF, FR, FL, BL, BR]),
-        orientation: Orientation::from_array_unchecked([0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0]),
+        orientation: Orientation::from_array([0, 1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0]),
     };
     /// Edges with the M-face turned twice.
     pub const M2: Self = {
@@ -309,7 +309,7 @@ impl Edges {
     /// Edges with the S-slice turned once.
     pub const S1: Self = Self {
         permutation: Permutation::from_array([UL, UF, DL, UB, UR, DF, DR, DB, FR, FL, BL, BR]),
-        orientation: Orientation::from_array_unchecked([1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0]),
+        orientation: Orientation::from_array([1, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0]),
     };
     /// Edges with the S-face turned twice.
     pub const S2: Self = {

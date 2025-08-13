@@ -37,6 +37,22 @@ impl<const N: usize, const P: u8> Orientation<N, P> {
         pow_n2.1 || (pow_n1.1 && pow_n1.0 != 0)
     };
 
+    /// Returns true if all entries of the given array are less than `P` and the sum of all
+    /// entries is a multiple of `P`.
+    #[cfg(debug_assertions)]
+    const fn array_is_orientation(orientation: &[u8; N]) -> bool {
+        let mut sum: u32 = 0;
+        let mut i = 0;
+        while i < N {
+            sum += orientation[i] as u32;
+            if orientation[i] >= P {
+                return false;
+            }
+            i += 1;
+        }
+        sum % (P as u32) == 0
+    }
+
     /// The identity element of the group.
     pub const IDENTITY: Self = Self {
         inner: CyclicGroupProduct::IDENTITY,
@@ -49,6 +65,12 @@ impl<const N: usize, const P: u8> Orientation<N, P> {
     /// That is, all entries of `perm` are less than `P` and the sum of all entries is a
     /// multiple of `P`.
     pub const fn from_array_unchecked(orientation: [u8; N]) -> Self {
+        #[cfg(debug_assertions)]
+        {
+            if !Self::array_is_orientation(&orientation) {
+                panic!("Not a valid orientation")
+            }
+        }
         Self {
             inner: CyclicGroupProduct { value: orientation },
         }

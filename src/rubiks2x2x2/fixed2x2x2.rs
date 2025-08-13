@@ -191,7 +191,7 @@ impl Fixed2x2x2 {
     };
     pub(crate) const R1: Self = Self {
         permutation: Permutation::from_array([DRF, ULF, ULB, URF, DRB, DLF, URB]),
-        orientation: Orientation::from_array_unchecked([2, 0, 0, 1, 1, 0, 2]),
+        orientation: Orientation::from_array([2, 0, 0, 1, 1, 0, 2]),
     };
     pub(crate) const R2: Self = {
         let mut r2 = Self::R1;
@@ -205,7 +205,7 @@ impl Fixed2x2x2 {
     };
     pub(crate) const F1: Self = Self {
         permutation: Permutation::from_array([ULF, DLF, ULB, URB, URF, DRF, DRB]),
-        orientation: Orientation::from_array_unchecked([1, 2, 0, 0, 2, 1, 0]),
+        orientation: Orientation::from_array([1, 2, 0, 0, 2, 1, 0]),
     };
     pub(crate) const F2: Self = {
         let mut f2 = Self::F1;
