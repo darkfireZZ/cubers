@@ -8,6 +8,9 @@ use {
     },
 };
 
+// CyclicGroupProduct should not be publicly exposed, but it needs to be public for the doc tests
+// to run.
+#[doc(hidden)]
 /// Represents the direct product of `N` cyclic groups of order `P`.
 ///
 /// This type represents an abelian group of order `P^N`.

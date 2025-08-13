@@ -16,6 +16,8 @@ use rand::{
     distr::{Distribution, StandardUniform, Uniform},
 };
 
+// Orientation should not be publicly exposed, but it needs to be public for the doc tests to run.
+#[doc(hidden)]
 /// Represents the direct product of `N` cyclic groups of order `P` with the additional constraint
 /// that all components sum up to a multiple of `P`.
 ///

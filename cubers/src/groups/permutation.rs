@@ -19,6 +19,8 @@ use rand::{
     seq::SliceRandom,
 };
 
+// Permutation should not be publicly exposed, but it needs to be public for the doc tests to run.
+#[doc(hidden)]
 /// The symmetric group of degree `N`.
 ///
 /// The result of the multiplication operation is the concatenation of the two permutations.
