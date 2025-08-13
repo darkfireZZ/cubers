@@ -63,18 +63,14 @@ impl Alg {
         }
     }
 
-    // TODO: This is kinda useless, no?
-    /// Create an empty [`Alg`].
+    /// The empty [`Alg`].
     ///
     /// The empty alg is the one that consists of 0 moves.
     /// ```
     /// # use cubers::alg::Alg;
-    /// assert_eq!(Alg::new_empty().into_iter().count(), 0);
+    /// assert_eq!(Alg::EMPTY.len(), 0);
     /// ```
-    #[must_use]
-    pub fn new_empty() -> Self {
-        Self { moves: Vec::new() }
-    }
+    pub const EMPTY: Alg = Self { moves: Vec::new() };
 
     /// Returns the inverse of this [`Alg`].
     ///
@@ -143,7 +139,7 @@ impl Alg {
 
 impl Default for Alg {
     fn default() -> Self {
-        Self::new_empty()
+        Self::EMPTY
     }
 }
 
@@ -250,24 +246,24 @@ mod tests {
 
     #[test]
     fn empty_alg() {
-        assert_eq!(Alg::new_empty(), Alg::default());
-        assert_eq!(Alg::new_empty(), Alg::from_str("").unwrap());
+        assert_eq!(Alg::EMPTY, Alg::default());
+        assert_eq!(Alg::EMPTY, Alg::from_str("").unwrap());
 
-        let moves_ref = Alg::new_empty().iter().collect::<Vec<_>>();
+        let moves_ref = Alg::EMPTY.iter().collect::<Vec<_>>();
         assert!(moves_ref.is_empty());
-        let moves_owned = Alg::new_empty().into_iter().collect::<Vec<_>>();
+        let moves_owned = Alg::EMPTY.into_iter().collect::<Vec<_>>();
         assert!(moves_owned.is_empty());
     }
 
     #[test]
     fn inverse_empty_alg() {
-        assert_eq!(Alg::new_empty(), Alg::new_empty().inverse());
+        assert_eq!(Alg::EMPTY, Alg::EMPTY.inverse());
     }
 
     #[test]
     fn whitespace_is_empty_alg() {
         let whitespace_alg = Alg::from_str("\t \r \n  ").unwrap();
-        assert_eq!(whitespace_alg, Alg::new_empty());
+        assert_eq!(whitespace_alg, Alg::EMPTY);
     }
 
     #[test]
