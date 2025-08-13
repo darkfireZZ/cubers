@@ -44,8 +44,11 @@ pub const NUM_CORNERS: usize = 8;
 /// The number of edge pieces of Rubik's Cube.
 pub const NUM_EDGES: usize = 12;
 
-// TODO: Improve documentation
 /// God's number for the 3x3x3 Rubik's Cube in the half turn metric.
+///
+/// Every configuration of Rubik's Cube can be solved in 20 moves or fewer.
+/// This was demonstrated in 2010 by Rokicki et al., and their results are summarized on
+/// <https://cube20.org>.
 pub const MAX_SOLUTION_LENGTH: usize = 20;
 
 // TODO: Add documentation
