@@ -7,7 +7,7 @@ use {
         },
         utils,
     },
-    std::sync::Arc,
+    std::{array, sync::Arc},
 };
 
 // TODO: Document modulo 3 storage
@@ -16,7 +16,7 @@ mod conjugate_corner_orientation_table;
 use conjugate_corner_orientation_table::ConjugateCornerOrientationTable;
 
 mod flipslice_symmetry_reduction_table;
-use flipslice_symmetry_reduction_table::FlipsliceSymmetryReductionTable;
+use flipslice_symmetry_reduction_table::{FlipsliceSymmetryReductionTable, SymmetryReduction};
 
 /// The integer type that the table entries are packed into.
 ///
@@ -78,6 +78,27 @@ fn flipslice_symmetry_bitarrays(
     flipslice_symmetries
 }
 
+fn get_reductions(
+    symmetry_reduction_table: &FlipsliceSymmetryReductionTable,
+    move_table: &MoveTable,
+    flipslice_class: usize,
+) -> [SymmetryReduction; two_phase::NUM_MOVES_PHASE_1] {
+    let representant = symmetry_reduction_table.representant(flipslice_class);
+    let e_edge_permutation = representant / two_phase::NUM_EDGE_ORIENTATIONS;
+    let edge_orientation = representant % two_phase::NUM_EDGE_ORIENTATIONS;
+
+    array::from_fn(|mov| {
+        let new_edge_orientation = move_table.apply_move_edge_orientation(edge_orientation, mov);
+        let new_e_edge_permutation = move_table.apply_move_e_edge_permutation(
+            e_edge_permutation * index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2,
+            mov,
+        ) / index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2;
+        let new_flipslice_idx =
+            new_e_edge_permutation * two_phase::NUM_EDGE_ORIENTATIONS + new_edge_orientation;
+        symmetry_reduction_table.reduce(new_flipslice_idx)
+    })
+}
+
 impl Phase1PatternDatabase {
     const COUNT: usize = flipslice_symmetry_reduction_table::NUM_FLIPSLICE_SYMMETRY_CLASSES
         * two_phase::NUM_CORNER_ORIENTATIONS;
@@ -114,31 +135,8 @@ impl Phase1PatternDatabase {
             for flipslice_class in
                 0..flipslice_symmetry_reduction_table::NUM_FLIPSLICE_SYMMETRY_CLASSES
             {
-                let flipslice_representant = symmetry_reduction_table.representant(flipslice_class);
-                let e_edge_permutation = flipslice_representant / two_phase::NUM_EDGE_ORIENTATIONS;
-                let edge_orientation = flipslice_representant % two_phase::NUM_EDGE_ORIENTATIONS;
-
-                let mut new_flipslice_class = [0usize; two_phase::NUM_MOVES_PHASE_1];
-                let mut d4h_symmetry_idx = [0u8; two_phase::NUM_MOVES_PHASE_1];
-
-                for mov in 0..two_phase::NUM_MOVES_PHASE_1 {
-                    let new_flipslice_idx = {
-                        let new_edge_orientation =
-                            move_table.apply_move_edge_orientation(edge_orientation, mov);
-                        let new_e_edge_permutation = move_table.apply_move_e_edge_permutation(
-                            e_edge_permutation * index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2,
-                            mov,
-                        )
-                            / index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2;
-                        new_e_edge_permutation * two_phase::NUM_EDGE_ORIENTATIONS
-                            + new_edge_orientation
-                    };
-                    new_flipslice_class[mov] =
-                        symmetry_reduction_table.symmetry_class(new_flipslice_idx);
-                    d4h_symmetry_idx[mov] =
-                        symmetry_reduction_table.d4h_symmetry_index(new_flipslice_idx);
-                }
-
+                let reductions =
+                    get_reductions(&symmetry_reduction_table, move_table, flipslice_class);
                 let mut corner_orientation = 0;
                 while corner_orientation < two_phase::NUM_CORNER_ORIENTATIONS {
                     // When many entries are still uninitialized, we can skip past multiple entries
@@ -156,11 +154,11 @@ impl Phase1PatternDatabase {
                     if Self::get_distance_mod_3(&table, idx) == prev_depth_mod_3 {
                         // TODO: Use symmetries to skip past uninteresting moves?
                         for mov in 0..two_phase::NUM_MOVES_PHASE_1 {
-                            let new_flipslice_class = new_flipslice_class[mov];
+                            let new_flipslice_class = reductions[mov].class();
                             let new_corner_orientation = {
                                 let co = move_table
                                     .apply_move_corner_orientation(corner_orientation, mov);
-                                conj_co_table.conjugate(co, d4h_symmetry_idx[mov])
+                                conj_co_table.conjugate(co, reductions[mov].d4h_symmetry_index())
                             };
                             let new_idx = new_flipslice_class * two_phase::NUM_CORNER_ORIENTATIONS
                                 + new_corner_orientation;
@@ -216,31 +214,8 @@ impl Phase1PatternDatabase {
             for flipslice_class in
                 0..flipslice_symmetry_reduction_table::NUM_FLIPSLICE_SYMMETRY_CLASSES
             {
-                let flipslice_representant = symmetry_reduction_table.representant(flipslice_class);
-                let e_edge_permutation = flipslice_representant / two_phase::NUM_EDGE_ORIENTATIONS;
-                let edge_orientation = flipslice_representant % two_phase::NUM_EDGE_ORIENTATIONS;
-
-                let mut new_flipslice_class = [0usize; two_phase::NUM_MOVES_PHASE_1];
-                let mut d4h_symmetry_idx = [0u8; two_phase::NUM_MOVES_PHASE_1];
-
-                for mov in 0..two_phase::NUM_MOVES_PHASE_1 {
-                    let new_flipslice_idx = {
-                        let new_edge_orientation =
-                            move_table.apply_move_edge_orientation(edge_orientation, mov);
-                        let new_e_edge_permutation = move_table.apply_move_e_edge_permutation(
-                            e_edge_permutation * index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2,
-                            mov,
-                        )
-                            / index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2;
-                        new_e_edge_permutation * two_phase::NUM_EDGE_ORIENTATIONS
-                            + new_edge_orientation
-                    };
-                    new_flipslice_class[mov] =
-                        symmetry_reduction_table.symmetry_class(new_flipslice_idx);
-                    d4h_symmetry_idx[mov] =
-                        symmetry_reduction_table.d4h_symmetry_index(new_flipslice_idx);
-                }
-
+                let reductions =
+                    get_reductions(&symmetry_reduction_table, move_table, flipslice_class);
                 for corner_orientation in 0..two_phase::NUM_CORNER_ORIENTATIONS {
                     if Self::get_distance_mod_3(&table, idx) == UNINITIALIZED {
                         let mut init = false;
@@ -248,9 +223,9 @@ impl Phase1PatternDatabase {
                             let new_corner_orientation = {
                                 let co = move_table
                                     .apply_move_corner_orientation(corner_orientation, mov);
-                                conj_co_table.conjugate(co, d4h_symmetry_idx[mov])
+                                conj_co_table.conjugate(co, reductions[mov].d4h_symmetry_index())
                             };
-                            let new_idx = new_flipslice_class[mov]
+                            let new_idx = reductions[mov].class()
                                 * two_phase::NUM_CORNER_ORIENTATIONS
                                 + new_corner_orientation;
                             if Self::get_distance_mod_3(&table, new_idx) == prev_depth_mod_3 {
@@ -315,10 +290,11 @@ impl Phase1PatternDatabase {
         let flipslice = (e_edge_permutation / index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2)
             * two_phase::NUM_EDGE_ORIENTATIONS
             + edge_orientation;
-        let flipslice_class = self.symmetry_reduction_table.symmetry_class(flipslice);
-        let sym = self.symmetry_reduction_table.d4h_symmetry_index(flipslice);
-        let conj_corner_orientation = self.conj_co_table.conjugate(corner_orientation, sym);
-        flipslice_class * two_phase::NUM_CORNER_ORIENTATIONS + conj_corner_orientation
+        let sym_reduction = self.symmetry_reduction_table.reduce(flipslice);
+        let conj_corner_orientation = self
+            .conj_co_table
+            .conjugate(corner_orientation, sym_reduction.d4h_symmetry_index());
+        sym_reduction.class() * two_phase::NUM_CORNER_ORIENTATIONS + conj_corner_orientation
     }
 
     pub(crate) fn distance(
