@@ -117,7 +117,6 @@ fn get_hard_3x3x3_configurations() -> Vec<Rubiks3x3x3> {
 }
 
 pub fn random_face_moves(c: &mut Criterion) {
-    // TODO: Replace these by a constant
     let moves = [
         Move::U1,
         Move::U2,
