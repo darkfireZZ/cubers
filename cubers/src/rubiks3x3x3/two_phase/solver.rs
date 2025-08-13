@@ -187,7 +187,6 @@ impl Solver {
         }
     }
 
-    // TODO: Reduce / profile overhead for accept_first_solution solves
     // TODO: Add example to documentation.
     /// Find a solution to a 3x3x3 Rubik's Cube.
     pub fn solve(&self, cube: &Rubiks3x3x3) -> Alg {
@@ -195,19 +194,38 @@ impl Solver {
 
         let cube = Rubiks3x3x3::from_symmetry(cube.centers.inverse()) * *cube;
 
-        let sym_1 = CubeSymmetry::X1.const_mul(CubeSymmetry::Y1);
+        // If the maximum solution length is a large value, the overhead of solving rotated/inverse
+        // configurations outweighs the benefits.
+        // In that case we just search for solutions to the original configuration.
+        let sym_solve = self.max_length <= two_phase::MAX_SYM_SOLVE_SOLUTION_LENGTH;
+
+        // By rotating the cube along a space diagonal we find different phase 1 solutions.
+        // Furthermore, we can also search the inverse configuration and yet again get more
+        // solutions.
+        //
+        // This optimization speeds up the search significantly.
+        //
+        // This trick is inspired by Kociemba's python implementation (accessed 2025-08-13):
+        // https://github.com/hkociemba/RubiksCube-TwophaseSolver
+        let sym_1 = CubeSymmetry::X1 * CubeSymmetry::Y1;
         let sym_2 = sym_1 * sym_1;
-        let sym_cube_1 = Rubiks3x3x3::from_symmetry(sym_1);
-        let sym_cube_2 = Rubiks3x3x3::from_symmetry(sym_2);
-        let inverse = cube.inverse();
-        let cubes = [
-            cube,
-            sym_cube_1 * cube * sym_cube_2,
-            sym_cube_2 * cube * sym_cube_1,
-            inverse,
-            sym_cube_1 * inverse * sym_cube_2,
-            sym_cube_2 * inverse * sym_cube_1,
-        ];
+        let cubes = if sym_solve {
+            let sym_cube_1 = Rubiks3x3x3::from_symmetry(sym_1);
+            let sym_cube_2 = Rubiks3x3x3::from_symmetry(sym_2);
+            let inverse = cube.inverse();
+            [
+                cube,
+                sym_cube_1 * cube * sym_cube_2,
+                sym_cube_2 * cube * sym_cube_1,
+                inverse,
+                sym_cube_1 * inverse * sym_cube_2,
+                sym_cube_2 * inverse * sym_cube_1,
+            ]
+        } else {
+            [cube; 6]
+        };
+
+        let sym_indices = if sym_solve { 0..6 } else { 0..1 };
 
         let mut phase_2_indices = [Phase2Indices::UNINITIALIZED; 6];
         let mut corner_orientation = [0; 6];
@@ -215,7 +233,7 @@ impl Solver {
         let mut e_edge_permutation = [0; 6];
         let mut distance_phase_1 = [0; 6];
         let mut min_distance_phase_1 = usize::MAX;
-        for i in 0..6 {
+        for i in sym_indices.clone() {
             phase_2_indices[i] = Phase2Indices {
                 corner_permutation: cubes[i].corners.permutation.to_index(),
                 u_edge_permutation: cubes[i].edges.get_u_edge_permutation_index(),
@@ -246,7 +264,7 @@ impl Solver {
                 break;
             }
 
-            for i in 0..6 {
+            for i in sym_indices.clone() {
                 if distance_phase_1[i] > phase_1_length {
                     continue;
                 }
