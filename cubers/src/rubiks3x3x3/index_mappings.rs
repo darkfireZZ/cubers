@@ -1,6 +1,6 @@
 use crate::{
     groups::Permutation,
-    rubiks3x3x3::edges::{self, BL, BR, DB, DF, DL, DR, E_EDGES, Edges, FL, FR, UB, UF, UL, UR},
+    rubiks3x3x3::edges::{self, BL, BR, DB, DF, DL, DR, Edges, FL, FR, UB, UF, UL, UR},
     utils,
 };
 
@@ -35,10 +35,10 @@ impl Edges {
             self.get_e_edge_permutation_index() < NUM_E_EDGE_PERMUTATIONS_PHASE_2,
             "E-slice edges not all located in E-slice"
         );
-        let perm = self.permutation.as_array()[0..8]
-            .try_into()
-            .expect("is always of length 8");
-        unsafe { Permutation::<8>::from_array_unchecked(perm) }.to_index()
+
+        let u_edge_perm = self.get_u_edge_permutation_index();
+        let d_edge_perm = self.get_d_edge_permutation_index();
+        (u_edge_perm * FACTORIAL_4) + (d_edge_perm % FACTORIAL_4)
     }
 
     /// Decode the positions of the U- and D-layer edges from a unique index.
@@ -49,11 +49,24 @@ impl Edges {
     pub fn set_ud_edge_permutation_index(&mut self, idx: usize) {
         debug_assert!(idx < NUM_UD_EDGE_PERMUTATIONS);
 
-        let ud_edge_perm = Permutation::<8>::from_index(idx);
-        let mut perm = [usize::MAX; 12];
-        perm[0..8].copy_from_slice(ud_edge_perm.as_array());
-        // We also need to set the E-slice edges to leave the permutation in a valid state.
-        perm[8..12].copy_from_slice(&E_EDGES);
+        let u_edge_perm = idx / FACTORIAL_4;
+        let d_edge_perm = idx % FACTORIAL_4;
+
+        let d_edge_perm = *Permutation::<4>::from_index(d_edge_perm).as_array();
+
+        self.set_u_edge_permutation_index(u_edge_perm);
+        let mut perm = *self.permutation.as_array();
+        let mut i = 0;
+        for edge in &mut perm {
+            if *edge >= DR && *edge <= DB {
+                *edge = DR + d_edge_perm[i];
+                i += 1;
+                if i >= 4 {
+                    break;
+                }
+            }
+        }
+
         self.permutation = unsafe { Permutation::from_array_unchecked(perm) };
     }
 
@@ -126,14 +139,15 @@ impl Edges {
     ///
     /// The index is guaranteed to be in `[0, 1680)` if none of the U-layer edges are located in the
     /// E-slice.
-    /// The solved state has index 1656.
+    /// The solved state has index 0.
     pub fn get_u_edge_permutation_index(&self) -> usize {
         let mut a = 0;
         let mut x = 0;
         let mut edge4 = [0; 4];
         let mut permutation = *self.permutation.as_array();
 
-        permutation.rotate_right(4);
+        permutation.rotate_left(4);
+        permutation[0..8].rotate_left(4);
 
         // Compute the index `a` for the positions of the U edges
         for j in (UR..=BR).rev() {
@@ -150,17 +164,16 @@ impl Edges {
         FACTORIAL_4 * a + b
     }
 
-    // FIXME: It would be prettier if the solved state were index 0
     /// Decode the positions of the U-layer edges UR, UF, UL, UB from a unique index.
     ///
-    /// The solved state corresponds to index 1656.
+    /// The solved state corresponds to index 0.
     /// Indices `< 1680` correspond to positions where no U-layer edges are located in the
     /// E-slice.
     /// This function will not behave correctly if `idx >= 11880`.
     pub fn set_u_edge_permutation_index(&mut self, idx: usize) {
         debug_assert!(idx < NUM_U_EDGE_PERMUTATIONS);
 
-        let other_edges = [FR, FL, BL, BR, DR, DF, DL, DB];
+        let other_edges = [DR, DF, DL, DB, FR, FL, BL, BR];
         let b = idx % FACTORIAL_4; // Permutation
         let mut a = idx / FACTORIAL_4; // Location
         let mut permutation = [usize::MAX; 12]; // Invalidate all edge positions
@@ -178,6 +191,9 @@ impl Edges {
             }
         }
 
+        permutation[0..8].rotate_right(4);
+        permutation.rotate_right(4);
+
         // Set the remaining edges
         let mut x = 0;
         for j in UR..=BR {
@@ -186,8 +202,6 @@ impl Edges {
                 x += 1;
             }
         }
-
-        permutation.rotate_left(4);
 
         self.permutation = unsafe { Permutation::from_array_unchecked(permutation) };
     }
@@ -223,6 +237,8 @@ impl Edges {
     /// Decode the positions of the D-layer edges DR, DF, DL, DB from a unique index.
     ///
     /// The solved state corresponds to index 0.
+    /// Indices `< 1680` correspond to positions where no D-layer edges are located in the
+    /// E-slice.
     /// This function will not behave correctly if `idx >= 11880`.
     pub fn set_d_edge_permutation_index(&mut self, idx: usize) {
         debug_assert!(idx < NUM_D_EDGE_PERMUTATIONS);
@@ -259,6 +275,28 @@ impl Edges {
 
         self.permutation = unsafe { Permutation::from_array_unchecked(permutation) };
     }
+}
+
+/// Combine a U-edge permutation index with a D-edge permutation index.
+///
+/// This should only be used if both indices are compatible in the sense that they describe the
+/// same cube.
+/// If they don't, this function will not work correctly.
+pub fn combine_u_and_d_edge_permutation_indices(u_edge_perm: usize, d_edge_perm: usize) -> usize {
+    debug_assert!(u_edge_perm < NUM_U_EDGE_PERMUTATIONS_PHASE_2);
+    debug_assert!(d_edge_perm < NUM_D_EDGE_PERMUTATIONS_PHASE_2);
+
+    let ud_edge_perm = (u_edge_perm * FACTORIAL_4) + (d_edge_perm % FACTORIAL_4);
+
+    #[cfg(debug_assertions)]
+    {
+        let mut edges = Edges::IDENTITY;
+        edges.set_ud_edge_permutation_index(ud_edge_perm);
+        debug_assert_eq!(edges.get_u_edge_permutation_index(), u_edge_perm);
+        debug_assert_eq!(edges.get_d_edge_permutation_index(), d_edge_perm);
+    }
+
+    ud_edge_perm
 }
 
 #[cfg(test)]
@@ -343,10 +381,10 @@ mod tests {
         }
 
         #[test]
-        fn index_1656_is_solved() {
-            assert_eq!(Edges::IDENTITY.get_u_edge_permutation_index(), 1656);
+        fn index_0_is_solved() {
+            assert_eq!(Edges::IDENTITY.get_u_edge_permutation_index(), 0);
             let mut edges = Edges::F2;
-            edges.set_u_edge_permutation_index(1656);
+            edges.set_u_edge_permutation_index(0);
             assert_eq!(edges, Edges::IDENTITY);
         }
     }
@@ -422,7 +460,7 @@ mod tests {
             for idx in 0..NUM_UD_EDGE_PERMUTATIONS {
                 edges.set_ud_edge_permutation_index(idx);
                 let perm = edges.permutation.as_array();
-                for edge in E_EDGES {
+                for edge in edges::E_EDGES {
                     assert!(perm[FR..=BR].iter().find(|elem| **elem == edge).is_some());
                 }
             }
@@ -431,6 +469,19 @@ mod tests {
         #[test]
         fn index_0_is_solved() {
             assert_eq!(Edges::IDENTITY.get_ud_edge_permutation_index(), 0);
+        }
+    }
+
+    #[test]
+    fn combine_u_and_d_edge_permutation_indices_consistent() {
+        let mut edges = Edges::IDENTITY;
+        for ud_edge_perm in 0..NUM_UD_EDGE_PERMUTATIONS {
+            edges.set_ud_edge_permutation_index(ud_edge_perm);
+            let u_edge_perm = edges.get_u_edge_permutation_index();
+            let d_edge_perm = edges.get_d_edge_permutation_index();
+            let combined_ud_edge_perm =
+                combine_u_and_d_edge_permutation_indices(u_edge_perm, d_edge_perm);
+            assert_eq!(ud_edge_perm, combined_ud_edge_perm);
         }
     }
 }

@@ -35,8 +35,10 @@ pub(crate) const BR: usize = 11;
 #[cfg(test)]
 pub const U_EDGES: [usize; 4] = [UR, UF, UL, UB];
 /// The edges of the bottom layer (D-layer).
+#[cfg(test)]
 pub const D_EDGES: [usize; 4] = [DR, DF, DL, DB];
 /// The edges of the equator slice (E-slice).
+#[cfg(test)]
 pub const E_EDGES: [usize; 4] = [FR, FL, BL, BR];
 
 // TODO: Document

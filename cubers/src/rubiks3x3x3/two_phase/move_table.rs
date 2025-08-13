@@ -2,11 +2,9 @@ use {
     crate::{
         groups::{Orientation, Permutation},
         rubiks3x3x3::{
-            self, Corners, Edges, edges,
+            Corners, Edges,
             index_mappings::{
                 // TODO: Don't import these constants
-                self,
-                FACTORIAL_4,
                 NUM_D_EDGE_PERMUTATIONS,
                 NUM_E_EDGE_PERMUTATIONS,
                 NUM_U_EDGE_PERMUTATIONS,
@@ -38,7 +36,6 @@ pub struct MoveTable {
     u_edge_permutation_table: Arc<[u16]>,
     d_edge_permutation_table: Arc<[u16]>,
     ud_edge_permutation_table: Arc<[u16]>,
-    merge_ud_edge_permutation_table: Arc<[u16]>,
 }
 
 impl MoveTable {
@@ -134,37 +131,6 @@ impl MoveTable {
             }
         }
 
-        // TODO: We could get rid of this table by being smart about how we construct the
-        // ud_edge_permutation_indices.
-        let mut merge_ud_edge_permutation_table = vec![0; NUM_U_EDGE_PERMUTATIONS * FACTORIAL_4];
-        let mut edges = Edges::IDENTITY;
-        for u_edge_perm_idx in 0..index_mappings::NUM_U_EDGE_PERMUTATIONS_PHASE_2 {
-            edges.set_u_edge_permutation_index(u_edge_perm_idx);
-            let d_edge_locations = edges.get_d_edge_permutation_index() / FACTORIAL_4;
-            for d_edge_perm_idx in 0..FACTORIAL_4 {
-                let d_edge_perm = Permutation::<4>::from_index(d_edge_perm_idx);
-                let mut combined_perm = *edges.permutation.as_array();
-                let mut d_idx = 0;
-                for i in 0..rubiks3x3x3::NUM_EDGES {
-                    if (combined_perm[i] >= edges::DR) && (combined_perm[i] <= edges::DB) {
-                        combined_perm[i] = edges::D_EDGES[d_edge_perm.as_array()[d_idx]];
-                        if d_idx == 3 {
-                            break;
-                        }
-                        d_idx += 1;
-                    }
-                }
-                edges.permutation = Permutation::from_array(combined_perm);
-                debug_assert_eq!(edges.get_u_edge_permutation_index(), u_edge_perm_idx);
-                debug_assert_eq!(
-                    edges.get_d_edge_permutation_index(),
-                    d_edge_locations * FACTORIAL_4 + d_edge_perm_idx
-                );
-                merge_ud_edge_permutation_table[u_edge_perm_idx * FACTORIAL_4 + d_edge_perm_idx] =
-                    edges.get_ud_edge_permutation_index() as u16;
-            }
-        }
-
         Self {
             corner_orientation_table: Arc::from(corner_orientation_table),
             edge_orientation_table: Arc::from(edge_orientation_table),
@@ -173,7 +139,6 @@ impl MoveTable {
             u_edge_permutation_table: Arc::from(u_edge_permutation_table),
             d_edge_permutation_table: Arc::from(d_edge_permutation_table),
             ud_edge_permutation_table: Arc::from(ud_edge_permutation_table),
-            merge_ud_edge_permutation_table: Arc::from(merge_ud_edge_permutation_table),
         }
     }
 
@@ -207,18 +172,6 @@ impl MoveTable {
         self.d_edge_permutation_table[permutation * two_phase::NUM_MOVES_PHASE_1 + mov] as usize
     }
 
-    pub(crate) fn combine_u_and_d_edge_permutation(
-        &self,
-        u_edge_perm: usize,
-        d_edge_perm: usize,
-    ) -> usize {
-        debug_assert!(u_edge_perm < index_mappings::NUM_U_EDGE_PERMUTATIONS_PHASE_2);
-        debug_assert!(d_edge_perm < index_mappings::NUM_D_EDGE_PERMUTATIONS_PHASE_2);
-
-        self.merge_ud_edge_permutation_table
-            [(u_edge_perm * FACTORIAL_4) + (d_edge_perm % FACTORIAL_4)] as usize
-    }
-
     pub(crate) fn apply_move_corner_permutation(&self, permutation: usize, mov: usize) -> usize {
         debug_assert!(permutation < two_phase::NUM_CORNER_PERMUTATIONS);
         debug_assert!(mov < two_phase::NUM_MOVES_PHASE_1);
@@ -245,34 +198,5 @@ impl MoveTable {
         debug_assert!(phase_2_mov < two_phase::NUM_MOVES_PHASE_2);
         self.ud_edge_permutation_table[permutation * two_phase::NUM_MOVES_PHASE_2 + phase_2_mov]
             as usize
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn u_and_d_edge_permutation_consistent_with_combined_table() {
-        let move_table = MoveTable::new();
-        let mut edges = Edges::IDENTITY;
-        for ud_edge_perm in 0..index_mappings::NUM_UD_EDGE_PERMUTATIONS {
-            edges.set_ud_edge_permutation_index(ud_edge_perm);
-            let u_edge_perm = edges.get_u_edge_permutation_index();
-            let d_edge_perm = edges.get_d_edge_permutation_index();
-            let combined_ud_edge_perm =
-                move_table.combine_u_and_d_edge_permutation(u_edge_perm, d_edge_perm);
-            assert_eq!(ud_edge_perm, combined_ud_edge_perm);
-            for phase_2_mov in 0..two_phase::NUM_MOVES_PHASE_2 {
-                let mov = two_phase::phase_2_move_to_phase_1_move_index(phase_2_mov);
-                let new_ud_edge_perm =
-                    move_table.apply_phase_2_move_ud_edge_permutation(ud_edge_perm, phase_2_mov);
-                let new_u_edge_perm = move_table.apply_move_u_edge_permutation(u_edge_perm, mov);
-                let new_d_edge_perm = move_table.apply_move_d_edge_permutation(d_edge_perm, mov);
-                let new_combined_ud_edge_perm =
-                    move_table.combine_u_and_d_edge_permutation(new_u_edge_perm, new_d_edge_perm);
-                assert_eq!(new_ud_edge_perm, new_combined_ud_edge_perm);
-            }
-        }
     }
 }

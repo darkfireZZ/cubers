@@ -53,6 +53,7 @@ use rand::{
 /// ```
 #[derive(Clone, Copy, Eq, PartialEq, Hash)]
 pub struct Permutation<const N: usize> {
+    // TODO: This should not be pub(crate) for safety reasons
     pub(crate) perm: [usize; N],
 }
 

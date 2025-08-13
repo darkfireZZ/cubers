@@ -39,8 +39,10 @@ pub mod two_phase;
 mod index_mappings;
 
 // TODO: See that these constants are used everywhere instead of 8 or 12.
-pub(crate) const NUM_CORNERS: usize = 8;
-pub(crate) const NUM_EDGES: usize = 12;
+/// The number of corner pieces of Rubik's Cube.
+pub const NUM_CORNERS: usize = 8;
+/// The number of edge pieces of Rubik's Cube.
+pub const NUM_EDGES: usize = 12;
 
 // TODO: Improve documentation
 /// God's number for the 3x3x3 Rubik's Cube in the half turn metric.

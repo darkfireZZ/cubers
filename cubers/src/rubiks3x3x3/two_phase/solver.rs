@@ -340,9 +340,10 @@ impl Solver {
                     .move_table
                     .apply_move_d_edge_permutation(d_edge_permutation, mov);
             }
-            let ud_edge_permutation = self
-                .move_table
-                .combine_u_and_d_edge_permutation(u_edge_permutation, d_edge_permutation);
+            let ud_edge_permutation = index_mappings::combine_u_and_d_edge_permutation_indices(
+                u_edge_permutation,
+                d_edge_permutation,
+            );
 
             let distance_phase_2 = self
                 .phase_2_pattern_db
