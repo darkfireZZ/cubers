@@ -96,11 +96,11 @@ impl Phase2Indices {
 /// that point.
 /// This means that we can even use the solver to find optimal solutions.
 ///
-/// However, the strength of the two-phase algorithm doesn't lie in finding optimal solutions.
-/// The algorithm is best at trading off between short search times and short solutions.
-/// In this implementation, the tradeoff can be controlled using two variables: A timeout and a
+/// However, the strength of the two-phase algorithm does not lie in finding optimal solutions.
+/// Its main advantage is balancing short search times with reasonably short solutions.
+/// In this implementation, the tradeoff can be controlled using two parameters: a timeout and a
 /// maximum solution length.
-/// The solver stops the search as soon as any of the following 3 conditions is met.
+/// The solver stops the search as soon as any of the following three conditions is met.
 ///
 ///  - An optimal solution has been found.
 ///  - The search time exceeds the configured timeout and some solution has been found.
