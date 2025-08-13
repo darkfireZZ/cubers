@@ -11,7 +11,7 @@ fn main() {
     const REPS: usize = 100;
 
     eprint!("Initializing solver...");
-    let mut solver = TwoPhaseSolver::new();
+    let mut solver = TwoPhaseSolver::new_multi_threaded();
     eprintln!(" done");
     solver.disable_timeout();
     solver.set_max_solution_length(19);

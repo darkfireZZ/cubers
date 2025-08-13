@@ -95,21 +95,22 @@ impl TwoPhaseSolver {
     /// Default timeout of the solver.
     pub const DEFAULT_TIMEOUT: Duration = Duration::from_micros(500);
 
-    // TODO: Document more
-    /// Initialize a new solver.
-    #[allow(clippy::new_without_default)]
-    pub fn new() -> Self {
-        let move_table = MoveTable::new();
+    // TODO: Document that this is expensive.
+    /// Initialize a new solver using multiple threads.
+    pub fn new_multi_threaded() -> Self {
+        match thread::available_parallelism() {
+            Ok(n) if n.get() == 1 => Self::new_single_threaded(),
+            Ok(_) | Err(_) => Self::new_multi_threaded_internal(),
+        }
+    }
 
-        // TODO: This multithreaded implementation is only a temporary solution to speed up
-        // development and testing.
-        // It should and will be replaced by a more elegant, permanent solution later.
+    // FIXME: Currently, we are only using 2 threads. Can we parallelize more?
+    fn new_multi_threaded_internal() -> Self {
+        let move_table = MoveTable::new();
         let phase_1_move_table = move_table.clone();
         let phase_1_init_thread =
             thread::spawn(move || Phase1PatternDatabase::new(&phase_1_move_table));
-
         let phase_2_pattern_db = Phase2PatternDatabase::new(&move_table);
-
         let phase_1_pattern_db = phase_1_init_thread.join().unwrap();
 
         Self {
@@ -118,6 +119,26 @@ impl TwoPhaseSolver {
             phase_2_pattern_db,
             move_table,
             // Parameters
+            max_length: Self::DEFAULT_MAX_LENGTH,
+            timeout: Some(Self::DEFAULT_TIMEOUT),
+        }
+    }
+
+    // TODO: Document that this is expensive.
+    /// Initialize a new solver using a single thread.
+    ///
+    /// Under most circumstances you probably want to use [`TwoPhaseSolver::new_multi_threaded`]
+    /// instead.
+    pub fn new_single_threaded() -> Self {
+        let move_table = MoveTable::new();
+        let phase_1_pattern_db = Phase1PatternDatabase::new(&move_table);
+        let phase_2_pattern_db = Phase2PatternDatabase::new(&move_table);
+        Self {
+            // Tables
+            phase_1_pattern_db,
+            phase_2_pattern_db,
+            move_table,
+            // Parameters,
             max_length: Self::DEFAULT_MAX_LENGTH,
             timeout: Some(Self::DEFAULT_TIMEOUT),
         }

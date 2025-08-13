@@ -6,8 +6,7 @@ use {
     cubers::{
         alg::Move,
         rubiks3x3x3::{
-            Rubiks3x3x3,
-            TwoPhaseSolver,
+            Rubiks3x3x3, TwoPhaseSolver,
             two_phase::{MoveTable, Phase1PatternDatabase, Phase2PatternDatabase},
         },
     },
@@ -187,7 +186,7 @@ pub fn two_phase_solver_solve(c: &mut Criterion) {
     let hard_confs = get_hard_3x3x3_configurations();
 
     eprint!("initializing two-phase solver...");
-    let mut solver = TwoPhaseSolver::new();
+    let mut solver = TwoPhaseSolver::new_multi_threaded();
     eprintln!(" done");
 
     solver.disable_timeout();
@@ -387,7 +386,7 @@ fn two_phase_solver_solve_measure_moves(c: &mut Criterion<MovesMeasurement>) {
     let hard_confs = get_hard_3x3x3_configurations();
 
     eprint!("initializing two-phase solver...");
-    let mut solver = TwoPhaseSolver::new();
+    let mut solver = TwoPhaseSolver::new_multi_threaded();
     eprintln!(" done");
 
     let mut group = c.benchmark_group("rubiks3x3x3::two_phase::Solver--moves");
