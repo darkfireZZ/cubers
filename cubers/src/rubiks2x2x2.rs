@@ -1,7 +1,7 @@
-//! Everything related to the 2x2x2 Rubik's Cube.
+//! 2x2x2 Rubik's Cube and related functionality
 //!
-//! The core class of this module is of course [`Rubiks2x2x2`].
-//! An efficient implementation of a 2x2x2 Rubik's Cube.
+//! The core class of this module is [`Rubiks2x2x2`], an efficient implementation of a 2x2x2
+//! Rubik's Cube.
 //! Please refer to the documentation of the struct for more details.
 //!
 //! # Solvers

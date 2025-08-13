@@ -1,7 +1,7 @@
 //! Two-phase solver
 //!
 //! This module contains an implementation of Herbert Kociemba's two-phase solver.
-//! See [`Solver`] for more information
+//! See [`Solver`] for more details.
 
 use crate::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
 
@@ -47,7 +47,6 @@ const MAX_SYM_SOLVE_SOLUTION_LENGTH: usize = 22;
 const MAX_PHASE_1_LENGTH: usize = 12;
 #[cfg(test)]
 const MAX_PHASE_2_LENGTH: usize = 18;
-const MAX_SOLUTION_LENGTH: usize = MAX_PHASE_1_LENGTH + LIMIT_PHASE_2_LENGTH;
 
 const NUM_MOVES_PHASE_1: usize = 18;
 const NUM_MOVES_PHASE_2: usize = 10;

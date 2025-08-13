@@ -1,12 +1,8 @@
-//! Everything related to the 3x3x3 Rubik's Cube.
+//! 3x3x3 Rubik's Cube and related functionality
 //!
-//! The core class of this module is of course [`Rubiks3x3x3`], an efficient implementation of a
-//! 3x3x3 Rubik's Cube.
+//! The core class of this module is [`Rubiks3x3x3`], an efficient implementation of a 3x3x3
+//! Rubik's Cube.
 //! Please refer to the documentation of the struct for more details.
-//!
-//! # Solvers
-//!
-// TODO: Document solvers
 
 use {
     crate::{

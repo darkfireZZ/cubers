@@ -35,8 +35,16 @@ impl Phase2Indices {
     };
 }
 
-// TODO: Document more
+// TODO: Initialize from table
+// TODO: Add examples
 /// Two-phase solver
+///
+/// This is a highly optimized implementation of Herbert Kociemba's two-phase algorithm.
+/// [`two_phase::Solver`] can find near-optimal solutions in very short times.
+///
+/// # Examples
+///
+//TODO
 ///
 /// # Continued search
 ///
@@ -50,7 +58,7 @@ impl Phase2Indices {
 /// This means that we can even use the solver to find optimal solutions.
 ///
 /// However, the strength of the two-phase algorithm doesn't lie in finding optimal solutions.
-/// The two-phase algorithm is best at trading off between short search times and short solutions.
+/// The algorithm is best at trading off between short search times and short solutions.
 /// In this implementation, the tradeoff can be controlled using two variables: A timeout and a
 /// maximum solution length.
 /// The solver stops the search as soon as any of the following 3 conditions is met.
@@ -74,6 +82,12 @@ pub struct Solver {
 
 // TODO: Reorder methods for documentation purposes
 impl Solver {
+    /// Upper bound of the solution length.
+    ///
+    /// [`two_phase::Solver`] never returns a solution longer than [`Solver::MAX_SOLUTION_LENGTH`].
+    pub const MAX_SOLUTION_LENGTH: usize =
+        two_phase::MAX_PHASE_1_LENGTH + two_phase::LIMIT_PHASE_2_LENGTH;
+
     /// Default maximum length of the solver.
     pub const DEFAULT_MAX_LENGTH: usize = 22;
     /// Default timeout of the solver.
@@ -187,8 +201,9 @@ impl Solver {
         }
     }
 
-    // TODO: Add example to documentation.
     /// Find a solution to a 3x3x3 Rubik's Cube.
+    ///
+    /// See the [`struct-level documentation`](Solver) for more information and examples.
     pub fn solve(&self, cube: &Rubiks3x3x3) -> Alg {
         let start_time = Instant::now();
 
@@ -252,9 +267,9 @@ impl Solver {
             }
         }
 
-        let mut shortest_solution = [0; two_phase::MAX_SOLUTION_LENGTH];
+        let mut shortest_solution = [0; Self::MAX_SOLUTION_LENGTH];
         let mut shortest_solution_len = NO_SOLUTION_FOUND;
-        let mut moves_buffer = [0; two_phase::MAX_SOLUTION_LENGTH];
+        let mut moves_buffer = [0; Self::MAX_SOLUTION_LENGTH];
         let mut prev_shortest_solution_len = NO_SOLUTION_FOUND;
         let mut shortest_solution_sym = 6;
         'outer: for phase_1_length in min_distance_phase_1..=rubiks3x3x3::MAX_SOLUTION_LENGTH {
