@@ -1104,7 +1104,6 @@ mod tests {
         let mut rng = ChaCha8Rng::seed_from_u64(2025_07_26_20_11);
         for _ in 0..REPS {
             let cube: Rubiks2x2x2 = rng.random();
-            dbg!(cube);
             assert_eq!(cube * cube.inverse(), Rubiks2x2x2::IDENTITY);
             assert_eq!(cube.inverse() * cube, Rubiks2x2x2::IDENTITY);
         }
