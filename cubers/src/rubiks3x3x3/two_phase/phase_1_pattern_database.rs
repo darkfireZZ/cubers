@@ -34,6 +34,8 @@ const SOLVED_INDEX: usize = 0;
 /// This constant is empirically chosen as the value that minimizes initialization time.
 const BACKWARDS_INIT_DEPTH: usize = 10;
 
+// The phase 1 pattern database is public for benchmarking purposes.
+#[doc(hidden)]
 /// Pattern database for phase 1 of the two-phase solver.
 #[derive(Clone, Debug)]
 pub struct Phase1PatternDatabase {

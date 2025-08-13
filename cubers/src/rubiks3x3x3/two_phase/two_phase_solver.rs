@@ -37,10 +37,11 @@ impl Phase2Indices {
 
 // TODO: Initialize from table
 // TODO: Add examples
-/// Two-phase solver
+/// Two-phase solver.
 ///
 /// This is a highly optimized implementation of Herbert Kociemba's two-phase algorithm.
-/// [`two_phase::Solver`] can find near-optimal solutions in very short times.
+/// [`TwoPhaseSolver`] can find near-optimal solutions to arbitrary configurations of Rubik's Cube
+/// in very short times.
 ///
 /// # Examples
 ///
@@ -67,10 +68,10 @@ impl Phase2Indices {
 ///  - The search time exceeds the configured timeout and some solution has been found.
 ///  - A solution is found that is at most as long at the configured maximum solution length.
 ///
-/// These variables can be configured using a range of methods of the [`Solver`] such as
+/// These variables can be configured using a range of methods of the [`TwoPhaseSolver`] such as
 /// [`Self::set_max_solution_length`], [`Self::set_timeout`] and [`Self::disable_timeout`].
 #[derive(Clone, Debug)]
-pub struct Solver {
+pub struct TwoPhaseSolver {
     // Tables
     move_table: MoveTable,
     phase_1_pattern_db: Phase1PatternDatabase,
@@ -81,10 +82,11 @@ pub struct Solver {
 }
 
 // TODO: Reorder methods for documentation purposes
-impl Solver {
+impl TwoPhaseSolver {
     /// Upper bound of the solution length.
     ///
-    /// [`two_phase::Solver`] never returns a solution longer than [`Solver::MAX_SOLUTION_LENGTH`].
+    /// [`TwoPhaseSolver`] never returns a solution longer than
+    /// [`TwoPhaseSolver::MAX_SOLUTION_LENGTH`].
     pub const MAX_SOLUTION_LENGTH: usize =
         two_phase::MAX_PHASE_1_LENGTH + two_phase::LIMIT_PHASE_2_LENGTH;
 
@@ -203,7 +205,7 @@ impl Solver {
 
     /// Find a solution to a 3x3x3 Rubik's Cube.
     ///
-    /// See the [`struct-level documentation`](Solver) for more information and examples.
+    /// See the [`struct-level documentation`](TwoPhaseSolver) for more information and examples.
     pub fn solve(&self, cube: &Rubiks3x3x3) -> Alg {
         let start_time = Instant::now();
 
@@ -593,8 +595,8 @@ mod tests {
         rand_chacha::ChaCha8Rng,
     };
 
-    // TODO: Use regular initialization for Solver once implemented
-    pub static SOLVER_INSTANCE: LazyLock<Solver> = LazyLock::new(|| Solver {
+    // TODO: Use regular initialization for TwoPhaseSolver once implemented
+    pub static SOLVER_INSTANCE: LazyLock<TwoPhaseSolver> = LazyLock::new(|| TwoPhaseSolver {
         move_table: MoveTable::new(),
         phase_1_pattern_db: two_phase::phase_1_pattern_database::tests::INSTANCE.clone(),
         phase_2_pattern_db: two_phase::phase_2_pattern_database::tests::INSTANCE.clone(),

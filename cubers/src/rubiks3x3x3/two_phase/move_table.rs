@@ -16,17 +16,12 @@ use {
     std::sync::Arc,
 };
 
-// TODO: Update documentation
+// The phase 2 pattern database is public for benchmarking purposes.
+#[doc(hidden)]
 /// Stores precomputed move transitions of a 3x3x3 Rubik's Cube for the two-phase solver.
 ///
 /// By computing the results of each move on each state of the cube in advance, solvers can be sped
 /// up immensely.
-///
-/// Constructing a [`MoveTable`] is a fairly expensive operation.
-/// If you have already computed a [`MoveTable`], you should clone that instead of using
-/// [`MoveTable::new`] to create a move table.
-/// Cloning will only copy the pointers and increase reference counters and is therefore
-/// significantly cheaper.
 #[derive(Clone, Debug)]
 pub struct MoveTable {
     corner_orientation_table: Arc<[u16]>,
@@ -39,12 +34,7 @@ pub struct MoveTable {
 }
 
 impl MoveTable {
-    // TODO: Update documentation
     /// Create a new [`MoveTable`].
-    ///
-    /// This is an expensive operation and you should prefer [`MoveTable::clone`] if you already
-    /// have a [`MoveTable`] available.
-    /// See the [struct-level documentation](MoveTable) for more information.
     #[allow(clippy::new_without_default)]
     pub fn new() -> Self {
         let mut corners = Corners::IDENTITY;

@@ -30,7 +30,11 @@ type Corners = Rubiks2x2x2;
 mod edges;
 use edges::Edges;
 
+// This module is public but hidden from documentation to enable benchmarking of the pattern
+// databases.
+#[doc(hidden)]
 pub mod two_phase;
+pub use two_phase::TwoPhaseSolver;
 
 mod index_mappings;
 

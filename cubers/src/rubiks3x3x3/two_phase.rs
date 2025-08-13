@@ -1,7 +1,7 @@
 //! Two-phase solver
 //!
 //! This module contains an implementation of Herbert Kociemba's two-phase solver.
-//! See [`Solver`] for more details.
+//! See [`TwoPhaseSolver`] for more details.
 
 use crate::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
 
@@ -11,8 +11,8 @@ mod phase_1_pattern_database;
 pub use phase_1_pattern_database::Phase1PatternDatabase;
 mod phase_2_pattern_database;
 pub use phase_2_pattern_database::Phase2PatternDatabase;
-mod solver;
-pub use solver::Solver;
+mod two_phase_solver;
+pub use two_phase_solver::TwoPhaseSolver;
 
 // ======= SOLVER PARAMETERS ======= //
 //

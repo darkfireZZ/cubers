@@ -7,7 +7,8 @@ use {
         alg::Move,
         rubiks3x3x3::{
             Rubiks3x3x3,
-            two_phase::{self, MoveTable, Phase1PatternDatabase, Phase2PatternDatabase},
+            TwoPhaseSolver,
+            two_phase::{MoveTable, Phase1PatternDatabase, Phase2PatternDatabase},
         },
     },
     rand::{Rng, SeedableRng, distr::Uniform},
@@ -186,7 +187,7 @@ pub fn two_phase_solver_solve(c: &mut Criterion) {
     let hard_confs = get_hard_3x3x3_configurations();
 
     eprint!("initializing two-phase solver...");
-    let mut solver = two_phase::Solver::new();
+    let mut solver = TwoPhaseSolver::new();
     eprintln!(" done");
 
     solver.disable_timeout();
@@ -386,7 +387,7 @@ fn two_phase_solver_solve_measure_moves(c: &mut Criterion<MovesMeasurement>) {
     let hard_confs = get_hard_3x3x3_configurations();
 
     eprint!("initializing two-phase solver...");
-    let mut solver = two_phase::Solver::new();
+    let mut solver = TwoPhaseSolver::new();
     eprintln!(" done");
 
     let mut group = c.benchmark_group("rubiks3x3x3::two_phase::Solver--moves");

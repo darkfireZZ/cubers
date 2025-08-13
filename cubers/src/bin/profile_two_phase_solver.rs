@@ -1,6 +1,6 @@
 #[cfg(feature = "profiling")]
 use {
-    cubers::rubiks3x3x3::two_phase::Solver,
+    cubers::rubiks3x3x3::TwoPhaseSolver,
     rand::{Rng, SeedableRng},
     rand_chacha::ChaCha8Rng,
     std::hint::black_box,
@@ -11,7 +11,7 @@ fn main() {
     const REPS: usize = 100;
 
     eprint!("Initializing solver...");
-    let mut solver = Solver::new();
+    let mut solver = TwoPhaseSolver::new();
     eprintln!(" done");
     solver.disable_timeout();
     solver.set_max_solution_length(19);

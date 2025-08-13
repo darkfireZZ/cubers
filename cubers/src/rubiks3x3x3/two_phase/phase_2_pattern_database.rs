@@ -31,6 +31,8 @@ const UNINITIALIZED: usize = 0b11;
 /// The phase 2 index of the solved/identity configuration of the Rubik's Cube.
 const SOLVED_INDEX: usize = 0;
 
+// The phase 2 pattern database is public for benchmarking purposes.
+#[doc(hidden)]
 /// Pattern database for phase 2 of the two-phase solver.
 #[derive(Clone, Debug)]
 pub struct Phase2PatternDatabase {
