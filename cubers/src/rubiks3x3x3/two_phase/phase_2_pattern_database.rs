@@ -19,7 +19,11 @@ use corner_permutation_symmetry_reduction_table::CornerPermutationSymmetryReduct
 mod corner_e_slice_pattern_database;
 use corner_e_slice_pattern_database::CornerSlicePatternDatabase;
 
-type UintPacked = u32;
+/// The integer type that the table entries are packed into.
+///
+/// This may be any unsigned integer.
+/// On the machine tested, u64 gives the best performance.
+type UintPacked = u64;
 
 const ENTRIES_PER_INT: usize = (UintPacked::BITS / 2) as usize;
 const UNINITIALIZED: usize = 0b11;
@@ -194,8 +198,8 @@ impl Phase2PatternDatabase {
         debug_assert!(value < 3);
         let shift = (idx % ENTRIES_PER_INT) * 2;
         let base = idx / ENTRIES_PER_INT;
-        table[base] &= (!(0b11 << shift) as UintPacked) & UintPacked::MAX;
-        table[base] |= (value << shift) as UintPacked;
+        table[base] &= !((0b11 as UintPacked) << shift) & UintPacked::MAX;
+        table[base] |= (value as UintPacked) << shift;
     }
 
     fn coords_to_index(&self, corner_permutation: usize, ud_edge_permutation: usize) -> usize {

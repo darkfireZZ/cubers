@@ -18,7 +18,10 @@ use conjugate_corner_orientation_table::ConjugateCornerOrientationTable;
 mod flipslice_symmetry_reduction_table;
 use flipslice_symmetry_reduction_table::FlipsliceSymmetryReductionTable;
 
-// TODO: Test if this works for different integer types
+/// The integer type that the table entries are packed into.
+///
+/// This may be any unsigned integer.
+/// On the machine tested, u16, u32 and u64 seem to perform similarly well.
 type UintPacked = u32;
 
 const ENTRIES_PER_INT: usize = (UintPacked::BITS / 2) as usize;
@@ -295,8 +298,8 @@ impl Phase1PatternDatabase {
         debug_assert!(value < 3);
         let shift = (idx % ENTRIES_PER_INT) * 2;
         let base = idx / ENTRIES_PER_INT;
-        table[base] &= (!(0b11 << shift) as UintPacked) & UintPacked::MAX;
-        table[base] |= (value << shift) as UintPacked;
+        table[base] &= !((0b11 as UintPacked) << shift) & UintPacked::MAX;
+        table[base] |= (value as UintPacked) << shift;
     }
 
     fn coords_to_index(
