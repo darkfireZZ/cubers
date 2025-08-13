@@ -1,6 +1,9 @@
 //! Various utilities.
 
 /// The maximum `N` such that `N!` (`N` factorial) fits within a [`usize`].
+// This needs to be public because it is used in doc tests.
+// TODO: This should not be public.
+#[doc(hidden)]
 pub const FACTORIAL_MAX_N: usize = max_n_for_unique_index();
 
 const fn max_n_for_unique_index() -> usize {
