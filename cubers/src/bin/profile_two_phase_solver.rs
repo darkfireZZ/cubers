@@ -1,0 +1,29 @@
+#[cfg(feature = "profiling")]
+use {
+    cubers::rubiks3x3x3::two_phase::Solver,
+    rand::{Rng, SeedableRng},
+    rand_chacha::ChaCha8Rng,
+    std::hint::black_box,
+};
+
+#[cfg(feature = "profiling")]
+fn main() {
+    const REPS: usize = 100;
+
+    eprint!("Initializing solver...");
+    let mut solver = Solver::new();
+    eprintln!(" done");
+    solver.disable_timeout();
+    solver.set_max_solution_length(19);
+
+    let mut rng = ChaCha8Rng::seed_from_u64(2025_08_13_11_56);
+    for _ in 0..REPS {
+        let cube = rng.random();
+        black_box(solver.solve(&cube));
+    }
+}
+
+#[cfg(not(feature = "profiling"))]
+fn main() {
+    eprintln!("Run with --features profiling");
+}

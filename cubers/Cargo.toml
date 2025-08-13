@@ -5,6 +5,10 @@ edition = "2024"
 
 [dependencies]
 rand = { version = "0.9.1", optional = true }
+rand_chacha = { version = "0.9.0", optional = true }
+
+[features]
+profiling = [ "rand", "rand_chacha" ]
 
 [dev-dependencies]
 criterion = "0.6.0"
@@ -16,4 +20,8 @@ harness = false
 
 [profile.test]
 opt-level = 1
+
+[profile.profiling]
+inherits = "bench"
+debug = true
 
