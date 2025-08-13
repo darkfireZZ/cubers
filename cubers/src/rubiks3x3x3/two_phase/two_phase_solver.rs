@@ -36,7 +36,6 @@ impl Phase2Indices {
 }
 
 // TODO: Initialize from table
-// TODO: Add examples
 /// Two-phase solver.
 ///
 /// This is a highly optimized implementation of Herbert Kociemba's two-phase algorithm.
@@ -45,7 +44,46 @@ impl Phase2Indices {
 ///
 /// # Examples
 ///
-//TODO
+// TODO: Update example once we can read tables from disk
+/// ```
+/// use {
+///     cubers::{
+///         alg::Alg,
+///         rubiks3x3x3::{Rubiks3x3x3, TwoPhaseSolver},
+///     },
+///     std::time::Duration,
+/// };
+///
+/// let mut solver = TwoPhaseSolver::new_multi_threaded();
+///
+/// // Using the solver is as easy as calling the solve method.
+/// let scramble: Alg = "R2 D2 R2 D2 U' F2 D L2 B2 R' D R B2 U2 L R2 D U2 F R2".parse().unwrap();
+/// let cube = Rubiks3x3x3::new().apply_alg(&scramble).unwrap();
+/// let solution = solver.solve(&cube);
+/// assert!(cube.apply_alg(&solution).unwrap().is_solved());
+///
+/// // We can solve even the most difficult configurations such as the superflip in 20 moves.
+/// // (It takes a bit of time though.)
+/// solver.set_max_solution_length(20);
+/// solver.disable_timeout();
+/// let superflip_solution = solver.solve(&Rubiks3x3x3::SUPERFLIP);
+/// assert_eq!(superflip_solution.len(), 20);
+/// assert!(Rubiks3x3x3::SUPERFLIP.apply_alg(&superflip_solution).unwrap().is_solved());
+///
+/// // For easy scrambles, the two-phase solver can be used as an optimal solver.
+/// // (This will take forever if you try it on a difficult configuration.)
+/// solver.set_optimal_solver();
+/// // If the solver doesn't find an optimal solution within 10ms, it will stop the search and
+/// // return a suboptimal solution.
+/// // On modern hardware however, 10ms are more than enough time for the solver to find the
+/// // optimal solution for the "sune" configuration.
+/// solver.set_timeout(Duration::from_millis(10));
+/// let sune: Alg = "R U R' U R U2 R'".parse().unwrap();
+/// let antisune: Alg = "R U2 R' U' R U' R'".parse().unwrap();
+/// let cube = Rubiks3x3x3::new().apply_alg(&antisune).unwrap();
+/// let solution = solver.solve(&cube);
+/// assert_eq!(solution, sune);
+/// ```
 ///
 /// # Continued search
 ///
