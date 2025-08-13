@@ -20,6 +20,21 @@ enum Phase1Result {
     Continue,
 }
 
+#[derive(Clone, Copy, Debug)]
+struct Phase2Indices {
+    corner_permutation: usize,
+    u_edge_permutation: usize,
+    d_edge_permutation: usize,
+}
+
+impl Phase2Indices {
+    const UNINITIALIZED: Self = Self {
+        corner_permutation: usize::MAX,
+        u_edge_permutation: usize::MAX,
+        d_edge_permutation: usize::MAX,
+    };
+}
+
 // TODO: Document more
 /// Two-phase solver
 ///
@@ -194,12 +209,18 @@ impl Solver {
             sym_cube_2 * inverse * sym_cube_1,
         ];
 
+        let mut phase_2_indices = [Phase2Indices::UNINITIALIZED; 6];
         let mut corner_orientation = [0; 6];
         let mut edge_orientation = [0; 6];
         let mut e_edge_permutation = [0; 6];
         let mut distance_phase_1 = [0; 6];
         let mut min_distance_phase_1 = usize::MAX;
         for i in 0..6 {
+            phase_2_indices[i] = Phase2Indices {
+                corner_permutation: cubes[i].corners.permutation.to_index(),
+                u_edge_permutation: cubes[i].edges.get_u_edge_permutation_index(),
+                d_edge_permutation: cubes[i].edges.get_d_edge_permutation_index(),
+            };
             corner_orientation[i] = cubes[i].corners.orientation.to_index();
             edge_orientation[i] = cubes[i].edges.orientation.to_index();
             e_edge_permutation[i] = cubes[i].edges.get_e_edge_permutation_index();
@@ -230,7 +251,7 @@ impl Solver {
                     continue;
                 }
                 let result = self.search_phase_1(
-                    &cubes[i],
+                    &phase_2_indices[i],
                     &mut shortest_solution,
                     &mut shortest_solution_len,
                     &mut moves_buffer,
@@ -284,7 +305,7 @@ impl Solver {
     #[allow(clippy::too_many_arguments)]
     fn search_phase_1(
         &self,
-        cube: &Rubiks3x3x3,
+        phase_2_indices: &Phase2Indices,
         shortest_solution: &mut [u8],
         shortest_solution_len: &mut usize,
         solution: &mut [u8],
@@ -310,8 +331,7 @@ impl Solver {
                 two_phase::LIMIT_PHASE_2_LENGTH,
             );
 
-            // TODO: This should probably not be calculated anew everytime
-            let mut corner_permutation = cube.corners.permutation.to_index();
+            let mut corner_permutation = phase_2_indices.corner_permutation;
             for i in 0..phase_1_length {
                 let mov = solution[i] as usize;
                 corner_permutation = self
@@ -328,9 +348,8 @@ impl Solver {
                 return Phase1Result::Continue;
             }
 
-            // TODO: These 2 should probably not be calculated anew everytime
-            let mut u_edge_permutation = cube.edges.get_u_edge_permutation_index();
-            let mut d_edge_permutation = cube.edges.get_d_edge_permutation_index();
+            let mut u_edge_permutation = phase_2_indices.u_edge_permutation;
+            let mut d_edge_permutation = phase_2_indices.d_edge_permutation;
             for i in 0..phase_1_length {
                 let mov = solution[i] as usize;
                 u_edge_permutation = self
@@ -429,7 +448,7 @@ impl Solver {
 
                 solution[depth] = mov as u8;
                 let result = self.search_phase_1(
-                    cube,
+                    phase_2_indices,
                     shortest_solution,
                     shortest_solution_len,
                     solution,
