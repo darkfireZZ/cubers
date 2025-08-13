@@ -102,6 +102,7 @@ impl<const N: usize, const P: u8> CyclicGroupProduct<N, P> {
     /// assert_eq!(a + a_inverse, CyclicGroupProduct::IDENTITY);
     /// assert_eq!(a_inverse + a, CyclicGroupProduct::IDENTITY);
     /// ```
+    #[must_use]
     pub const fn inverse(&self) -> Self {
         let mut inverse = *self;
         inverse.invert();
@@ -109,6 +110,7 @@ impl<const N: usize, const P: u8> CyclicGroupProduct<N, P> {
     }
 
     /// Returns the array representation of the group element.
+    #[must_use]
     pub const fn as_array(&self) -> &[u8; N] {
         &self.value
     }

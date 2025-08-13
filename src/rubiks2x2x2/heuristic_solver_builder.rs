@@ -24,12 +24,14 @@ impl HeuristicSolverBuilder {
     }
 
     /// Reuse an existing [`MoveTable`].
+    #[must_use]
     pub fn with_move_table(mut self, move_table: MoveTable) -> Self {
         self.move_table = Some(move_table);
         self
     }
 
     /// Reuse an existing [`PatternDatabase`].
+    #[must_use]
     pub fn with_pattern_database(mut self, pattern_db: PatternDatabase) -> Self {
         self.pattern_db = Some(pattern_db);
         self
@@ -46,7 +48,7 @@ impl HeuristicSolverBuilder {
         HeuristicSolver {
             pattern_db: self
                 .pattern_db
-                .unwrap_or_else(|| PatternDatabase::new(move_table.clone())),
+                .unwrap_or_else(|| PatternDatabase::new(&move_table)),
             move_table,
         }
     }

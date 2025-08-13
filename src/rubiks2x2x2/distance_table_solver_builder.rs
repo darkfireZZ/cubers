@@ -24,12 +24,14 @@ impl DistanceTableSolverBuilder {
     }
 
     /// Reuse an existing [`MoveTable`].
+    #[must_use]
     pub fn with_move_table(mut self, move_table: MoveTable) -> Self {
         self.move_table = Some(move_table);
         self
     }
 
     /// Reuse an existing [`DistanceTable`].
+    #[must_use]
     pub fn with_distance_table(mut self, distance_table: DistanceTable) -> Self {
         self.distance_table = Some(distance_table);
         self
@@ -46,7 +48,7 @@ impl DistanceTableSolverBuilder {
         DistanceTableSolver {
             distance_table: self
                 .distance_table
-                .unwrap_or_else(|| DistanceTable::new(move_table.clone())),
+                .unwrap_or_else(|| DistanceTable::new(&move_table)),
             move_table,
         }
     }

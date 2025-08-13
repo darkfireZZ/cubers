@@ -28,7 +28,9 @@ impl MoveTable {
     /// This is an expensive operation and you should prefer [`MoveTable::clone`] if you already
     /// have a [`MoveTable`] available.
     /// See the [struct-level documentation](MoveTable) for more information.
+    #[allow(clippy::missing_panics_doc, reason = "never panics")]
     #[allow(clippy::new_without_default)]
+    #[must_use]
     pub fn new() -> Self {
         let mut cube = Fixed2x2x2::IDENTITY;
         let moves = [

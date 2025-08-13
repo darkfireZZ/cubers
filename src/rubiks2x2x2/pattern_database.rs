@@ -20,7 +20,9 @@ impl PatternDatabase {
     /// If you already have a [`PatternDatabase`] object available, you should clone that.
     /// Cloning is cheap, because it will only copy the pointers and increase a reference counters
     /// instead of creating a copy of the entire table.
-    pub fn new(move_table: MoveTable) -> Self {
+    #[must_use]
+    #[allow(clippy::missing_panics_doc, reason = "never panics")]
+    pub fn new(move_table: &MoveTable) -> Self {
         // First creating a Vec avoids stack overflows.
         let mut orientation_pattern_db: Arc<[u8]> = vec![u8::MAX; NUM_PERMUTATIONS].into();
         let db_mut = Arc::get_mut(&mut orientation_pattern_db).expect("no other references");

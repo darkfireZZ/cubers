@@ -44,7 +44,9 @@ impl DistanceTable {
     /// Note that this is an expensive operation.
     /// If you have already created a [`DistanceTable`], you should clone that.
     /// See the [struct-level documentation](DistanceTable) for more information.
-    pub fn new(move_table: MoveTable) -> Self {
+    #[allow(clippy::missing_panics_doc, reason = "never panics")]
+    #[must_use]
+    pub fn new(move_table: &MoveTable) -> Self {
         // Initialization is split into three phases as a performance optimization.
         // Depending on the distance to the solved cube, different initialization methods are more
         // efficient.
@@ -57,7 +59,7 @@ impl DistanceTable {
         // The solved state is at index 0 and is distance 0 away from the solved state.
         db_mut[0] = 0xF0;
 
-        Self::depth_first_init(db_mut, &move_table, 0, 0, 1, NUM_MOVES);
+        Self::depth_first_init(db_mut, move_table, 0, 0, 1, NUM_MOVES);
 
         // breadth-first init
         for depth in (Self::DEPTH_FIRST_INIT_DEPTH + 1)..=Self::BREADTH_FIRST_INIT_DEPTH {
@@ -174,7 +176,7 @@ impl DistanceTable {
     ///     alg::{Alg, Move},
     /// };
     ///
-    /// let distance_table = DistanceTable::new(MoveTable::new());
+    /// let distance_table = DistanceTable::new(&MoveTable::new());
     ///
     /// // The solved cube requires 0 moves to solve.
     /// let solved = Rubiks2x2x2::new();
@@ -189,6 +191,7 @@ impl DistanceTable {
     /// let hard = Rubiks2x2x2::new().apply_alg("R2 U R' F U F2 R' U F U2 F'".parse::<Alg>().unwrap()).unwrap();
     /// assert_eq!(distance_table.distance(&hard), 11);
     /// ```
+    #[must_use]
     pub fn distance(&self, cube: &Rubiks2x2x2) -> usize {
         self.distance_fixed(&cube.to_fixed_isomorphic())
     }
@@ -198,6 +201,7 @@ impl DistanceTable {
     ///
     /// This function is analoguous to [`Self::distance`].
     /// See [`Self::distance`] more information.
+    #[must_use]
     pub fn distance_fixed(&self, cube: &Fixed2x2x2) -> usize {
         self.num_moves(cube.into())
     }

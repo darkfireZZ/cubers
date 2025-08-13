@@ -85,6 +85,7 @@ impl Phase2PatternDatabase {
     /// This is a very expensive operation.
     /// If you have another instance of [`Phase2PatternDatabase`] available, you should use that
     /// instead or create a clone of it (which is cheap).
+    #[must_use]
     pub fn new(move_table: &MoveTable) -> Self {
         // Initialize auxiliary tables
         let symmetry_reduction_table = CornerPermutationSymmetryReductionTable::new();

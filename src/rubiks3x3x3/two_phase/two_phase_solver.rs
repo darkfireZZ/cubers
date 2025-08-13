@@ -135,6 +135,7 @@ impl TwoPhaseSolver {
 
     // TODO: Document that this is expensive.
     /// Initialize a new solver using multiple threads.
+    #[must_use]
     pub fn new_multi_threaded() -> Self {
         match thread::available_parallelism() {
             Ok(n) if n.get() == 1 => Self::new_single_threaded(),
@@ -167,6 +168,7 @@ impl TwoPhaseSolver {
     ///
     /// Under most circumstances you probably want to use [`TwoPhaseSolver::new_multi_threaded`]
     /// instead.
+    #[must_use]
     pub fn new_single_threaded() -> Self {
         let move_table = MoveTable::new();
         let phase_1_pattern_db = Phase1PatternDatabase::new(&move_table);
@@ -256,7 +258,7 @@ impl TwoPhaseSolver {
     /// Returns true if the timeout is reached.
     fn time_expired(&self, start_time: Instant) -> bool {
         if let Some(timeout) = self.timeout {
-            Instant::now() - start_time > timeout
+            start_time.elapsed() > timeout
         } else {
             false
         }
@@ -265,6 +267,7 @@ impl TwoPhaseSolver {
     /// Find a solution to a 3x3x3 Rubik's Cube.
     ///
     /// See the [`struct-level documentation`](TwoPhaseSolver) for more information and examples.
+    #[must_use]
     pub fn solve(&self, cube: &Rubiks3x3x3) -> Alg {
         let start_time = Instant::now();
 

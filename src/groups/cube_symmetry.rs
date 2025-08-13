@@ -111,10 +111,9 @@ impl CubeSymmetry {
     /// # use cubers::groups::CubeSymmetry;
     /// assert_eq!(CubeSymmetry::from_index(0), CubeSymmetry::IDENTITY);
     /// ```
+    #[must_use]
     pub const fn from_index(index: u8) -> Self {
-        if index > Self::ORDER as u8 {
-            panic!("index out of range");
-        }
+        assert!(index <= Self::ORDER as u8, "index out of range");
         Self { index }
     }
 
@@ -122,11 +121,13 @@ impl CubeSymmetry {
     ///
     /// A rotation is orientation-preserving if the determinant of the corresponding rotation
     /// matrix of this symmetry is +1.
+    #[must_use]
     pub const fn is_orientation_preserving(self) -> bool {
         (self.index & 1) == 0
     }
 
     /// `const` [`Mul`] implementation.
+    #[must_use]
     pub const fn const_mul(self, rhs: Self) -> Self {
         let lhs_perm = (self.index >> 1) as usize;
         let rhs_perm = (rhs.index >> 1) as usize;
@@ -146,6 +147,7 @@ impl CubeSymmetry {
     ///     assert_eq!(sym.inverse() * sym, CubeSymmetry::IDENTITY);
     /// }
     /// ```
+    #[must_use]
     pub const fn inverse(self) -> Self {
         Self {
             index: (Self::INVERSE_TABLE[(self.index >> 1) as usize] << 1) + (self.index & 1),
@@ -184,6 +186,7 @@ impl CubeSymmetry {
     /// // A point reflection through the origin has order 2:
     /// assert_eq!(CubeSymmetry::POINT_REFLECTION.order(), 2);
     /// ```
+    #[must_use]
     pub const fn order(self) -> usize {
         let mut i = 1;
         let mut pow = self;
@@ -203,6 +206,7 @@ impl CubeSymmetry {
     /// # use cubers::groups::CubeSymmetry;
     /// assert_eq!(CubeSymmetry::IDENTITY.to_index(), 0);
     /// ```
+    #[must_use]
     pub const fn to_index(self) -> u8 {
         self.index
     }
@@ -233,6 +237,7 @@ impl CubeSymmetry {
     }
 
     /// Returns an iterator over all elements of the [`CubeSymmetry`] group.
+    #[must_use]
     pub fn iter_elements() -> IterElements {
         IterElements::new()
     }

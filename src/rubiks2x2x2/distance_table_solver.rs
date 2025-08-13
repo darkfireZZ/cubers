@@ -28,18 +28,21 @@ impl DistanceTableSolver {
     /// Start building a new [`DistanceTableSolver`].
     ///
     /// Refer to [`DistanceTableSolverBuilder`] for how to finish constructing the solver.
+    #[must_use]
     pub fn build() -> DistanceTableSolverBuilder {
         DistanceTableSolverBuilder::new()
     }
 
     /// Find an [`Alg`] that solves the given [`Rubiks2x2x2`] in the least number of moves
     /// possible (measured in the half turn metric).
+    #[must_use]
     pub fn solve(&self, cube: &Rubiks2x2x2) -> Alg {
         self.solve_fixed(&cube.to_fixed_isomorphic())
     }
 
     /// Find an [`Alg`] that solves the given [`Fixed2x2x2`] in the least number of moves
     /// possible (measured in the half turn metric).
+    #[must_use]
     pub fn solve_fixed(&self, cube: &Fixed2x2x2) -> Alg {
         self.solve_indexed(cube.into())
     }

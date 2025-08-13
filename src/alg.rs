@@ -1,7 +1,7 @@
 //! Moves and algs (algorithms)
 //!
 //! This module mainly contains the [`Alg`] struct which represents sequences of moves that can be
-//! applied to any NxNxN Rubik's Cube.
+//! applied to any N×N×N Rubik's Cube.
 
 use {
     crate::groups::CubeSymmetry,
@@ -63,6 +63,7 @@ impl Alg {
         }
     }
 
+    // TODO: This is kinda useless, no?
     /// Create an empty [`Alg`].
     ///
     /// The empty alg is the one that consists of 0 moves.
@@ -70,6 +71,7 @@ impl Alg {
     /// # use cubers::alg::Alg;
     /// assert_eq!(Alg::new_empty().into_iter().count(), 0);
     /// ```
+    #[must_use]
     pub fn new_empty() -> Self {
         Self { moves: Vec::new() }
     }
@@ -89,6 +91,7 @@ impl Alg {
     /// assert_eq!(sune.inverse(), antisune);
     /// assert_eq!(antisune.inverse(), sune);
     /// ```
+    #[must_use]
     pub fn inverse(&self) -> Self {
         Self {
             moves: self
@@ -122,6 +125,7 @@ impl Alg {
     }
 
     /// Gets an iterator over the moves.
+    #[must_use]
     pub fn iter(&self) -> Iter<'_> {
         self.into_iter()
     }
@@ -131,6 +135,7 @@ impl Alg {
         clippy::len_without_is_empty,
         reason = "is_empty is not very useful for an alg"
     )]
+    #[must_use]
     pub fn len(&self) -> usize {
         self.moves.len()
     }
@@ -160,7 +165,7 @@ impl FromStr for Alg {
     fn from_str(alg: &str) -> Result<Self, Self::Err> {
         let moves = alg
             .split_ascii_whitespace()
-            .map(|mov| mov.parse())
+            .map(str::parse)
             .collect::<Result<Vec<_>, _>>()
             .map_err(|err| ParseAlgError { inner: err })?;
         Ok(Self { moves })
@@ -229,9 +234,9 @@ pub struct Iter<'a> {
     inner: slice::Iter<'a, Move>,
 }
 
-impl<'a> FusedIterator for Iter<'a> {}
+impl FusedIterator for Iter<'_> {}
 
-impl<'a> Iterator for Iter<'a> {
+impl Iterator for Iter<'_> {
     type Item = Move;
 
     fn next(&mut self) -> Option<Self::Item> {

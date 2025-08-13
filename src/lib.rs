@@ -1,7 +1,18 @@
 #![doc = include_str!("../README.md")]
+#![warn(missing_docs)]
+// Disable some default clippy lints
 #![allow(clippy::needless_range_loop, reason = "I don't like this lint")]
 #![allow(clippy::op_ref, reason = "Generates a bunch of false positives")]
-#![warn(missing_docs)]
+// Enable clippy::pedantic lints, but disable some that are too aggressive
+#![warn(clippy::pedantic)]
+#![allow(
+    clippy::cast_possible_truncation,
+    clippy::copy_iterator,
+    clippy::semicolon_if_nothing_returned,
+    clippy::similar_names,
+    clippy::struct_field_names,
+    clippy::too_many_lines
+)]
 
 pub mod alg;
 

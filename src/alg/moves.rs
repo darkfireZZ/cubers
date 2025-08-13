@@ -12,7 +12,7 @@ use {
     },
 };
 
-/// A move that can be applied to an NxNxN Rubik's Cube.
+/// A move that can be applied to an N×N×N Rubik's Cube.
 ///
 /// [`Move`] can represent a range of different types of moves.
 /// All moves are of the form
@@ -72,6 +72,7 @@ impl Move {
     /// assert_eq!(Move::Z3.inverse(), Move::Z1);
     /// assert_eq!(Move::M2.inverse(), Move::M2);
     /// ```
+    #[must_use]
     pub fn inverse(self) -> Self {
         Self {
             kind: self.kind,
@@ -203,6 +204,7 @@ impl Move {
     /// let uw: Move = "2Uw3".parse().unwrap();
     /// assert_eq!(dw.symmetry_conjugate(CubeSymmetry::X2), uw);
     /// ```
+    #[must_use]
     pub fn symmetry_conjugate(self, sym: CubeSymmetry) -> Self {
         match self.kind {
             MoveKind::FaceTurn(face) => {

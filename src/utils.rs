@@ -22,9 +22,8 @@ const fn max_n_for_unique_index() -> usize {
 ///
 /// If `n > FACTORIAL_MAX_N`.
 pub(crate) const fn factorial(n: usize) -> usize {
-    if n > FACTORIAL_MAX_N {
-        panic!("n out of range");
-    }
+    assert!(n <= FACTORIAL_MAX_N, "n out of range");
+
     let mut i = 2;
     let mut fac = 1;
     while i <= n {

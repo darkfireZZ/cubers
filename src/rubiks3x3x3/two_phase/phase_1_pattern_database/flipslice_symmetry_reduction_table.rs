@@ -22,11 +22,11 @@ impl SymmetryReduction {
         d4h_symmetry_index: u8::MAX,
     };
 
-    pub fn class(&self) -> usize {
+    pub fn class(self) -> usize {
         self.class as usize
     }
 
-    pub fn d4h_symmetry_index(&self) -> u8 {
+    pub fn d4h_symmetry_index(self) -> u8 {
         self.d4h_symmetry_index
     }
 }

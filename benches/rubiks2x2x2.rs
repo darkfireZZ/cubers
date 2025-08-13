@@ -90,14 +90,14 @@ pub fn move_table_new(c: &mut Criterion) {
 pub fn pattern_database_new(c: &mut Criterion) {
     let move_table = MoveTable::new();
     c.bench_function("rubiks2x2x2::PatternDatabase::new", |b| {
-        b.iter(|| PatternDatabase::new(move_table.clone()))
+        b.iter(|| PatternDatabase::new(&move_table))
     });
 }
 
 pub fn distance_table_new(c: &mut Criterion) {
     let move_table = MoveTable::new();
     c.bench_function("rubiks2x2x2::DistanceTable::new", |b| {
-        b.iter(|| DistanceTable::new(move_table.clone()))
+        b.iter(|| DistanceTable::new(&move_table))
     });
 }
 
@@ -111,7 +111,7 @@ pub fn heuristic_solver(c: &mut Criterion) {
                 .collect::<Vec<_>>();
             let before = Instant::now();
             for cube in cubes {
-                solver.solve_fixed(black_box(&cube));
+                black_box(solver.solve_fixed(black_box(&cube)));
             }
             let after = Instant::now();
             after - before
@@ -129,7 +129,7 @@ pub fn distance_table_solver(c: &mut Criterion) {
                 .collect::<Vec<_>>();
             let before = Instant::now();
             for cube in cubes {
-                solver.solve_fixed(black_box(&cube));
+                black_box(solver.solve_fixed(black_box(&cube)));
             }
             let after = Instant::now();
             after - before

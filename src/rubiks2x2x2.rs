@@ -159,7 +159,7 @@ const FACELET_CHARS: [[char; 3]; 8] = [
 
 impl Rubiks2x2x2 {
     /// The number of possible states of a 2x2x2 Rubik's Cube (including isomorphic states).
-    pub const NUM_STATES_ISOMORPHIC: usize = 88179840; // 8! * 3**7
+    pub const NUM_STATES_ISOMORPHIC: usize = 88_179_840; // 8! * 3**7
 
     /// The number of unique states of a 2x2x2 Rubik's Cube (excluding isomorphic states).
     ///
@@ -172,9 +172,10 @@ impl Rubiks2x2x2 {
     ///     Rubiks2x2x2::NUM_STATES_ISOMORPHIC / CubeSymmetry::ORDER_ORIENTATION_PRESERVING,
     /// );
     /// ```
-    pub const NUM_STATES_UNIQUE: usize = 3674160; // 7! * 3**6
+    pub const NUM_STATES_UNIQUE: usize = Fixed2x2x2::NUM_STATES;
 
     /// Create a new [`Rubiks2x2x2`]. Returns [`Self::IDENTITY`].
+    #[must_use]
     pub const fn new() -> Self {
         Self::IDENTITY
     }
@@ -200,6 +201,7 @@ impl Rubiks2x2x2 {
     ///          |*D3**D4*|
     ///          |********|
     /// ```
+    #[must_use]
     pub fn from_facelet_string(facelet_str: &str) -> Option<Self> {
         let facelets = facelet_str.as_bytes();
         if facelets.len() != 24 {
@@ -252,6 +254,7 @@ impl Rubiks2x2x2 {
     /// Return the facelet string of this cube.
     ///
     /// See [`Self::from_facelet_string`] for the definition of a facelet string.
+    #[must_use]
     pub fn to_facelet_string(&self) -> String {
         let perm = self.permutation.as_array();
         let orie = self.orientation.as_array();
@@ -307,11 +310,23 @@ impl Rubiks2x2x2 {
     /// let mov_cube = Rubiks2x2x2::new().apply_move(Move::F3).unwrap();
     /// assert!(!mov_cube.is_solved());
     /// ```
+    #[must_use]
     pub fn is_solved(&self) -> bool {
         self.to_fixed_isomorphic() == Fixed2x2x2::IDENTITY
     }
 
     /// Apply a [`Move`] to the cube.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the move cannot be applied to a 2x2x2 cube.
+    /// This is the case for example if the move is a wide move or a slice move.
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks2x2x2::Rubiks2x2x2};
+    /// assert!(Rubiks2x2x2::new().apply_move("Dw'".parse().unwrap()).is_err());
+    /// assert!(Rubiks2x2x2::new().apply_move(Move::M2).is_err());
+    /// ```
     pub fn apply_move(self, mov: Move) -> Result<Self, ApplyMoveError> {
         let turn = match mov.kind {
             MoveKind::FaceTurn(face) => match (face, mov.num_turns()) {
@@ -393,11 +408,22 @@ impl Rubiks2x2x2 {
     /// assert_eq!(cube_v1, cube_v2);
     /// assert_eq!(cube_v2, cube_v3);
     /// ```
+    ///
+    /// # Errors
+    ///
+    /// Fails if any move in the alg cannot be applied to a 2x2x2 cube.
+    /// This is the case for example if the alg contains a wide move or a slice move.
+    ///
+    /// ```
+    /// # use cubers::{alg::Alg, rubiks2x2x2::Rubiks2x2x2};
+    /// assert!(Rubiks2x2x2::new().apply_alg("Rw2".parse::<Alg>().unwrap()).is_err());
+    /// assert!(Rubiks2x2x2::new().apply_alg("M' U2 M".parse::<Alg>().unwrap()).is_err());
+    /// ```
     pub fn apply_alg<A: IntoIterator<Item = Move>>(
         mut self,
         alg: A,
     ) -> Result<Self, ApplyMoveError> {
-        for mov in alg.into_iter() {
+        for mov in alg {
             self = self.apply_move(mov)?;
         }
         Ok(self)
@@ -428,6 +454,7 @@ impl Rubiks2x2x2 {
     /// let t_perm = Rubiks2x2x2::new().apply_alg(&alg).unwrap();
     /// assert_eq!(t_perm.inverse(), t_perm);
     /// ```
+    #[must_use]
     pub const fn inverse(&self) -> Self {
         let permutation = self.permutation.inverse();
         Self {
@@ -467,6 +494,8 @@ impl Rubiks2x2x2 {
     /// // ... and observe that fixing the cube is the same as removing the prior rotations.
     /// assert_eq!(cube_no_rot, Rubiks2x2x2::from(fixed));
     /// ```
+    #[allow(clippy::missing_panics_doc, reason = "never panics")]
+    #[must_use]
     pub fn to_fixed_isomorphic(&self) -> Fixed2x2x2 {
         let facelet_string = self.to_facelet_string();
         let facelets = facelet_string.as_bytes();

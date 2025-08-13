@@ -52,7 +52,7 @@ impl Fixed2x2x2 {
     /// # use cubers::rubiks2x2x2::{Rubiks2x2x2, Fixed2x2x2};
     /// assert_eq!(Fixed2x2x2::NUM_STATES, Rubiks2x2x2::NUM_STATES_UNIQUE);
     /// ```
-    pub const NUM_STATES: usize = 3674160;
+    pub const NUM_STATES: usize = 3_674_160;
 
     /// The identity element of the 2x2x2 Rubik's Cube group. This is the solved cube.
     pub const IDENTITY: Self = Self {
@@ -61,6 +61,7 @@ impl Fixed2x2x2 {
     };
 
     /// Create a new [`Fixed2x2x2`]. Returns [`Self::IDENTITY`].
+    #[must_use]
     pub const fn new() -> Self {
         Self::IDENTITY
     }
@@ -80,11 +81,23 @@ impl Fixed2x2x2 {
     /// let mov_cube = Fixed2x2x2::new().apply_move(Move::F3).unwrap();
     /// assert!(!mov_cube.is_solved());
     /// ```
+    #[must_use]
     pub fn is_solved(&self) -> bool {
         *self == Self::IDENTITY
     }
 
     /// Apply a [`Move`] to the cube.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the move cannot be applied to a [`Fixed2x2x2`].
+    /// This is the case for example if the move is a wide move or a slice move.
+    ///
+    /// ```
+    /// # use cubers::{alg::Move, rubiks2x2x2::Fixed2x2x2};
+    /// assert!(Fixed2x2x2::new().apply_move("Dw'".parse().unwrap()).is_err());
+    /// assert!(Fixed2x2x2::new().apply_move(Move::M2).is_err());
+    /// ```
     pub fn apply_move(self, mov: Move) -> Result<Self, ApplyMoveError> {
         let turn = match mov.kind {
             MoveKind::FaceTurn(face) => match (face, mov.num_turns()) {
@@ -157,11 +170,22 @@ impl Fixed2x2x2 {
     /// assert_eq!(cube_v1, cube_v2);
     /// assert_eq!(cube_v2, cube_v3);
     /// ```
+    ///
+    /// # Errors
+    ///
+    /// Fails if any move in the alg cannot be applied to a [`Fixed2x2x2`].
+    /// This is the case for example if the alg contains a wide move or a slice move.
+    ///
+    /// ```
+    /// # use cubers::{alg::Alg, rubiks2x2x2::Fixed2x2x2};
+    /// assert!(Fixed2x2x2::new().apply_alg("Rw2".parse::<Alg>().unwrap()).is_err());
+    /// assert!(Fixed2x2x2::new().apply_alg("M' U2 M".parse::<Alg>().unwrap()).is_err());
+    /// ```
     pub fn apply_alg<A: IntoIterator<Item = Move>>(
         mut self,
         alg: A,
     ) -> Result<Self, ApplyMoveError> {
-        for mov in alg.into_iter() {
+        for mov in alg {
             self = self.apply_move(mov)?;
         }
         Ok(self)
@@ -227,6 +251,7 @@ impl Fixed2x2x2 {
     /// ```
     ///
     /// See [`Fixed2x2x2::from_index`] for the mapping in the other direction.
+    #[must_use]
     pub fn to_index(&self) -> u32 {
         (self.orientation.to_index() * rubiks2x2x2::NUM_PERMUTATIONS + self.permutation.to_index())
             as u32
@@ -248,6 +273,7 @@ impl Fixed2x2x2 {
     /// # use cubers::rubiks2x2x2::Fixed2x2x2;
     /// Fixed2x2x2::from_index(Fixed2x2x2::NUM_STATES as u32);
     /// ```
+    #[must_use]
     pub fn from_index(index: u32) -> Self {
         Self {
             orientation: Orientation::from_index(index as usize / rubiks2x2x2::NUM_PERMUTATIONS),

@@ -63,6 +63,7 @@ pub struct Rubiks3x3x3 {
 
 impl Rubiks3x3x3 {
     /// Create a new [`Rubiks3x3x3`]. Returns [`Self::IDENTITY`].
+    #[must_use]
     pub fn new() -> Self {
         Self::IDENTITY
     }
@@ -87,6 +88,7 @@ impl Rubiks3x3x3 {
     /// let mov_cube = Rubiks3x3x3::new().apply_move(Move::F3).unwrap();
     /// assert!(!mov_cube.is_solved());
     /// ```
+    #[must_use]
     pub fn is_solved(&self) -> bool {
         // Rotate the cube such that the centers are solved.
         // If the rotated cube is the identity of the Rubik's Cube group, the cube is solved.
@@ -106,6 +108,7 @@ impl Rubiks3x3x3 {
     /// // The point reflection is a reflected cube.
     /// assert!(Rubiks3x3x3::POINT_REFLECTION.is_reflected());
     /// ```
+    #[must_use]
     pub const fn is_reflected(&self) -> bool {
         !self.centers.is_orientation_preserving()
     }
@@ -182,6 +185,7 @@ impl Rubiks3x3x3 {
     ///     Rubiks3x3x3::POINT_REFLECTION,
     /// );
     /// ```
+    #[must_use]
     pub const fn from_symmetry(sym: CubeSymmetry) -> Self {
         Self::SYM_TO_CUBE_TABLE[sym.to_index() as usize]
     }
@@ -214,6 +218,7 @@ impl Rubiks3x3x3 {
     /// assert_eq!(ga_cube.inverse(), gb_cube);
     /// assert_eq!(gb_cube.inverse(), ga_cube);
     /// ```
+    #[must_use]
     pub const fn inverse(&self) -> Self {
         Self {
             centers: self.centers.inverse(),
@@ -232,6 +237,16 @@ impl Rubiks3x3x3 {
 
     // FIXME: This function could be more thoroughly tested (especially wide moves and slice moves)
     /// Apply a [`Move`] to the cube.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the move cannot be applied to a 3x3x3 cube.
+    /// This is the case for example if the move is a wide move that moves more than 2 layers.
+    ///
+    /// ```
+    /// # use cubers::rubiks3x3x3::Rubiks3x3x3;
+    /// assert!(Rubiks3x3x3::new().apply_move("3Bw'".parse().unwrap()).is_err());
+    /// ```
     pub fn apply_move(self, mov: Move) -> Result<Self, ApplyMoveError> {
         Ok(Self {
             edges: self.edges.apply_move(mov)?,
@@ -285,24 +300,15 @@ impl Rubiks3x3x3 {
                     // error if num_layers is > 2
                     debug_assert_eq!(num_layers, 2);
                     let rot = match (face, mov.num_turns()) {
-                        (Face::U, 1) => CubeSymmetry::Y1,
-                        (Face::U, 2) => CubeSymmetry::Y2,
-                        (Face::U, 3) => CubeSymmetry::Y3,
-                        (Face::R, 1) => CubeSymmetry::X1,
-                        (Face::R, 2) => CubeSymmetry::X2,
-                        (Face::R, 3) => CubeSymmetry::X3,
-                        (Face::F, 1) => CubeSymmetry::Z1,
-                        (Face::F, 2) => CubeSymmetry::Z2,
-                        (Face::F, 3) => CubeSymmetry::Z3,
-                        (Face::D, 1) => CubeSymmetry::Y3,
-                        (Face::D, 2) => CubeSymmetry::Y2,
-                        (Face::D, 3) => CubeSymmetry::Y1,
-                        (Face::L, 1) => CubeSymmetry::X3,
-                        (Face::L, 2) => CubeSymmetry::X2,
-                        (Face::L, 3) => CubeSymmetry::X1,
-                        (Face::B, 1) => CubeSymmetry::Z3,
-                        (Face::B, 2) => CubeSymmetry::Z2,
-                        (Face::B, 3) => CubeSymmetry::Z1,
+                        (Face::U, 1) | (Face::D, 3) => CubeSymmetry::Y1,
+                        (Face::U | Face::D, 2) => CubeSymmetry::Y2,
+                        (Face::U, 3) | (Face::D, 1) => CubeSymmetry::Y3,
+                        (Face::R, 1) | (Face::L, 3) => CubeSymmetry::X1,
+                        (Face::R | Face::L, 2) => CubeSymmetry::X2,
+                        (Face::R, 3) | (Face::L, 1) => CubeSymmetry::X3,
+                        (Face::F, 1) | (Face::B, 3) => CubeSymmetry::Z1,
+                        (Face::F | Face::B, 2) => CubeSymmetry::Z2,
+                        (Face::F, 3) | (Face::B, 1) => CubeSymmetry::Z3,
                         _ => unreachable!(),
                     };
                     self.centers * rot
@@ -341,11 +347,21 @@ impl Rubiks3x3x3 {
     /// assert_eq!(cube_v1, cube_v2);
     /// assert_eq!(cube_v2, cube_v3);
     /// ```
+    ///
+    /// # Errors
+    ///
+    /// Fails if any move in the alg cannot be applied to a 3x3x3 cube.
+    /// This is the case for example if the alg contains a wide move that moves more than 2 layers.
+    ///
+    /// ```
+    /// # use cubers::{alg::Alg, rubiks3x3x3::Rubiks3x3x3};
+    /// assert!(Rubiks3x3x3::new().apply_alg("R U2 3Lw B'".parse::<Alg>().unwrap()).is_err());
+    /// ```
     pub fn apply_alg<A: IntoIterator<Item = Move>>(
         mut self,
         alg: A,
     ) -> Result<Self, ApplyMoveError> {
-        for mov in alg.into_iter() {
+        for mov in alg {
             self = self.apply_move(mov)?;
         }
         Ok(self)

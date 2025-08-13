@@ -39,7 +39,6 @@ impl<const N: usize, const P: u8> Orientation<N, P> {
 
     /// Returns true if all entries of the given array are less than `P` and the sum of all
     /// entries is a multiple of `P`.
-    #[cfg(debug_assertions)]
     const fn array_is_orientation(orientation: &[u8; N]) -> bool {
         let mut sum: u32 = 0;
         let mut i = 0;
@@ -64,13 +63,12 @@ impl<const N: usize, const P: u8> Orientation<N, P> {
     /// the given array is a valid orientation.
     /// That is, all entries of `perm` are less than `P` and the sum of all entries is a
     /// multiple of `P`.
+    #[must_use]
     pub const fn from_array_unchecked(orientation: [u8; N]) -> Self {
-        #[cfg(debug_assertions)]
-        {
-            if !Self::array_is_orientation(&orientation) {
-                panic!("Not a valid orientation")
-            }
-        }
+        debug_assert!(
+            Self::array_is_orientation(&orientation),
+            "Not a valid orientation"
+        );
         Self {
             inner: CyclicGroupProduct { value: orientation },
         }
@@ -109,6 +107,7 @@ impl<const N: usize, const P: u8> Orientation<N, P> {
     /// # Panics
     ///
     /// This function panics whenever [`Self::try_from_array`] would return an error.
+    #[must_use]
     pub const fn from_array(orientation: [u8; N]) -> Self {
         match Self::try_from_array(orientation) {
             Ok(orientation) => orientation,
@@ -126,6 +125,7 @@ impl<const N: usize, const P: u8> Orientation<N, P> {
     /// Get the inverse of this group element.
     ///
     /// This is a wrapper of [`CyclicGroupProduct::inverse`].
+    #[must_use]
     pub const fn inverse(&self) -> Self {
         Self {
             inner: self.inner.inverse(),
@@ -145,6 +145,7 @@ impl<const N: usize, const P: u8> Orientation<N, P> {
     }
 
     /// Returns the array representation of the orientation.
+    #[must_use]
     pub const fn as_array(&self) -> &[u8; N] {
         self.inner.as_array()
     }
@@ -180,10 +181,12 @@ impl<const N: usize, const P: u8> Orientation<N, P> {
     /// # use cubers::groups::Orientation;
     /// Orientation::<{ (usize::BITS + 2) as usize }, 2>::IDENTITY.to_index();
     /// ```
+    #[must_use]
     pub fn to_index(&self) -> usize {
-        if Self::INDEX_BOUND_OVERFLOWS {
-            panic!("(N, P) combination out of range");
-        }
+        assert!(
+            !Self::INDEX_BOUND_OVERFLOWS,
+            "(N, P) combination out of range"
+        );
 
         let mut index = 0;
         for i in (0..(N - 1)).rev() {
@@ -222,13 +225,13 @@ impl<const N: usize, const P: u8> Orientation<N, P> {
     /// # use cubers::groups::Orientation;
     /// Orientation::<{ (usize::BITS + 2) as usize }, 2>::from_index(0);
     /// ```
+    #[must_use]
     pub fn from_index(mut index: usize) -> Self {
-        if Self::INDEX_BOUND_OVERFLOWS {
-            panic!("(N, P) combination out of range");
-        }
-        if index > Self::MAX_INDEX {
-            panic!("index out of range");
-        }
+        assert!(
+            !Self::INDEX_BOUND_OVERFLOWS,
+            "(N, P) combination out of range"
+        );
+        assert!(index <= Self::MAX_INDEX, "index out of range");
 
         let mut value = [0; N];
         let mut sum: usize = 0;

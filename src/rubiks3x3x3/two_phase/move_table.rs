@@ -36,6 +36,7 @@ pub struct MoveTable {
 impl MoveTable {
     /// Create a new [`MoveTable`].
     #[allow(clippy::new_without_default)]
+    #[must_use]
     pub fn new() -> Self {
         let mut corners = Corners::IDENTITY;
         let mut corner_orientation_table =

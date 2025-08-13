@@ -110,6 +110,7 @@ impl Phase1PatternDatabase {
     /// This is a very expensive operation.
     /// If you have another instance of [`Phase1PatternDatabase`] available, you should use that
     /// instead or create a clone of it (which is cheap).
+    #[must_use]
     pub fn new(move_table: &MoveTable) -> Self {
         // Creating the phase 1 pattern database is a very expensive operation.
         // This function uses many small tricks and optimizations thereby reducing that cost
@@ -127,7 +128,7 @@ impl Phase1PatternDatabase {
 
         // There is only a single distance 1 position. We can hardcode it and avoid the depth 1
         // search.
-        Self::set_distance_mod_3(&mut table, 46623258, 1);
+        Self::set_distance_mod_3(&mut table, 46_623_258, 1);
 
         // Breadth-first search to initialize all entries up to BACKWARDS_INIT_DEPTH.
         for depth in 2..BACKWARDS_INIT_DEPTH {
@@ -209,7 +210,7 @@ impl Phase1PatternDatabase {
         }
 
         // When there are few entries left uninitialized, search backwards is much faster.
-        for depth in BACKWARDS_INIT_DEPTH..=(two_phase::MAX_PHASE_1_LENGTH - 1) {
+        for depth in BACKWARDS_INIT_DEPTH..two_phase::MAX_PHASE_1_LENGTH {
             let prev_depth_mod_3 = (depth + 2) % 3;
 
             let mut idx: usize = 0;

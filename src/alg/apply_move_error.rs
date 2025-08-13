@@ -18,11 +18,13 @@ impl ApplyMoveError {
     /// Create an [`ApplyMoveError`].
     ///
     /// You may want to use [`Self::with_message`] instead.
+    #[must_use]
     pub fn new(kind: ApplyMoveErrorKind) -> Self {
         Self { kind, msg: None }
     }
 
     /// Create an [`ApplyMoveError`] and overwrite the default error message.
+    #[must_use]
     pub fn with_message<M: Into<String>>(kind: ApplyMoveErrorKind, msg: M) -> Self {
         Self {
             kind,
@@ -31,6 +33,7 @@ impl ApplyMoveError {
     }
 
     /// Returns the corresponding [`ApplyMoveErrorKind`] for this error.
+    #[must_use]
     pub fn kind(&self) -> ApplyMoveErrorKind {
         self.kind
     }

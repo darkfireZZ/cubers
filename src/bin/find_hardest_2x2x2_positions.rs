@@ -4,7 +4,7 @@ use cubers::rubiks2x2x2::{DistanceTable, DistanceTableSolver, Fixed2x2x2, MoveTa
 
 fn main() {
     let move_table = MoveTable::new();
-    let distance_table = DistanceTable::new(move_table.clone());
+    let distance_table = DistanceTable::new(&move_table);
     let distance_table_solver = DistanceTableSolver::build()
         .with_move_table(move_table)
         .with_distance_table(distance_table.clone())

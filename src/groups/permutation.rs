@@ -79,9 +79,8 @@ impl<const N: usize> Permutation<N> {
         while i < N {
             if contained[perm[i]] {
                 return false;
-            } else {
-                contained[perm[i]] = true;
             }
+            contained[perm[i]] = true;
             i += 1;
         }
         true
@@ -116,6 +115,7 @@ impl<const N: usize> Permutation<N> {
     /// # Panics
     ///
     /// This function panics whenever [`Self::try_from_array`] would return an error.
+    #[must_use]
     pub const fn from_array(perm: [usize; N]) -> Self {
         match Self::try_from_array(perm) {
             Ok(perm) => perm,
@@ -128,13 +128,9 @@ impl<const N: usize> Permutation<N> {
     /// Use [`Self::from_array`] instead unless absolutely certain that the given array is a valid
     /// permutation.
     /// That is, it contains every non-negative integer up to `N` exactly once.
+    #[must_use]
     pub const fn from_array_unchecked(perm: [usize; N]) -> Self {
-        #[cfg(debug_assertions)]
-        {
-            if !Self::array_is_permutation(&perm) {
-                panic!("Not a valid permutation")
-            }
-        }
+        debug_assert!(Self::array_is_permutation(&perm), "Not a valid permutation");
         Self { perm }
     }
 
@@ -166,6 +162,7 @@ impl<const N: usize> Permutation<N> {
     /// assert_eq!(perm * inverse, Permutation::IDENTITY);
     /// assert_eq!(inverse * perm, Permutation::IDENTITY);
     /// ```
+    #[must_use]
     pub const fn inverse(&self) -> Self {
         let mut inverse = [0; N];
         let mut i = 0;
@@ -177,6 +174,7 @@ impl<const N: usize> Permutation<N> {
     }
 
     /// Returns the array representation of the permutation.
+    #[must_use]
     pub const fn as_array(&self) -> &[usize; N] {
         &self.perm
     }
@@ -190,9 +188,11 @@ impl<const N: usize> Permutation<N> {
 
     /// `const` implementation of [`Self::permute_array`].
     pub(crate) const fn const_permute_array<T: Copy>(&self, array: &[T; N]) -> [T; N] {
-        if !Self::array_is_permutation(&self.perm) {
-            panic!("Not a valid permutation");
-        }
+        assert!(
+            Self::array_is_permutation(&self.perm),
+            "Not a valid permutation"
+        );
+
         let mut result: [MaybeUninit<T>; N] = [const { MaybeUninit::uninit() }; N];
         let mut i = 0;
         while i < N {
@@ -205,7 +205,7 @@ impl<const N: usize> Permutation<N> {
         // - After initialization, `result` contains valid `T` values in every slot, so it is
         //   sound to transmute from `[MaybeUninit<T>; N]` to `[T; N]` without reading uninitialized memory.
         // FIXME: This can use `array_assume_init` once stabilized.
-        unsafe { ptr::read(&result as *const [MaybeUninit<T>; N] as *const [T; N]) }
+        unsafe { ptr::read((&raw const result).cast::<[T; N]>()) }
     }
 
     /// `const` [`Mul`] implementation.
@@ -237,10 +237,9 @@ impl<const N: usize> Permutation<N> {
     /// # use cubers::groups::Permutation;
     /// Permutation::<{ cubers::utils::FACTORIAL_MAX_N + 1 }>::IDENTITY.to_index();
     /// ```
+    #[must_use]
     pub const fn to_index(&self) -> usize {
-        if N > utils::FACTORIAL_MAX_N {
-            panic!("N out of range");
-        }
+        assert!(N <= utils::FACTORIAL_MAX_N, "N out of range");
 
         let mut perm = self.perm;
         let mut k = N - 1;
@@ -279,13 +278,10 @@ impl<const N: usize> Permutation<N> {
     /// # use cubers::groups::Permutation;
     /// Permutation::<{ cubers::utils::FACTORIAL_MAX_N + 1 }>::from_index(0);
     /// ```
+    #[must_use]
     pub const fn from_index(mut index: usize) -> Self {
-        if N > utils::FACTORIAL_MAX_N {
-            panic!("N out of range");
-        }
-        if index >= utils::factorial(N) {
-            panic!("index out of range");
-        }
+        assert!(N <= utils::FACTORIAL_MAX_N, "N out of range");
+        assert!(index < utils::factorial(N), "index out of range");
 
         let mut perm = Self::IDENTITY.perm;
         let mut i = 1;
@@ -314,6 +310,7 @@ impl<const N: usize> Permutation<N> {
     /// // A 3-cycle is even
     /// assert_eq!(Permutation::from_array([1, 2, 0]).parity(), Parity::Even);
     /// ```
+    #[must_use]
     pub fn parity(&self) -> Parity {
         let mut perm = self.perm;
         let mut idx = 0;
