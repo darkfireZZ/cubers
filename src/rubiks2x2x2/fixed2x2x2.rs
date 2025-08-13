@@ -289,11 +289,9 @@ impl TryFrom<&Rubiks2x2x2> for Fixed2x2x2 {
                 orientation: Orientation::from_array_unchecked(
                     orientation[0..7].try_into().expect("is slice of length 7"),
                 ),
-                permutation: unsafe {
-                    Permutation::from_array_unchecked(
-                        permutation[0..7].try_into().expect("is slice of length 7"),
-                    )
-                },
+                permutation: Permutation::from_array_unchecked(
+                    permutation[0..7].try_into().expect("is slice of length 7"),
+                ),
             })
         } else {
             Err(NotConvertibleToFixed2x2x2)

@@ -6,7 +6,6 @@ use crate::{
 
 // TODO: Move all of this to two_phase
 // TODO: Move all these constants somewhere else?
-// TODO: Replace all unsafe code in this file with slower safe code?
 
 pub const NUM_UD_EDGE_PERMUTATIONS: usize = 40320;
 
@@ -67,7 +66,7 @@ impl Edges {
             }
         }
 
-        self.permutation = unsafe { Permutation::from_array_unchecked(perm) };
+        self.permutation = Permutation::from_array_unchecked(perm);
     }
 
     /// Encode the positions of the E-slice edges FR, FL, BL, BR in a unique index.
@@ -132,7 +131,7 @@ impl Edges {
             }
         }
 
-        self.permutation = unsafe { Permutation::from_array_unchecked(permutation) };
+        self.permutation = Permutation::from_array_unchecked(permutation);
     }
 
     /// Encode the positions of the U-layer edges UR, UF, UL, UB in a unique index.
@@ -203,7 +202,7 @@ impl Edges {
             }
         }
 
-        self.permutation = unsafe { Permutation::from_array_unchecked(permutation) };
+        self.permutation = Permutation::from_array_unchecked(permutation);
     }
 
     /// Encode the positions of the D-layer edges DR, DF, DL, DB in a unique index.
@@ -273,7 +272,7 @@ impl Edges {
 
         permutation.rotate_left(4);
 
-        self.permutation = unsafe { Permutation::from_array_unchecked(permutation) };
+        self.permutation = Permutation::from_array_unchecked(permutation);
     }
 }
 

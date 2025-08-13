@@ -42,9 +42,6 @@ impl<const N: usize, const P: u8> Orientation<N, P> {
         inner: CyclicGroupProduct::IDENTITY,
     };
 
-    // TODO: Replace uses of this by the its safe counterpart.
-    // TODO: Should this be unsafe? (for forwards compatibility). At least document what happens if
-    // the orientation is not valid more clearly.
     /// Creates an [`Orientation`] from an array without validation.
     ///
     /// Use [`Self::try_from_array`] or [`Self::from_array`] instead unless absolutely certain that

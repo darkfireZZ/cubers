@@ -55,7 +55,6 @@ use rand::{
 /// ```
 #[derive(Clone, Copy, Eq, PartialEq, Hash)]
 pub struct Permutation<const N: usize> {
-    // TODO: This should not be pub(crate) for safety reasons
     pub(crate) perm: [usize; N],
 }
 
@@ -129,12 +128,7 @@ impl<const N: usize> Permutation<N> {
     /// Use [`Self::from_array`] instead unless absolutely certain that the given array is a valid
     /// permutation.
     /// That is, it contains every non-negative integer up to `N` exactly once.
-    ///
-    /// # Safety
-    ///
-    /// This function is safe as long as the given array contains every non-negative integer up to
-    /// `N` exactly once.
-    pub const unsafe fn from_array_unchecked(perm: [usize; N]) -> Self {
+    pub const fn from_array_unchecked(perm: [usize; N]) -> Self {
         Self { perm }
     }
 
@@ -190,13 +184,22 @@ impl<const N: usize> Permutation<N> {
 
     /// `const` implementation of [`Self::permute_array`].
     pub(crate) const fn const_permute_array<T: Copy>(&self, array: &[T; N]) -> [T; N] {
+        if !Self::array_is_permutation(&self.perm) {
+            panic!("Not a valid permutation");
+        }
         let mut result: [MaybeUninit<T>; N] = [const { MaybeUninit::uninit() }; N];
         let mut i = 0;
         while i < N {
             result[i].write(array[self.perm[i]]);
             i += 1;
         }
-        unsafe { ptr::read(&result as *const _ as *const [T; N]) }
+        // SAFETY: All elements of `result` have been initialized exactly once in the loop above.
+        // - `self.perm` is a valid permutation of `0..N` (checked by `array_is_permutation`),
+        //   so every index in `0..N` is written to and no index is skipped or written twice.
+        // - After initialization, `result` contains valid `T` values in every slot, so it is
+        //   sound to transmute from `[MaybeUninit<T>; N]` to `[T; N]` without reading uninitialized memory.
+        // FIXME: This can use `array_assume_init` once stabilized.
+        unsafe { ptr::read(&result as *const [MaybeUninit<T>; N] as *const [T; N]) }
     }
 
     /// `const` [`Mul`] implementation.

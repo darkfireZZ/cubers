@@ -911,7 +911,7 @@ impl From<Fixed2x2x2> for Rubiks2x2x2 {
         permutation[7] = DLB;
         Self {
             orientation: Orientation::from_array_unchecked(orientation),
-            permutation: unsafe { Permutation::from_array_unchecked(permutation) },
+            permutation: Permutation::from_array_unchecked(permutation),
         }
     }
 }
