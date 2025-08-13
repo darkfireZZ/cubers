@@ -33,7 +33,6 @@ impl ConjugateCornerOrientationTable {
         }
     }
 
-    // TODO: should d4h_symmetry_index be a usize?
     pub fn conjugate(&self, corner_orientation: usize, d4h_symmetry_index: u8) -> usize {
         debug_assert!(corner_orientation < two_phase::NUM_CORNER_ORIENTATIONS);
         debug_assert!((d4h_symmetry_index as usize) < CubeSymmetry::ORDER_D4H_SUBGROUP);

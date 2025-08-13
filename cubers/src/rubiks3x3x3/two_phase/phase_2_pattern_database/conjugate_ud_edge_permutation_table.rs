@@ -33,7 +33,6 @@ impl ConjugateUdEdgePermutationTable {
         }
     }
 
-    // TODO: should d4h_symmetry_index be a usize?
     pub fn conjugate(&self, permutation: usize, d4h_symmetry_index: u8) -> usize {
         debug_assert!(permutation < index_mappings::NUM_UD_EDGE_PERMUTATIONS);
         debug_assert!((d4h_symmetry_index as usize) < CubeSymmetry::ORDER_D4H_SUBGROUP);
