@@ -5,7 +5,7 @@ use {
             Edges, Rubiks3x3x3, index_mappings,
             two_phase::{self, MoveTable},
         },
-        utils::{self, serialization},
+        utils::serialization,
     },
     std::{
         array,
@@ -373,8 +373,21 @@ impl Phase1PatternDatabase {
     ) -> usize {
         let index = self.coords_to_index(corner_orientation, edge_orientation, e_edge_permutation);
         let new_distance_mod_3 = Self::get_distance_mod_3(&self.table, index);
-        utils::update_distance_from_mod_3(old_distance, new_distance_mod_3)
+        update_distance_from_mod_3(old_distance, new_distance_mod_3)
     }
+}
+
+#[inline(always)]
+pub(crate) fn update_distance_from_mod_3(old_distance: usize, new_distance_mod_3: usize) -> usize {
+    const ADJUST: [usize; 3] = [0, 1, usize::MAX];
+
+    debug_assert!(new_distance_mod_3 < 3);
+    debug_assert!((old_distance != 0) || (new_distance_mod_3 != 2));
+
+    // this cannot underflow since old_distance is always <= 12.
+    let diff_mod_3 = (new_distance_mod_3 + 12 - old_distance) % 3;
+    // adjust: 0 -> +0, 1 -> +1, 2 -> -1 (as wrapping add of usize::MAX)
+    old_distance.wrapping_add(ADJUST[diff_mod_3])
 }
 
 #[cfg(test)]
