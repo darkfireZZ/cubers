@@ -76,10 +76,14 @@ pub use move_table::MoveTable;
 mod pattern_database;
 pub use pattern_database::PatternDatabase;
 
+/// God's number for the 2x2x2 Rubik's Cube in the half turn metric.
+///
+/// Every configuration of the 2x2x2 cube can be solved in 11 moves or fewer.
+pub const MAX_SOLUTION_LENGTH: usize = 11;
+
 const NUM_ORIENTATIONS: usize = 729;
 const NUM_PERMUTATIONS: usize = 5040;
 const NUM_MOVES: usize = 9;
-const MAX_SOLUTION_LENGTH: usize = 11;
 
 const MOVES: [Move; NUM_MOVES] = [
     Move::U1,
