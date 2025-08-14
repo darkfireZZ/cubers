@@ -5,6 +5,7 @@ use {
             moves::{Axis, Face, MoveKind, Slice},
         },
         groups::{Orientation, Permutation},
+        rubiks3x3x3,
     },
     std::{
         fmt::{self, Debug, Formatter},
@@ -41,11 +42,11 @@ pub const D_EDGES: [usize; 4] = [DR, DF, DL, DB];
 #[cfg(test)]
 pub const E_EDGES: [usize; 4] = [FR, FL, BL, BR];
 
-// TODO: Document
+/// The edges of a 3x3x3 Rubik's Cube.
 #[derive(Clone, Copy, Eq, PartialEq, Hash)]
 pub struct Edges {
-    pub(crate) orientation: Orientation<12, 2>,
-    pub(crate) permutation: Permutation<12>,
+    pub(crate) orientation: Orientation<{ rubiks3x3x3::NUM_EDGES }, 2>,
+    pub(crate) permutation: Permutation<{ rubiks3x3x3::NUM_EDGES }>,
 }
 
 impl Edges {

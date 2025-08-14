@@ -1,6 +1,9 @@
 use crate::{
     groups::Permutation,
-    rubiks3x3x3::edges::{self, BL, BR, DB, DF, DL, DR, Edges, FL, FR, UB, UF, UL, UR},
+    rubiks3x3x3::{
+        self,
+        edges::{self, BL, BR, DB, DF, DL, DR, Edges, FL, FR, UB, UF, UL, UR},
+    },
     utils,
 };
 
@@ -106,7 +109,7 @@ impl Edges {
         let other_edges = [UR, UF, UL, UB, DR, DF, DL, DB];
         let b = idx % FACTORIAL_4; // Permutation
         let mut a = idx / FACTORIAL_4; // Location
-        let mut permutation = [usize::MAX; 12]; // Invalidate all edge positions
+        let mut permutation = [usize::MAX; rubiks3x3x3::NUM_EDGES]; // Invalidate all edge positions
 
         let e_slice_edges: [usize; 4] =
             Permutation::from_index(b).as_array().map(|i| i + edges::FR);
@@ -175,7 +178,7 @@ impl Edges {
         let other_edges = [DR, DF, DL, DB, FR, FL, BL, BR];
         let b = idx % FACTORIAL_4; // Permutation
         let mut a = idx / FACTORIAL_4; // Location
-        let mut permutation = [usize::MAX; 12]; // Invalidate all edge positions
+        let mut permutation = [usize::MAX; rubiks3x3x3::NUM_EDGES]; // Invalidate all edge positions
 
         let u_layer_edges: [usize; 4] = *Permutation::from_index(b).as_array();
 
@@ -245,7 +248,7 @@ impl Edges {
         let other_edges = [FR, FL, BL, BR, UR, UF, UL, UB];
         let b = idx % FACTORIAL_4; // Permutation
         let mut a = idx / FACTORIAL_4; // Location
-        let mut permutation = [usize::MAX; 12]; // Invalidate all edge positions
+        let mut permutation = [usize::MAX; rubiks3x3x3::NUM_EDGES]; // Invalidate all edge positions
 
         let d_layer_edges: [usize; 4] =
             Permutation::from_index(b).as_array().map(|i| i + edges::DR);
