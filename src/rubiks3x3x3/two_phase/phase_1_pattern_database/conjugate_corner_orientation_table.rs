@@ -2,8 +2,12 @@ use {
     crate::{
         groups::{CubeSymmetry, Orientation},
         rubiks3x3x3::{Rubiks3x3x3, two_phase},
+        utils::serialization,
     },
-    std::sync::Arc,
+    std::{
+        io::{self, Read, Write},
+        sync::Arc,
+    },
 };
 
 #[derive(Clone, Debug)]
@@ -12,11 +16,12 @@ pub struct ConjugateCornerOrientationTable {
 }
 
 impl ConjugateCornerOrientationTable {
+    const LEN: usize = two_phase::NUM_CORNER_ORIENTATIONS * CubeSymmetry::ORDER_D4H_SUBGROUP;
+
     pub fn new() -> Self {
         let d4h_subgroup = CubeSymmetry::d4h_subgroup();
         let mut cube = Rubiks3x3x3::IDENTITY;
-        let mut table =
-            vec![0; two_phase::NUM_CORNER_ORIENTATIONS * CubeSymmetry::ORDER_D4H_SUBGROUP];
+        let mut table = vec![0; Self::LEN];
         for co_idx in 0..two_phase::NUM_CORNER_ORIENTATIONS {
             cube.corners.orientation = Orientation::from_index(co_idx);
             for sym_idx in 0..CubeSymmetry::ORDER_D4H_SUBGROUP {
@@ -31,6 +36,16 @@ impl ConjugateCornerOrientationTable {
         Self {
             table: Arc::from(table),
         }
+    }
+
+    pub(crate) fn deserialize<R: Read>(reader: &mut R) -> io::Result<Self> {
+        Ok(Self {
+            table: Arc::from(serialization::deserialize_table(Self::LEN, reader)?),
+        })
+    }
+
+    pub(crate) fn serialize<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        serialization::serialize_table(&self.table, writer)
     }
 
     pub fn conjugate(&self, corner_orientation: usize, d4h_symmetry_index: u8) -> usize {

@@ -2,8 +2,12 @@ use {
     crate::{
         groups::{CubeSymmetry, Orientation},
         rubiks3x3x3::{Edges, Rubiks3x3x3, index_mappings, two_phase},
+        utils::serialization::{self, Serializable},
     },
-    std::sync::Arc,
+    std::{
+        io::{self, Read, Write},
+        sync::Arc,
+    },
 };
 
 pub const NUM_FLIPSLICE_POSITIONS: usize =
@@ -28,6 +32,22 @@ impl SymmetryReduction {
 
     pub fn d4h_symmetry_index(self) -> u8 {
         self.d4h_symmetry_index
+    }
+}
+
+impl Serializable<3> for SymmetryReduction {
+    fn serialize(self) -> [u8; 3] {
+        let mut bytes = [0; 3];
+        bytes[0..2].copy_from_slice(&self.class.serialize());
+        bytes[2..3].copy_from_slice(&self.d4h_symmetry_index.serialize());
+        bytes
+    }
+
+    fn deserialize(bytes: [u8; 3]) -> Self {
+        Self {
+            class: u16::deserialize(bytes[0..2].try_into().unwrap()),
+            d4h_symmetry_index: u8::deserialize(bytes[2..3].try_into().unwrap()),
+        }
     }
 }
 
@@ -91,6 +111,25 @@ impl FlipsliceSymmetryReductionTable {
             reduction: Arc::from(reduction),
             representant: Arc::from(representant),
         }
+    }
+
+    pub(crate) fn deserialize<R: Read>(reader: &mut R) -> io::Result<Self> {
+        Ok(Self {
+            reduction: Arc::from(serialization::deserialize_table(
+                NUM_FLIPSLICE_POSITIONS,
+                reader,
+            )?),
+            representant: Arc::from(serialization::deserialize_table(
+                NUM_FLIPSLICE_SYMMETRY_CLASSES,
+                reader,
+            )?),
+        })
+    }
+
+    pub(crate) fn serialize<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        serialization::serialize_table(&self.reduction, writer)?;
+        serialization::serialize_table(&self.representant, writer)?;
+        Ok(())
     }
 
     pub(crate) fn reduce(&self, flipslice_idx: usize) -> SymmetryReduction {

@@ -5,9 +5,13 @@ use {
             Edges, Rubiks3x3x3, index_mappings,
             two_phase::{self, MoveTable},
         },
-        utils,
+        utils::{self, serialization},
     },
-    std::{array, sync::Arc},
+    std::{
+        array,
+        io::{self, Read, Write},
+        sync::Arc,
+    },
 };
 
 // TODO: Document modulo 3 storage
@@ -105,6 +109,8 @@ impl Phase1PatternDatabase {
     const COUNT: usize = flipslice_symmetry_reduction_table::NUM_FLIPSLICE_SYMMETRY_CLASSES
         * two_phase::NUM_CORNER_ORIENTATIONS;
 
+    const LEN: usize = Self::COUNT.div_ceil(ENTRIES_PER_INT);
+
     /// Create a new [`Phase1PatternDatabase`] instance.
     ///
     /// This is a very expensive operation.
@@ -122,7 +128,7 @@ impl Phase1PatternDatabase {
             flipslice_symmetry_bitarrays(&symmetry_reduction_table);
         let conj_co_table = ConjugateCornerOrientationTable::new();
 
-        let mut table = vec![UintPacked::MAX; Self::COUNT.div_ceil(ENTRIES_PER_INT)];
+        let mut table = vec![UintPacked::MAX; Self::LEN];
 
         Self::set_distance_mod_3(&mut table, SOLVED_INDEX, 0);
 
@@ -262,6 +268,22 @@ impl Phase1PatternDatabase {
             conj_co_table,
             table: Arc::from(table),
         }
+    }
+
+    pub(crate) fn deserialize<R: Read>(reader: &mut R, move_table: &MoveTable) -> io::Result<Self> {
+        Ok(Self {
+            move_table: move_table.clone(),
+            symmetry_reduction_table: FlipsliceSymmetryReductionTable::deserialize(reader)?,
+            conj_co_table: ConjugateCornerOrientationTable::deserialize(reader)?,
+            table: Arc::from(serialization::deserialize_table(Self::LEN, reader)?),
+        })
+    }
+
+    pub(crate) fn serialize<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.symmetry_reduction_table.serialize(writer)?;
+        self.conj_co_table.serialize(writer)?;
+        serialization::serialize_table(&self.table, writer)?;
+        Ok(())
     }
 
     #[allow(clippy::unnecessary_cast)]

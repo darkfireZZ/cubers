@@ -2,8 +2,12 @@ use {
     crate::{
         groups::CubeSymmetry,
         rubiks3x3x3::{Edges, Rubiks3x3x3, index_mappings},
+        utils::serialization,
     },
-    std::sync::Arc,
+    std::{
+        io::{self, Read, Write},
+        sync::Arc,
+    },
 };
 
 #[derive(Clone, Debug)]
@@ -12,11 +16,12 @@ pub struct ConjugateUdEdgePermutationTable {
 }
 
 impl ConjugateUdEdgePermutationTable {
+    const LEN: usize = index_mappings::NUM_UD_EDGE_PERMUTATIONS * CubeSymmetry::ORDER_D4H_SUBGROUP;
+
     pub fn new() -> Self {
         let d4h_subgroup = CubeSymmetry::d4h_subgroup();
         let mut edges = Edges::IDENTITY;
-        let mut table =
-            vec![0; index_mappings::NUM_UD_EDGE_PERMUTATIONS * CubeSymmetry::ORDER_D4H_SUBGROUP];
+        let mut table = vec![0; Self::LEN];
         for ud_edge_perm_idx in 0..index_mappings::NUM_UD_EDGE_PERMUTATIONS {
             edges.set_ud_edge_permutation_index(ud_edge_perm_idx);
             for sym_idx in 0..CubeSymmetry::ORDER_D4H_SUBGROUP {
@@ -38,5 +43,15 @@ impl ConjugateUdEdgePermutationTable {
         debug_assert!((d4h_symmetry_index as usize) < CubeSymmetry::ORDER_D4H_SUBGROUP);
         self.table[permutation * CubeSymmetry::ORDER_D4H_SUBGROUP + (d4h_symmetry_index as usize)]
             as usize
+    }
+
+    pub fn deserialize<R: Read>(reader: &mut R) -> io::Result<Self> {
+        Ok(Self {
+            table: Arc::from(serialization::deserialize_table(Self::LEN, reader)?),
+        })
+    }
+
+    pub fn serialize<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        serialization::serialize_table(&self.table, writer)
     }
 }

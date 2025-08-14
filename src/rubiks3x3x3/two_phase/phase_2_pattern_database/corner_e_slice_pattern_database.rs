@@ -1,9 +1,15 @@
 use {
-    crate::rubiks3x3x3::{
-        index_mappings,
-        two_phase::{self, MoveTable},
+    crate::{
+        rubiks3x3x3::{
+            index_mappings,
+            two_phase::{self, MoveTable},
+        },
+        utils::serialization,
     },
-    std::sync::Arc,
+    std::{
+        io::{self, Read, Write},
+        sync::Arc,
+    },
 };
 
 const UNINITIALIZED: u32 = u32::MAX;
@@ -17,11 +23,11 @@ pub struct CornerSlicePatternDatabase {
 }
 
 impl CornerSlicePatternDatabase {
-    const COUNT: usize =
+    const LEN: usize =
         two_phase::NUM_CORNER_PERMUTATIONS * index_mappings::NUM_E_EDGE_PERMUTATIONS_PHASE_2;
 
     pub fn new(move_table: &MoveTable) -> Self {
-        let mut table = vec![UNINITIALIZED; Self::COUNT];
+        let mut table = vec![UNINITIALIZED; Self::LEN];
         table[SOLVED_INDEX] = 0;
         for depth in 1..=MAX_DEPTH as u32 {
             let mut index = 0;
@@ -52,6 +58,16 @@ impl CornerSlicePatternDatabase {
         Self {
             table: Arc::from(table),
         }
+    }
+
+    pub fn deserialize<R: Read>(reader: &mut R) -> io::Result<Self> {
+        Ok(Self {
+            table: Arc::from(serialization::deserialize_table(Self::LEN, reader)?),
+        })
+    }
+
+    pub fn serialize<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        serialization::serialize_table(&self.table, writer)
     }
 
     pub fn distance(&self, corner_permutation: usize, e_edge_permutation: usize) -> usize {

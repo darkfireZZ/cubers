@@ -7,7 +7,9 @@ use {
         },
     },
     std::{
-        cmp, thread,
+        cmp,
+        io::{self, Read, Write},
+        thread,
         time::{Duration, Instant},
     },
 };
@@ -35,7 +37,6 @@ impl Phase2Indices {
     };
 }
 
-// TODO: Initialize from table
 /// Two-phase solver.
 ///
 /// This is a highly optimized implementation of Herbert Kociemba's two-phase algorithm.
@@ -44,17 +45,36 @@ impl Phase2Indices {
 ///
 /// # Examples
 ///
-// TODO: Update example once we can read tables from disk
 /// ```
+/// # fn main() -> std::io::Result<()> {
 /// use {
 ///     cubers::{
 ///         alg::Alg,
 ///         rubiks3x3x3::{Rubiks3x3x3, TwoPhaseSolver},
 ///     },
-///     std::time::Duration,
+///     std::{
+///         io::{BufReader, BufWriter},
+///         fs::{self, File},
+///         time::Duration,
+///     },
 /// };
 ///
-/// let mut solver = TwoPhaseSolver::new_multi_threaded();
+/// // The two-phase solver uses a number of large tables internally that are very expensive to
+/// // generate.
+/// // However, we can write the tables to disk and thereby avoid calculating them from scratch
+/// // every time.
+/// let table_path = "two_phase.data";
+/// let mut solver = if fs::exists(table_path)? {
+///     // Tables are available on disk, we just need to load them.
+///     let mut reader = BufReader::new(File::open(table_path)?);
+///     TwoPhaseSolver::deserialize(&mut reader)?
+/// } else {
+///     // We need to generate the tables and write them to disk.
+///     let solver = TwoPhaseSolver::new_multi_threaded();
+///     let mut writer = BufWriter::new(File::create_new(table_path)?);
+///     solver.serialize(&mut writer)?;
+///     solver
+/// };
 ///
 /// // Using the solver is as easy as calling the solve method.
 /// let scramble: Alg = "R2 D2 R2 D2 U' F2 D L2 B2 R' D R B2 U2 L R2 D U2 F R2".parse().unwrap();
@@ -75,7 +95,7 @@ impl Phase2Indices {
 /// solver.set_optimal_solver();
 /// // If the solver doesn't find an optimal solution within 10ms, it will stop the search and
 /// // return a suboptimal solution.
-/// // On modern hardware however, 10ms are more than enough time for the solver to find the
+/// // On modern hardware however, 10ms is more than enough time for the solver to find the
 /// // optimal solution for the "sune" configuration.
 /// solver.set_timeout(Duration::from_millis(10));
 /// let sune: Alg = "R U R' U R U2 R'".parse().unwrap();
@@ -83,7 +103,29 @@ impl Phase2Indices {
 /// let cube = Rubiks3x3x3::new().apply_alg(&antisune).unwrap();
 /// let solution = solver.solve(&cube);
 /// assert_eq!(solution, sune);
+/// # Ok(())
+/// # }
 /// ```
+///
+/// # Initialization / Serialization
+///
+/// Use [`TwoPhaseSolver::new_multi_threaded`] to initialize the solver.
+/// This is an expensive operation that generates a range of large tables that the solver needs.
+/// Expect it to take multiple seconds.
+///
+/// For this reason, you'll want to avoid creating new solvers whenever possible.
+/// If you already have a [`TwoPhaseSolver`] available, you can [`clone`](Clone::clone) it to
+/// obtain more solvers.
+/// This is cheap because the cloned solver will use the same tables as the original, the tables
+/// are *not* duplicated in memory.
+/// The memory is deallocated when all solvers using the tables have been dropped.
+///
+/// Furthermore, [`TwoPhaseSolver::serialize`] and [`TwoPhaseSolver::deserialize`] allow you to
+/// persist the tables to disk (or somewhere else) and load them back into memory.
+/// This means that the tables need to only be generated once -- ever, because they can be loaded
+/// from disk after they have been calculated once.
+/// The serialization format is platform-independent and produces identical output across
+/// different systems.
 ///
 /// # Continued search
 ///
@@ -133,8 +175,10 @@ impl TwoPhaseSolver {
     /// Default timeout of the solver.
     pub const DEFAULT_TIMEOUT: Duration = Duration::from_micros(500);
 
-    // TODO: Document that this is expensive.
     /// Initialize a new solver using multiple threads.
+    ///
+    /// This takes multiple seconds on most computers.
+    /// It is much faster to initialize the solver from disk using [`TwoPhaseSolver::deserialize`].
     #[must_use]
     pub fn new_multi_threaded() -> Self {
         match thread::available_parallelism() {
@@ -163,11 +207,12 @@ impl TwoPhaseSolver {
         }
     }
 
-    // TODO: Document that this is expensive.
     /// Initialize a new solver using a single thread.
     ///
+    /// This takes multiple seconds on most computers.
+    ///
     /// Under most circumstances you probably want to use [`TwoPhaseSolver::new_multi_threaded`]
-    /// instead.
+    /// instead or initialize the solver from disk using [`TwoPhaseSolver::deserialize`].
     #[must_use]
     pub fn new_single_threaded() -> Self {
         let move_table = MoveTable::new();
@@ -182,6 +227,48 @@ impl TwoPhaseSolver {
             max_length: Self::DEFAULT_MAX_LENGTH,
             timeout: Some(Self::DEFAULT_TIMEOUT),
         }
+    }
+
+    /// Deserialize the tables of the solver from a stream of bytes.
+    ///
+    /// It is much faster to read the tables of the solver from disk using
+    /// [`TwoPhaseSolver::deserialize`] compared to generating them from scratch with
+    /// [`TwoPhaseSolver::new_multi_threaded`].
+    ///
+    /// # Errors
+    ///
+    /// Fails if an error occurs in the underlying reader.
+    pub fn deserialize<R: Read>(reader: &mut R) -> io::Result<Self> {
+        let move_table = MoveTable::deserialize(reader)?;
+        let phase_1_pattern_db = Phase1PatternDatabase::deserialize(reader, &move_table)?;
+        let phase_2_pattern_db = Phase2PatternDatabase::deserialize(reader, &move_table)?;
+        Ok(Self {
+            // Tables
+            move_table,
+            phase_1_pattern_db,
+            phase_2_pattern_db,
+            // Parameters
+            max_length: Self::DEFAULT_MAX_LENGTH,
+            timeout: Some(Self::DEFAULT_TIMEOUT),
+        })
+    }
+
+    // TODO: Document size
+    /// Serialize the tables of the solver to a stream of bytes.
+    ///
+    /// This method allows to persist the tables of [`TwoPhaseSolver`] (e.g. on disk) to speed up
+    /// initialization by not generating the tables from scratch.
+    ///
+    /// See also [`TwoPhaseSolver::deserialize`].
+    ///
+    /// # Errors
+    ///
+    /// Fails if an errors occurs in the underlying writer.
+    pub fn serialize<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        self.move_table.serialize(writer)?;
+        self.phase_1_pattern_db.serialize(writer)?;
+        self.phase_2_pattern_db.serialize(writer)?;
+        Ok(())
     }
 
     /// Configure the maximum solution length of the solver.

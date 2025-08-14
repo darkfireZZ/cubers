@@ -2,8 +2,12 @@ use {
     crate::{
         groups::{CubeSymmetry, Permutation},
         rubiks3x3x3::{Corners, Rubiks3x3x3, two_phase},
+        utils::serialization,
     },
-    std::sync::Arc,
+    std::{
+        io::{self, Read, Write},
+        sync::Arc,
+    },
 };
 
 pub const NUM_CORNER_PERMUTATION_SYMMETRY_CLASSES: usize = 2768;
@@ -55,6 +59,30 @@ impl CornerPermutationSymmetryReductionTable {
             symmetry: Arc::from(symmetry),
             representant: Arc::from(representant),
         }
+    }
+
+    pub(crate) fn deserialize<R: Read>(reader: &mut R) -> io::Result<Self> {
+        Ok(Self {
+            class: Arc::from(serialization::deserialize_table(
+                two_phase::NUM_CORNER_PERMUTATIONS,
+                reader,
+            )?),
+            symmetry: Arc::from(serialization::deserialize_table(
+                two_phase::NUM_CORNER_PERMUTATIONS,
+                reader,
+            )?),
+            representant: Arc::from(serialization::deserialize_table(
+                NUM_CORNER_PERMUTATION_SYMMETRY_CLASSES,
+                reader,
+            )?),
+        })
+    }
+
+    pub(crate) fn serialize<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        serialization::serialize_table(&self.class, writer)?;
+        serialization::serialize_table(&self.symmetry, writer)?;
+        serialization::serialize_table(&self.representant, writer)?;
+        Ok(())
     }
 
     pub(crate) fn symmetry_class(&self, corner_permutation: usize) -> usize {

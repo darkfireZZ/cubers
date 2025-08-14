@@ -12,8 +12,12 @@ use {
             },
             two_phase,
         },
+        utils::serialization,
     },
-    std::sync::Arc,
+    std::{
+        io::{self, Read, Write},
+        sync::Arc,
+    },
 };
 
 // The phase 2 pattern database is public for benchmarking purposes.
@@ -26,21 +30,31 @@ use {
 pub struct MoveTable {
     corner_orientation_table: Arc<[u16]>,
     edge_orientation_table: Arc<[u16]>,
-    corner_permutation_table: Arc<[u16]>,
     e_edge_permutation_table: Arc<[u16]>,
     u_edge_permutation_table: Arc<[u16]>,
     d_edge_permutation_table: Arc<[u16]>,
     ud_edge_permutation_table: Arc<[u16]>,
+    corner_permutation_table: Arc<[u16]>,
 }
 
 impl MoveTable {
+    const CORNER_ORIENTATION_LEN: usize =
+        two_phase::NUM_CORNER_ORIENTATIONS * two_phase::NUM_MOVES_PHASE_1;
+    const EDGE_ORIENTATION_LEN: usize =
+        two_phase::NUM_EDGE_ORIENTATIONS * two_phase::NUM_MOVES_PHASE_1;
+    const E_EDGE_PERMUTATION_LEN: usize = NUM_E_EDGE_PERMUTATIONS * two_phase::NUM_MOVES_PHASE_1;
+    const U_EDGE_PERMUTATION_LEN: usize = NUM_U_EDGE_PERMUTATIONS * two_phase::NUM_MOVES_PHASE_1;
+    const D_EDGE_PERMUTATION_LEN: usize = NUM_D_EDGE_PERMUTATIONS * two_phase::NUM_MOVES_PHASE_1;
+    const UD_EDGE_PERMUTATION_LEN: usize = NUM_UD_EDGE_PERMUTATIONS * two_phase::NUM_MOVES_PHASE_2;
+    const CORNER_PERMUTATION_LEN: usize =
+        two_phase::NUM_CORNER_PERMUTATIONS * two_phase::NUM_MOVES_PHASE_1;
+
     /// Create a new [`MoveTable`].
     #[allow(clippy::new_without_default)]
     #[must_use]
     pub fn new() -> Self {
         let mut corners = Corners::IDENTITY;
-        let mut corner_orientation_table =
-            vec![0; two_phase::NUM_CORNER_ORIENTATIONS * two_phase::NUM_MOVES_PHASE_1];
+        let mut corner_orientation_table = vec![0; Self::CORNER_ORIENTATION_LEN];
         for orientation in 0..two_phase::NUM_CORNER_ORIENTATIONS {
             for move_idx in 0..two_phase::NUM_MOVES_PHASE_1 {
                 corners.orientation = Orientation::from_index(orientation);
@@ -51,8 +65,7 @@ impl MoveTable {
         }
 
         let mut edges = Edges::IDENTITY;
-        let mut edge_orientation_table =
-            vec![0; two_phase::NUM_EDGE_ORIENTATIONS * two_phase::NUM_MOVES_PHASE_1];
+        let mut edge_orientation_table = vec![0; Self::EDGE_ORIENTATION_LEN];
         for orientation in 0..two_phase::NUM_EDGE_ORIENTATIONS {
             for move_idx in 0..two_phase::NUM_MOVES_PHASE_1 {
                 edges.orientation = Orientation::from_index(orientation);
@@ -63,8 +76,7 @@ impl MoveTable {
         }
 
         let mut edges = Edges::IDENTITY;
-        let mut e_edge_permutation_table =
-            vec![0; NUM_E_EDGE_PERMUTATIONS * two_phase::NUM_MOVES_PHASE_1];
+        let mut e_edge_permutation_table = vec![0; Self::E_EDGE_PERMUTATION_LEN];
         for permutation in 0..NUM_E_EDGE_PERMUTATIONS {
             for move_idx in 0..two_phase::NUM_MOVES_PHASE_1 {
                 edges.set_e_edge_permutation_index(permutation);
@@ -75,8 +87,7 @@ impl MoveTable {
         }
 
         let mut edges = Edges::IDENTITY;
-        let mut u_edge_permutation_table =
-            vec![0; NUM_U_EDGE_PERMUTATIONS * two_phase::NUM_MOVES_PHASE_1];
+        let mut u_edge_permutation_table = vec![0; Self::U_EDGE_PERMUTATION_LEN];
         for permutation in 0..NUM_U_EDGE_PERMUTATIONS {
             for move_idx in 0..two_phase::NUM_MOVES_PHASE_1 {
                 edges.set_u_edge_permutation_index(permutation);
@@ -87,8 +98,7 @@ impl MoveTable {
         }
 
         let mut edges = Edges::IDENTITY;
-        let mut d_edge_permutation_table =
-            vec![0; NUM_D_EDGE_PERMUTATIONS * two_phase::NUM_MOVES_PHASE_1];
+        let mut d_edge_permutation_table = vec![0; Self::D_EDGE_PERMUTATION_LEN];
         for permutation in 0..NUM_D_EDGE_PERMUTATIONS {
             for move_idx in 0..two_phase::NUM_MOVES_PHASE_1 {
                 edges.set_d_edge_permutation_index(permutation);
@@ -99,8 +109,7 @@ impl MoveTable {
         }
 
         let mut edges = Edges::IDENTITY;
-        let mut ud_edge_permutation_table =
-            vec![0; NUM_UD_EDGE_PERMUTATIONS * two_phase::NUM_MOVES_PHASE_1];
+        let mut ud_edge_permutation_table = vec![0; Self::UD_EDGE_PERMUTATION_LEN];
         for permutation in 0..NUM_UD_EDGE_PERMUTATIONS {
             for move_idx in 0..two_phase::NUM_MOVES_PHASE_2 {
                 edges.set_ud_edge_permutation_index(permutation);
@@ -111,8 +120,7 @@ impl MoveTable {
         }
 
         let mut corners = Corners::IDENTITY;
-        let mut corner_permutation_table =
-            vec![0; two_phase::NUM_CORNER_PERMUTATIONS * two_phase::NUM_MOVES_PHASE_1];
+        let mut corner_permutation_table = vec![0; Self::CORNER_PERMUTATION_LEN];
         for permutation in 0..two_phase::NUM_CORNER_PERMUTATIONS {
             for move_idx in 0..two_phase::NUM_MOVES_PHASE_1 {
                 corners.permutation = Permutation::from_index(permutation);
@@ -125,12 +133,56 @@ impl MoveTable {
         Self {
             corner_orientation_table: Arc::from(corner_orientation_table),
             edge_orientation_table: Arc::from(edge_orientation_table),
-            corner_permutation_table: Arc::from(corner_permutation_table),
             e_edge_permutation_table: Arc::from(e_edge_permutation_table),
             u_edge_permutation_table: Arc::from(u_edge_permutation_table),
             d_edge_permutation_table: Arc::from(d_edge_permutation_table),
             ud_edge_permutation_table: Arc::from(ud_edge_permutation_table),
+            corner_permutation_table: Arc::from(corner_permutation_table),
         }
+    }
+
+    pub(crate) fn deserialize<R: Read>(reader: &mut R) -> io::Result<Self> {
+        Ok(Self {
+            corner_orientation_table: Arc::from(serialization::deserialize_table(
+                Self::CORNER_ORIENTATION_LEN,
+                reader,
+            )?),
+            edge_orientation_table: Arc::from(serialization::deserialize_table(
+                Self::EDGE_ORIENTATION_LEN,
+                reader,
+            )?),
+            e_edge_permutation_table: Arc::from(serialization::deserialize_table(
+                Self::E_EDGE_PERMUTATION_LEN,
+                reader,
+            )?),
+            u_edge_permutation_table: Arc::from(serialization::deserialize_table(
+                Self::U_EDGE_PERMUTATION_LEN,
+                reader,
+            )?),
+            d_edge_permutation_table: Arc::from(serialization::deserialize_table(
+                Self::D_EDGE_PERMUTATION_LEN,
+                reader,
+            )?),
+            ud_edge_permutation_table: Arc::from(serialization::deserialize_table(
+                Self::UD_EDGE_PERMUTATION_LEN,
+                reader,
+            )?),
+            corner_permutation_table: Arc::from(serialization::deserialize_table(
+                Self::CORNER_PERMUTATION_LEN,
+                reader,
+            )?),
+        })
+    }
+
+    pub(crate) fn serialize<W: Write>(&self, writer: &mut W) -> io::Result<()> {
+        serialization::serialize_table(&self.corner_orientation_table, writer)?;
+        serialization::serialize_table(&self.edge_orientation_table, writer)?;
+        serialization::serialize_table(&self.e_edge_permutation_table, writer)?;
+        serialization::serialize_table(&self.u_edge_permutation_table, writer)?;
+        serialization::serialize_table(&self.d_edge_permutation_table, writer)?;
+        serialization::serialize_table(&self.ud_edge_permutation_table, writer)?;
+        serialization::serialize_table(&self.corner_permutation_table, writer)?;
+        Ok(())
     }
 
     pub(crate) fn apply_move_corner_orientation(&self, orientation: usize, mov: usize) -> usize {

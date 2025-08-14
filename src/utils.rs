@@ -1,5 +1,7 @@
 //! Various utilities.
 
+pub(crate) mod serialization;
+
 /// The maximum `N` such that `N!` (`N` factorial) fits within a [`usize`].
 // This needs to be public because it is used in doc tests.
 // TODO: This should not be public.
