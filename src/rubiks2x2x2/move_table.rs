@@ -45,31 +45,29 @@ impl MoveTable {
             Fixed2x2x2::F3,
         ];
 
-        let mut orientation_table: Arc<[u16]> = Arc::from(vec![0; NUM_PERMUTATIONS * NUM_MOVES]);
-        let inner_table = Arc::get_mut(&mut orientation_table).expect("no other references");
+        let mut orientation_table = vec![0; NUM_PERMUTATIONS * NUM_MOVES];
         for orientation in 0..NUM_ORIENTATIONS {
             for move_idx in 0..NUM_MOVES {
                 cube.orientation = Orientation::from_index(orientation);
                 cube *= moves[move_idx];
-                inner_table[orientation * NUM_MOVES + move_idx] =
+                orientation_table[orientation * NUM_MOVES + move_idx] =
                     cube.orientation.to_index() as u16;
             }
         }
 
-        let mut permutation_table: Arc<[u16]> = Arc::from(vec![0; NUM_PERMUTATIONS * NUM_MOVES]);
-        let inner_table = Arc::get_mut(&mut permutation_table).expect("no other references");
+        let mut permutation_table = vec![0; NUM_PERMUTATIONS * NUM_MOVES];
         for permutation in 0..NUM_PERMUTATIONS {
             for move_idx in 0..NUM_MOVES {
                 cube.permutation = Permutation::from_index(permutation);
                 cube *= moves[move_idx];
-                inner_table[permutation * NUM_MOVES + move_idx] =
+                permutation_table[permutation * NUM_MOVES + move_idx] =
                     cube.permutation.to_index() as u16;
             }
         }
 
         Self {
-            orientation_table,
-            permutation_table,
+            orientation_table: Arc::from(orientation_table),
+            permutation_table: Arc::from(permutation_table),
         }
     }
 

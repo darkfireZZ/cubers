@@ -23,19 +23,17 @@ impl PatternDatabase {
     #[must_use]
     #[allow(clippy::missing_panics_doc, reason = "never panics")]
     pub fn new(move_table: &MoveTable) -> Self {
-        // First creating a Vec avoids stack overflows.
-        let mut orientation_pattern_db: Arc<[u8]> = vec![u8::MAX; NUM_PERMUTATIONS].into();
-        let db_mut = Arc::get_mut(&mut orientation_pattern_db).expect("no other references");
-        db_mut[Indexed2x2x2::IDENTITY.orientation as usize] = 0;
+        let mut orientation_pattern_db = vec![u8::MAX; NUM_PERMUTATIONS];
+        orientation_pattern_db[Indexed2x2x2::IDENTITY.orientation as usize] = 0;
         for depth in 1.. {
             let mut changed = false;
             for pattern in 0..NUM_ORIENTATIONS {
-                if db_mut[pattern] == depth - 1 {
+                if orientation_pattern_db[pattern] == depth - 1 {
                     for mov in 0..NUM_MOVES {
                         let orient =
                             move_table.apply_move_orientation(pattern as u16, mov) as usize;
-                        if db_mut[orient] == u8::MAX {
-                            db_mut[orient] = depth;
+                        if orientation_pattern_db[orient] == u8::MAX {
+                            orientation_pattern_db[orient] = depth;
                             changed = true;
                         }
                     }
@@ -46,18 +44,16 @@ impl PatternDatabase {
             }
         }
 
-        // First creating a Vec avoids stack overflows.
-        let mut permutation_pattern_db: Arc<[u8]> = vec![u8::MAX; NUM_PERMUTATIONS].into();
-        let db_mut = Arc::get_mut(&mut permutation_pattern_db).expect("no other references");
-        db_mut[Indexed2x2x2::IDENTITY.permutation as usize] = 0;
+        let mut permutation_pattern_db = vec![u8::MAX; NUM_PERMUTATIONS];
+        permutation_pattern_db[Indexed2x2x2::IDENTITY.permutation as usize] = 0;
         for depth in 1.. {
             let mut changed = false;
             for pattern in 0..NUM_PERMUTATIONS {
-                if db_mut[pattern] == depth - 1 {
+                if permutation_pattern_db[pattern] == depth - 1 {
                     for mov in 0..NUM_MOVES {
                         let perm = move_table.apply_move_permutation(pattern as u16, mov) as usize;
-                        if db_mut[perm] == u8::MAX {
-                            db_mut[perm] = depth;
+                        if permutation_pattern_db[perm] == u8::MAX {
+                            permutation_pattern_db[perm] = depth;
                             changed = true;
                         }
                     }
@@ -69,8 +65,8 @@ impl PatternDatabase {
         }
 
         Self {
-            orientation_pattern_db,
-            permutation_pattern_db,
+            orientation_pattern_db: Arc::from(orientation_pattern_db),
+            permutation_pattern_db: Arc::from(permutation_pattern_db),
         }
     }
 

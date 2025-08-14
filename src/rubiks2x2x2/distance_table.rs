@@ -52,14 +52,11 @@ impl DistanceTable {
         // efficient.
         // By applying these optimizations, the initialization time can roughly be cut in half.
 
-        // First creating a Vec avoids stack overflows.
-        let mut distance_table: Arc<[u8]> =
-            vec![0xFF; NUM_PERMUTATIONS * NUM_ORIENTATIONS / 2].into();
-        let db_mut = Arc::get_mut(&mut distance_table).expect("no other references");
+        let mut distance_table = vec![0xFF; NUM_PERMUTATIONS * NUM_ORIENTATIONS / 2];
         // The solved state is at index 0 and is distance 0 away from the solved state.
-        db_mut[0] = 0xF0;
+        distance_table[0] = 0xF0;
 
-        Self::depth_first_init(db_mut, move_table, 0, 0, 1, NUM_MOVES);
+        Self::depth_first_init(&mut distance_table, move_table, 0, 0, 1, NUM_MOVES);
 
         // breadth-first init
         for depth in (Self::DEPTH_FIRST_INIT_DEPTH + 1)..=Self::BREADTH_FIRST_INIT_DEPTH {
@@ -73,16 +70,17 @@ impl DistanceTable {
                 }
                 for permutation in 0..NUM_PERMUTATIONS {
                     let index = orientation * NUM_PERMUTATIONS + permutation;
-                    if (db_mut[index / 2] >> (4 * (index & 1))) & 0xF == depth - 1 {
+                    if (distance_table[index / 2] >> (4 * (index & 1))) & 0xF == depth - 1 {
                         for mov in 0..NUM_MOVES {
                             let new_orientation = new_orientations[mov];
                             let new_permutation =
                                 move_table.apply_move_permutation(permutation as u16, mov) as usize;
                             let new_index = new_orientation * NUM_PERMUTATIONS + new_permutation;
                             let shift = 4 * (new_index & 1);
-                            if (db_mut[new_index / 2] >> shift) & 0xF == 0xF {
-                                db_mut[new_index / 2] =
-                                    (db_mut[new_index / 2] & !(0xF << shift)) | (depth << shift);
+                            if (distance_table[new_index / 2] >> shift) & 0xF == 0xF {
+                                distance_table[new_index / 2] = (distance_table[new_index / 2]
+                                    & !(0xF << shift))
+                                    | (depth << shift);
                             }
                         }
                     }
@@ -103,16 +101,18 @@ impl DistanceTable {
                 for permutation in 0..NUM_PERMUTATIONS {
                     let index = orientation * NUM_PERMUTATIONS + permutation;
                     let shift = 4 * (index & 1);
-                    if (db_mut[index / 2] >> shift) & 0xF == 0xF {
+                    if (distance_table[index / 2] >> shift) & 0xF == 0xF {
                         for mov in 0..NUM_MOVES {
                             let prev_orientation = prev_orientations[mov];
                             let prev_permutation =
                                 move_table.apply_move_permutation(permutation as u16, mov) as usize;
                             let prev_index = prev_orientation * NUM_PERMUTATIONS + prev_permutation;
-                            if (db_mut[prev_index / 2] >> (4 * (prev_index & 1))) & 0xF == depth - 1
+                            if (distance_table[prev_index / 2] >> (4 * (prev_index & 1))) & 0xF
+                                == depth - 1
                             {
-                                db_mut[index / 2] =
-                                    (db_mut[index / 2] & !(0xF << shift)) | (depth << shift);
+                                distance_table[index / 2] = (distance_table[index / 2]
+                                    & !(0xF << shift))
+                                    | (depth << shift);
                                 break;
                             }
                         }
@@ -121,7 +121,9 @@ impl DistanceTable {
             }
         }
 
-        Self { distance_table }
+        Self {
+            distance_table: Arc::from(distance_table),
+        }
     }
 
     fn depth_first_init(

@@ -19,47 +19,41 @@ pub struct CornerPermutationSymmetryReductionTable {
 
 impl CornerPermutationSymmetryReductionTable {
     pub fn new() -> Self {
-        let mut class: Arc<[u16]> = Arc::from(vec![INVALID; two_phase::NUM_CORNER_PERMUTATIONS]);
-        let class_table = Arc::get_mut(&mut class).expect("no other references");
-
-        let mut symmetry: Arc<[u8]> = Arc::from(vec![0; two_phase::NUM_CORNER_PERMUTATIONS]);
-        let symmetry_table = Arc::get_mut(&mut symmetry).expect("no other references");
-
-        let mut representant: Arc<[u16]> =
-            Arc::from(vec![0; NUM_CORNER_PERMUTATION_SYMMETRY_CLASSES]);
-        let representant_table = Arc::get_mut(&mut representant).expect("no other references");
+        let mut class = vec![INVALID; two_phase::NUM_CORNER_PERMUTATIONS];
+        let mut symmetry = vec![0; two_phase::NUM_CORNER_PERMUTATIONS];
+        let mut representant = vec![0; NUM_CORNER_PERMUTATION_SYMMETRY_CLASSES];
 
         let d4h_subgroup = CubeSymmetry::d4h_subgroup();
 
         let mut class_idx = 0;
         let mut corners = Corners::IDENTITY;
         for corner_permutation in 0..two_phase::NUM_CORNER_PERMUTATIONS {
-            if class_table[corner_permutation] != INVALID {
+            if class[corner_permutation] != INVALID {
                 continue;
             }
 
             corners.permutation = Permutation::from_index(corner_permutation);
 
-            class_table[corner_permutation] = class_idx as u16;
-            symmetry_table[corner_permutation] = 0;
-            representant_table[class_idx] = corner_permutation as u16;
+            class[corner_permutation] = class_idx as u16;
+            symmetry[corner_permutation] = 0;
+            representant[class_idx] = corner_permutation as u16;
             for (sym_idx, sym) in d4h_subgroup.iter().enumerate() {
                 let sym_cube = Rubiks3x3x3::from_symmetry(*sym).corners;
                 let sym_cube_inv = Rubiks3x3x3::from_symmetry(sym.inverse()).corners;
                 let conj_cube = sym_cube_inv * corners * sym_cube;
                 let new_corner_permutation = conj_cube.permutation.to_index();
-                if class_table[new_corner_permutation] == INVALID {
-                    class_table[new_corner_permutation] = class_idx as u16;
-                    symmetry_table[new_corner_permutation] = sym_idx as u8;
+                if class[new_corner_permutation] == INVALID {
+                    class[new_corner_permutation] = class_idx as u16;
+                    symmetry[new_corner_permutation] = sym_idx as u8;
                 }
             }
             class_idx += 1;
         }
 
         Self {
-            class,
-            symmetry,
-            representant,
+            class: Arc::from(class),
+            symmetry: Arc::from(symmetry),
+            representant: Arc::from(representant),
         }
     }
 
