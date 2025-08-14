@@ -19,7 +19,7 @@ fn main() {
     let mut rng = ChaCha8Rng::seed_from_u64(2025_08_13_11_56);
     for _ in 0..REPS {
         let cube = rng.random();
-        black_box(solver.solve(&cube));
+        black_box(solver.solve(black_box(&cube)));
     }
 }
 
