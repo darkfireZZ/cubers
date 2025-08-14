@@ -241,7 +241,7 @@ impl TwoPhaseSolver {
     pub fn deserialize<R: Read>(reader: &mut R) -> io::Result<Self> {
         let move_table = MoveTable::deserialize(reader)?;
         let phase_1_pattern_db = Phase1PatternDatabase::deserialize(reader, &move_table)?;
-        let phase_2_pattern_db = Phase2PatternDatabase::deserialize(reader, &move_table)?;
+        let phase_2_pattern_db = Phase2PatternDatabase::deserialize(reader)?;
         Ok(Self {
             // Tables
             move_table,
@@ -559,7 +559,6 @@ impl TwoPhaseSolver {
                     corner_permutation,
                     ud_edge_permutation,
                     e_edge_permutation,
-                    distance_phase_2,
                     depth,
                     length,
                 );
@@ -659,7 +658,6 @@ impl TwoPhaseSolver {
         corner_permutation: usize,
         ud_edge_permutation: usize,
         e_edge_permutation: usize,
-        distance: usize,
         depth: usize,
         length: usize,
     ) -> bool {
@@ -696,11 +694,9 @@ impl TwoPhaseSolver {
                     .move_table
                     .apply_move_e_edge_permutation(e_edge_permutation, mov);
 
-                let new_distance = self.phase_2_pattern_db.update_distance(
-                    distance,
-                    new_corner_permutation,
-                    new_ud_edge_permutation,
-                );
+                let new_distance = self
+                    .phase_2_pattern_db
+                    .distance(new_corner_permutation, new_ud_edge_permutation);
                 if new_distance + depth >= length {
                     continue;
                 }
@@ -719,7 +715,6 @@ impl TwoPhaseSolver {
                     new_corner_permutation,
                     new_ud_edge_permutation,
                     new_e_edge_permutation,
-                    new_distance,
                     depth + 1,
                     length,
                 );
