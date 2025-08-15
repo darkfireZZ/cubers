@@ -8,6 +8,7 @@ use {
         utils::serialization,
     },
     std::{
+        array,
         io::{self, Read, Write},
         sync::Arc,
     },
@@ -17,7 +18,9 @@ mod conjugate_ud_edge_permutation_table;
 use conjugate_ud_edge_permutation_table::ConjugateUdEdgePermutationTable;
 
 mod corner_permutation_symmetry_reduction_table;
-use corner_permutation_symmetry_reduction_table::CornerPermutationSymmetryReductionTable;
+use corner_permutation_symmetry_reduction_table::{
+    CornerPermutationSymmetryReductionTable, SymmetryReduction,
+};
 
 mod corner_e_slice_pattern_database;
 use corner_e_slice_pattern_database::CornerSlicePatternDatabase;
@@ -74,6 +77,19 @@ fn corner_permutation_symmetry_bitarrays(
     corner_permutation_symmetries
 }
 
+fn get_reductions(
+    symmetry_reduction_table: &CornerPermutationSymmetryReductionTable,
+    move_table: &MoveTable,
+    corner_permutation_class: usize,
+) -> [SymmetryReduction; two_phase::NUM_MOVES_PHASE_2] {
+    let representant = symmetry_reduction_table.representant(corner_permutation_class);
+    array::from_fn(|mov| {
+        let new_corner_permutation =
+            move_table.apply_phase_2_move_corner_permutation(representant, mov);
+        symmetry_reduction_table.reduce(new_corner_permutation)
+    })
+}
+
 impl Phase2PatternDatabase {
     const COUNT: usize =
         corner_permutation_symmetry_reduction_table::NUM_CORNER_PERMUTATION_SYMMETRY_CLASSES
@@ -104,8 +120,12 @@ impl Phase2PatternDatabase {
             for corner_permutation_class in
                 0..corner_permutation_symmetry_reduction_table::NUM_CORNER_PERMUTATION_SYMMETRY_CLASSES
             {
+                let reductions =
+                    get_reductions(&symmetry_reduction_table, move_table, corner_permutation_class);
                 let mut ud_edge_permutation = 0;
                 while ud_edge_permutation < index_mappings::NUM_UD_EDGE_PERMUTATIONS {
+                    // When many entries are still uninitialized, we can skip past multiple entries
+                    // at once and achieve a drastic speedup.
                     if (idx % ENTRIES_PER_INT == 0)
                         && (ud_edge_permutation + ENTRIES_PER_INT
                             < index_mappings::NUM_UD_EDGE_PERMUTATIONS)
@@ -117,18 +137,12 @@ impl Phase2PatternDatabase {
                     }
 
                     if Self::get_distance(&table, idx) == depth - 1 {
-                        let corner_permutation_representant =
-                            symmetry_reduction_table.representant(corner_permutation_class);
                         for mov in 0..two_phase::NUM_MOVES_PHASE_2 {
-                            let new_corner_permutation = move_table.apply_phase_2_move_corner_permutation(corner_permutation_representant, mov);
-                            let new_corner_permutation_class = symmetry_reduction_table
-                                .symmetry_class(new_corner_permutation);
+                            let new_corner_permutation_class = reductions[mov].class();
                             let new_ud_edge_permutation = {
-                                let sym = symmetry_reduction_table
-                                    .d4h_symmetry_index(new_corner_permutation);
                                 let perm = move_table
                                     .apply_phase_2_move_ud_edge_permutation(ud_edge_permutation, mov);
-                                conj_ud_edge_perm_table.conjugate(perm, sym)
+                                conj_ud_edge_perm_table.conjugate(perm, reductions[mov].d4h_symmetry_index())
                             };
                             let new_idx =
                                 new_corner_permutation_class * index_mappings::NUM_UD_EDGE_PERMUTATIONS
@@ -157,13 +171,8 @@ impl Phase2PatternDatabase {
                                         let sym_idx = new_corner_permutation_class
                                             * index_mappings::NUM_UD_EDGE_PERMUTATIONS
                                             + sym_ud_edge_permutation;
-                                        if Self::get_distance(&table, sym_idx) == UNINITIALIZED
-                                        {
-                                            Self::set_distance(
-                                                &mut table,
-                                                sym_idx,
-                                                depth,
-                                            );
+                                        if Self::get_distance(&table, sym_idx) == UNINITIALIZED {
+                                            Self::set_distance(&mut table, sym_idx, depth);
                                         }
                                     }
                                     symmetries >>= 1;
@@ -223,17 +232,11 @@ impl Phase2PatternDatabase {
         debug_assert!(corner_permutation < two_phase::NUM_CORNER_PERMUTATIONS);
         debug_assert!(ud_edge_permutation < index_mappings::NUM_UD_EDGE_PERMUTATIONS);
 
-        let corner_permutation_class = self
-            .symmetry_reduction_table
-            .symmetry_class(corner_permutation);
-        let sym = self
-            .symmetry_reduction_table
-            .d4h_symmetry_index(corner_permutation);
+        let sym_reduction = self.symmetry_reduction_table.reduce(corner_permutation);
         let conj_ud_edge_permutation = self
             .conj_ud_edge_perm_table
-            .conjugate(ud_edge_permutation, sym);
-        corner_permutation_class * index_mappings::NUM_UD_EDGE_PERMUTATIONS
-            + conj_ud_edge_permutation
+            .conjugate(ud_edge_permutation, sym_reduction.d4h_symmetry_index());
+        sym_reduction.class() * index_mappings::NUM_UD_EDGE_PERMUTATIONS + conj_ud_edge_permutation
     }
 
     pub(crate) fn corner_e_slice_distance(

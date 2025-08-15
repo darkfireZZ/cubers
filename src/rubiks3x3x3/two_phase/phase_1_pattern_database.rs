@@ -20,6 +20,7 @@ use conjugate_corner_orientation_table::ConjugateCornerOrientationTable;
 mod flipslice_symmetry_reduction_table;
 use flipslice_symmetry_reduction_table::{FlipsliceSymmetryReductionTable, SymmetryReduction};
 
+// TODO: Play around with this some more
 /// The integer type that the table entries are packed into.
 ///
 /// This may be any unsigned integer.

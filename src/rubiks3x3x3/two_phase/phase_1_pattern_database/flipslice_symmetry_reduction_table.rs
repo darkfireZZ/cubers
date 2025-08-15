@@ -79,10 +79,10 @@ impl FlipsliceSymmetryReductionTable {
                 edges.orientation = Orientation::from_index(edge_orientation);
 
                 reduction[idx] = SymmetryReduction {
-                    class: class as u16,
+                    class,
                     d4h_symmetry_index: 0,
                 };
-                representant[class] = idx as u32;
+                representant[class as usize] = idx as u32;
                 for (d4h_symmetry_index, sym) in d4h_subgroup.iter().enumerate() {
                     let conj_cube = {
                         let sym_cube = Rubiks3x3x3::from_symmetry(*sym).edges;
@@ -98,7 +98,7 @@ impl FlipsliceSymmetryReductionTable {
                     };
                     if reduction[new_idx] == SymmetryReduction::UNINITIALIZED {
                         reduction[new_idx] = SymmetryReduction {
-                            class: class as u16,
+                            class,
                             d4h_symmetry_index: d4h_symmetry_index as u8,
                         };
                     }
