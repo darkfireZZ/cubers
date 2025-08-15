@@ -27,13 +27,10 @@ use rand::{
 };
 
 mod distance_table;
-pub use distance_table::DistanceTable;
+pub(crate) use distance_table::DistanceTable;
 
 mod distance_table_solver;
 pub use distance_table_solver::DistanceTableSolver;
-
-mod distance_table_solver_builder;
-pub use distance_table_solver_builder::DistanceTableSolverBuilder;
 
 mod fixed2x2x2;
 pub use fixed2x2x2::Fixed2x2x2;
@@ -42,7 +39,7 @@ mod indexed2x2x2;
 use indexed2x2x2::Indexed2x2x2;
 
 mod move_table;
-pub use move_table::MoveTable;
+pub(crate) use move_table::MoveTable;
 
 /// God's number for the 2x2x2 Rubik's Cube in the half turn metric.
 ///

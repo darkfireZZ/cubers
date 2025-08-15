@@ -1,24 +1,11 @@
 use {
     crate::rubiks2x2x2::{
-        Fixed2x2x2, Indexed2x2x2, MAX_SOLUTION_LENGTH, MoveTable, NUM_MOVES, NUM_ORIENTATIONS,
-        NUM_PERMUTATIONS, Rubiks2x2x2,
+        Indexed2x2x2, MAX_SOLUTION_LENGTH, MoveTable, NUM_MOVES, NUM_ORIENTATIONS, NUM_PERMUTATIONS,
     },
     std::sync::Arc,
 };
 
 /// Stores the minimum distance to the solved state for each state of the 2x2x2 Rubik's Cube.
-///
-/// This is used by [`DistanceTableSolver`](crate::rubiks2x2x2::DistanceTableSolver) to rapidly
-/// find optimal solutions to the 2x2x2 cube.
-///
-/// In order to store all of this information ~1.75 MiB of memory is required.
-/// Furthermore, creating a [`DistanceTable`] using [`DistanceTable::new`] is an expensive
-/// operation.
-///
-/// However, once you have a [`DistanceTable`] available, you can cheaply create more by
-/// [`Clone::clone`]ing it.
-/// Cloning is cheap and preserves memory, because only the pointer to the actual table is copied
-/// and a reference counter is increased.
 #[derive(Clone, Debug)]
 pub struct DistanceTable {
     distance_table: Arc<[u8]>,
@@ -40,10 +27,6 @@ impl DistanceTable {
     const BREADTH_FIRST_INIT_DEPTH: u8 = 9;
 
     /// Create a new [`DistanceTable`].
-    ///
-    /// Note that this is an expensive operation.
-    /// If you have already created a [`DistanceTable`], you should clone that.
-    /// See the [struct-level documentation](DistanceTable) for more information.
     #[allow(clippy::missing_panics_doc, reason = "never panics")]
     #[must_use]
     pub fn new(move_table: &MoveTable) -> Self {
@@ -159,52 +142,52 @@ impl DistanceTable {
         }
     }
 
-    pub(crate) fn num_moves(&self, cube: Indexed2x2x2) -> usize {
+    pub fn distance(&self, cube: Indexed2x2x2) -> usize {
         let index = (cube.orientation as usize) * NUM_PERMUTATIONS + (cube.permutation as usize);
         ((self.distance_table[index / 2] >> (4 * (index & 1))) & 0xF) as usize
     }
+}
 
-    /// Returns the minimum number of moves required to solve `cube` (measured in the half turn
-    /// metric).
-    ///
-    /// The returned value will be between 0 and 11 (inclusive) since any state of the 2x2x2
-    /// Rubik's Cube can be solved in at most 11 half turn moves.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// use cubers::{
-    ///     rubiks2x2x2::{DistanceTable, MoveTable, Rubiks2x2x2},
-    ///     alg::{Alg, Move},
-    /// };
-    ///
-    /// let distance_table = DistanceTable::new(&MoveTable::new());
-    ///
-    /// // The solved cube requires 0 moves to solve.
-    /// let solved = Rubiks2x2x2::new();
-    /// assert_eq!(distance_table.distance(&solved), 0);
-    /// // A rotation of the solved cube is still solved.
-    /// let rotated_solved = Rubiks2x2x2::new().apply_move(Move::Z2).unwrap();
-    /// assert_eq!(distance_table.distance(&rotated_solved), 0);
-    /// // The sexy move requires 4 half turn moves to solve.
-    /// let sexy = Rubiks2x2x2::new().apply_alg("R U R' U'".parse::<Alg>().unwrap()).unwrap();
-    /// assert_eq!(distance_table.distance(&sexy), 4);
-    /// // And this is one of the hard 11-move posiitons.
-    /// let hard = Rubiks2x2x2::new().apply_alg("R2 U R' F U F2 R' U F U2 F'".parse::<Alg>().unwrap()).unwrap();
-    /// assert_eq!(distance_table.distance(&hard), 11);
-    /// ```
-    #[must_use]
-    pub fn distance(&self, cube: &Rubiks2x2x2) -> usize {
-        self.distance_fixed(&cube.to_fixed_isomorphic())
-    }
+#[cfg(test)]
+mod tests {
+    use {
+        super::*,
+        crate::{
+            alg::{Alg, Move},
+            rubiks2x2x2::Rubiks2x2x2,
+        },
+    };
 
-    /// Returns the minimum number of moves required to solve `cube` (measured in the half turn
-    /// metric).
-    ///
-    /// This function is analoguous to [`Self::distance`].
-    /// See [`Self::distance`] more information.
-    #[must_use]
-    pub fn distance_fixed(&self, cube: &Fixed2x2x2) -> usize {
-        self.num_moves(cube.into())
+    #[test]
+    fn test() {
+        let distance_table = DistanceTable::new(&MoveTable::new());
+        // The solved cube requires 0 moves to solve.
+        let solved = Rubiks2x2x2::new();
+        assert_eq!(
+            distance_table.distance(solved.to_fixed_isomorphic().into()),
+            0
+        );
+        // A rotation of the solved cube is still solved.
+        let rotated_solved = Rubiks2x2x2::new().apply_move(Move::Z2).unwrap();
+        assert_eq!(
+            distance_table.distance(rotated_solved.to_fixed_isomorphic().into()),
+            0
+        );
+        // The sexy move requires 4 half turn moves to solve.
+        let sexy = Rubiks2x2x2::new()
+            .apply_alg("R U R' U'".parse::<Alg>().unwrap())
+            .unwrap();
+        assert_eq!(
+            distance_table.distance(sexy.to_fixed_isomorphic().into()),
+            4
+        );
+        // And this is one of the hard 11-move posiitons.
+        let hard = Rubiks2x2x2::new()
+            .apply_alg("R2 U R' F U F2 R' U F U2 F'".parse::<Alg>().unwrap())
+            .unwrap();
+        assert_eq!(
+            distance_table.distance(hard.to_fixed_isomorphic().into()),
+            11
+        );
     }
 }

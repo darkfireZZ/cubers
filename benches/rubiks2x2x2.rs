@@ -2,9 +2,7 @@ use {
     criterion::{Criterion, criterion_group},
     cubers::{
         alg::Move,
-        rubiks2x2x2::{
-            DistanceTable, DistanceTableSolver, Fixed2x2x2, MoveTable, Rubiks2x2x2,
-        },
+        rubiks2x2x2::{DistanceTableSolver, Fixed2x2x2, Rubiks2x2x2},
     },
     rand::{Rng, SeedableRng, distr::Uniform},
     rand_chacha::ChaCha8Rng,
@@ -80,21 +78,14 @@ pub fn random_face_moves_fixed(c: &mut Criterion) {
     });
 }
 
-pub fn move_table_new(c: &mut Criterion) {
-    c.bench_function("rubiks2x2x2::MoveTable::new", |b| {
-        b.iter(|| MoveTable::new())
-    });
-}
-
-pub fn distance_table_new(c: &mut Criterion) {
-    let move_table = MoveTable::new();
-    c.bench_function("rubiks2x2x2::DistanceTable::new", |b| {
-        b.iter(|| DistanceTable::new(&move_table))
+pub fn distance_table_solver_new(c: &mut Criterion) {
+    c.bench_function("rubiks2x2x2::DistanceTableSolver::new", |b| {
+        b.iter(|| DistanceTableSolver::new())
     });
 }
 
 pub fn distance_table_solver(c: &mut Criterion) {
-    let solver = DistanceTableSolver::build().finish();
+    let solver = DistanceTableSolver::new();
     c.bench_function("rubiks2x2x2::DistanceTableSolver::solve", |b| {
         b.iter_custom(|count| {
             let cubes = ChaCha8Rng::seed_from_u64(2025_06_29_22_53)
@@ -115,7 +106,6 @@ criterion_group!(
     rubiks2x2x2_group,
     random_face_moves,
     random_face_moves_fixed,
-    move_table_new,
-    distance_table_new,
+    distance_table_solver_new,
     distance_table_solver,
 );
