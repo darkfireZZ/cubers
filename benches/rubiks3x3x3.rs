@@ -156,7 +156,7 @@ pub fn random_face_moves(c: &mut Criterion) {
 }
 
 pub fn move_table_new(c: &mut Criterion) {
-    c.bench_function("rubiks3x3x3::MoveTable::new", |b| {
+    c.bench_function("rubiks3x3x3::two_phase::MoveTable::new", |b| {
         b.iter(|| MoveTable::new())
     });
 }
@@ -190,7 +190,7 @@ pub fn two_phase_solver_solve(c: &mut Criterion) {
 
     solver.disable_timeout();
 
-    let mut group = c.benchmark_group("rubiks3x3x3::two_phase::Solver--times");
+    let mut group = c.benchmark_group("rubiks3x3x3::TwoPhaseSolver--times");
 
     let mut rng = ChaCha8Rng::seed_from_u64(2025_08_01_13_51);
     solver.accept_first_solution();
@@ -334,7 +334,7 @@ pub fn two_phase_solver_solve(c: &mut Criterion) {
 
     group.finish();
 
-    let mut group = c.benchmark_group("rubiks3x3x3::two_phase::Solver--timeout");
+    let mut group = c.benchmark_group("rubiks3x3x3::TwoPhaseSolver--timeout");
 
     solver.set_optimal_solver();
 
@@ -411,7 +411,7 @@ fn two_phase_solver_solve_measure_moves(c: &mut Criterion<MovesMeasurement>) {
     let mut solver = TwoPhaseSolver::new_multi_threaded();
     eprintln!(" done");
 
-    let mut group = c.benchmark_group("rubiks3x3x3::two_phase::Solver--moves");
+    let mut group = c.benchmark_group("rubiks3x3x3::TwoPhaseSolver--moves");
 
     let mut rng = ChaCha8Rng::seed_from_u64(2025_08_01_13_51);
     solver.set_optimal_solver();
