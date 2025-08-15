@@ -5,7 +5,9 @@ use {
             self, CubeSymmetry, Rubiks3x3x3, index_mappings,
             two_phase::{self, MoveTable, Phase1PatternDatabase, Phase2PatternDatabase},
         },
+        utils::serialization::HashingReader,
     },
+    blake3::Hash,
     std::{
         cmp,
         io::{self, Read, Write},
@@ -229,28 +231,45 @@ impl TwoPhaseSolver {
         }
     }
 
+    // FIXME: This function still has a lot of potential for optimization
     /// Deserialize the tables of the solver from a stream of bytes.
     ///
     /// It is much faster to read the tables of the solver from disk using
     /// [`TwoPhaseSolver::deserialize`] compared to generating them from scratch with
     /// [`TwoPhaseSolver::new_multi_threaded`].
     ///
+    /// This function verifies the integrity of the tables by comparing against a known hash of the
+    /// tables.
+    /// An [`io::Error`] of kind [`io::ErrorKind::InvalidData`] is returned if the integrity check
+    /// fails.
+    ///
     /// # Errors
     ///
-    /// Fails if an error occurs in the underlying reader.
+    /// An error is returned if the integrity check fails or if an error occurs in the underlying
+    /// reader.
     pub fn deserialize<R: Read>(reader: &mut R) -> io::Result<Self> {
-        let move_table = MoveTable::deserialize(reader)?;
-        let phase_1_pattern_db = Phase1PatternDatabase::deserialize(reader)?;
-        let phase_2_pattern_db = Phase2PatternDatabase::deserialize(reader)?;
-        Ok(Self {
-            // Tables
-            move_table,
-            phase_1_pattern_db,
-            phase_2_pattern_db,
-            // Parameters
-            max_length: Self::DEFAULT_MAX_LENGTH,
-            timeout: Some(Self::DEFAULT_TIMEOUT),
-        })
+        const CORRECT_HASH: Hash = Hash::from_bytes(*b"\x6c\x59\x60\x87\x48\x14\x74\xfa\x63\x45\xf6\x6c\x32\xf6\x0d\x34\xdf\x22\xe5\x2d\x32\x95\x81\x7a\x6a\xd4\x94\x72\x69\xd9\x22\xd8");
+        let mut reader = HashingReader::new(reader);
+        let move_table = MoveTable::deserialize(&mut reader)?;
+        let phase_1_pattern_db = Phase1PatternDatabase::deserialize(&mut reader)?;
+        let phase_2_pattern_db = Phase2PatternDatabase::deserialize(&mut reader)?;
+        let hash = reader.finalize();
+        if hash == CORRECT_HASH {
+            Ok(Self {
+                // Tables
+                move_table,
+                phase_1_pattern_db,
+                phase_2_pattern_db,
+                // Parameters
+                max_length: Self::DEFAULT_MAX_LENGTH,
+                timeout: Some(Self::DEFAULT_TIMEOUT),
+            })
+        } else {
+            Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "two-phase solver tables are corrupted",
+            ))
+        }
     }
 
     // TODO: Document size

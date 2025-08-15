@@ -1,5 +1,8 @@
 use std::io::{self, Read, Write};
 
+mod hashing_reader;
+pub use hashing_reader::HashingReader;
+
 pub(crate) trait Serializable<const N: usize>: Copy {
     fn serialize(self) -> [u8; N];
     fn deserialize(bytes: [u8; N]) -> Self;
