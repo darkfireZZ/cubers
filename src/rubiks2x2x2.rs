@@ -4,30 +4,7 @@
 //! Rubik's Cube.
 //! Please refer to the documentation of the struct for more details.
 //!
-//! # Solvers
-//!
-//! This module also provides solvers for the 2x2x2 Rubik's Cube.
-//! As the following table shows, the solvers are very performant and require only little
-//! resources.
-//!
-//! | Solver                  | Time per Solve | Memory Requirement | Optimal Solver |
-//! |-------------------------|----------------|--------------------|----------------|
-//! | [`HeuristicSolver`]     |       ~ 100 µs |            107 KiB |            yes |
-//! | [`DistanceTableSolver`] |       ~ 360 ns |           1.85 MiB |            yes |
-//!
-//! "Time per Solve" will obviously be different depending on the machine running the solver.
-//! That column only serves as a rough comparison of the relative performance of the solvers.
-//!
-//! Unless solving performance is crucial, a [`HeuristicSolver`] is a sane default to choose.
-//! The reason for this is that the faster [`DistanceTableSolver`] requires the creation of a
-//! [`DistanceTable`] which is an expensive operation that is likely to dominate the time needed to
-//! actually generate solutions.
-//! The [`HeuristicSolver`] on the other hand uses a [`PatternDatabase`] instead of a
-//! [`DistanceTable`], which is very cheap to build and also requires significantly less memory.
-//!
-//! Refer to the documentation of the solvers for more details on the implementations.
-//!
-// TODO: Improve benchmark time documentation
+// TODO: Add more documentation
 
 use {
     crate::{
@@ -61,20 +38,11 @@ pub use distance_table_solver_builder::DistanceTableSolverBuilder;
 mod fixed2x2x2;
 pub use fixed2x2x2::Fixed2x2x2;
 
-mod heuristic_solver;
-pub use heuristic_solver::HeuristicSolver;
-
-mod heuristic_solver_builder;
-pub use heuristic_solver_builder::HeuristicSolverBuilder;
-
 mod indexed2x2x2;
 use indexed2x2x2::Indexed2x2x2;
 
 mod move_table;
 pub use move_table::MoveTable;
-
-mod pattern_database;
-pub use pattern_database::PatternDatabase;
 
 /// God's number for the 2x2x2 Rubik's Cube in the half turn metric.
 ///

@@ -3,8 +3,7 @@ use {
     cubers::{
         alg::Move,
         rubiks2x2x2::{
-            DistanceTable, DistanceTableSolver, Fixed2x2x2, HeuristicSolver, MoveTable,
-            PatternDatabase, Rubiks2x2x2,
+            DistanceTable, DistanceTableSolver, Fixed2x2x2, MoveTable, Rubiks2x2x2,
         },
     },
     rand::{Rng, SeedableRng, distr::Uniform},
@@ -87,35 +86,10 @@ pub fn move_table_new(c: &mut Criterion) {
     });
 }
 
-pub fn pattern_database_new(c: &mut Criterion) {
-    let move_table = MoveTable::new();
-    c.bench_function("rubiks2x2x2::PatternDatabase::new", |b| {
-        b.iter(|| PatternDatabase::new(&move_table))
-    });
-}
-
 pub fn distance_table_new(c: &mut Criterion) {
     let move_table = MoveTable::new();
     c.bench_function("rubiks2x2x2::DistanceTable::new", |b| {
         b.iter(|| DistanceTable::new(&move_table))
-    });
-}
-
-pub fn heuristic_solver(c: &mut Criterion) {
-    let solver = HeuristicSolver::build().finish();
-    c.bench_function("rubiks2x2x2::HeuristicSolver::solve", |b| {
-        b.iter_custom(|count| {
-            let cubes = ChaCha8Rng::seed_from_u64(2025_06_27)
-                .random_iter()
-                .take(count as usize)
-                .collect::<Vec<_>>();
-            let before = Instant::now();
-            for cube in cubes {
-                black_box(solver.solve_fixed(black_box(&cube)));
-            }
-            let after = Instant::now();
-            after - before
-        })
     });
 }
 
@@ -142,8 +116,6 @@ criterion_group!(
     random_face_moves,
     random_face_moves_fixed,
     move_table_new,
-    pattern_database_new,
     distance_table_new,
-    heuristic_solver,
     distance_table_solver,
 );

@@ -8,7 +8,7 @@ use crate::{
 
 /// Optimal 2x2x2 Rubik's Cube solver using precomputed distances to all cube positions.
 ///
-/// [`DistanceTableSolver`] uses an table storing the shortest distance to the solved state for
+/// [`DistanceTableSolver`] uses a table storing the shortest distance to the solved state for
 /// every possible state of the 2x2x2 Rubik's Cube.
 /// Such a [`DistanceTable`] reduces the problem of finding optimal solutions to a short sequence
 /// of table lookups, therefore enabling incredibly fast searches.
@@ -77,35 +77,52 @@ impl DistanceTableSolver {
 
 #[cfg(test)]
 mod tests {
-    use {super::*, std::str::FromStr};
+    use {super::*, crate::rubiks2x2x2::Move, std::str::FromStr};
 
     #[cfg(feature = "rand")]
     use {
-        crate::rubiks2x2x2::HeuristicSolver,
         rand::{Rng, SeedableRng},
         rand_chacha::ChaCha8Rng,
     };
-
-    #[cfg(feature = "rand")]
-    #[test]
-    fn heuristic_solver_distance_table_solver_equivalent() {
-        let count = 1000;
-        let heuristic_solver = HeuristicSolver::build().finish();
-        let distance_table_solver = DistanceTableSolver::build().finish();
-        let mut rng = ChaCha8Rng::seed_from_u64(2025_06_29_10_46);
-        for _ in 0..count {
-            let cube = rng.random();
-            let heuristic_solution = heuristic_solver.solve(&cube);
-            let distance_table_solution = distance_table_solver.solve(&cube);
-            assert_eq!(heuristic_solution, distance_table_solution);
-        }
-    }
 
     #[test]
     fn solve_identity() {
         let solver = DistanceTableSolver::build().finish();
         let identity_solution = solver.solve(&Rubiks2x2x2::IDENTITY);
         assert_eq!(identity_solution.into_iter().count(), 0);
+    }
+
+    #[test]
+    fn solve_single_moves() {
+        let single_moves = [
+            Move::U1,
+            Move::U2,
+            Move::U3,
+            Move::R1,
+            Move::R2,
+            Move::R3,
+            Move::F1,
+            Move::F2,
+            Move::F3,
+        ];
+        let solver = DistanceTableSolver::build().finish();
+        for mov in single_moves {
+            let cube = Rubiks2x2x2::new().apply_move(mov).unwrap();
+            let solution_moves = solver.solve(&cube).into_iter().collect::<Vec<_>>();
+            assert_eq!(&solution_moves, &[mov.inverse()]);
+        }
+    }
+
+    #[test]
+    fn solve_zajder_world_record() {
+        // At the time I wrote this test (2025-06-25), this was the world record
+        // scramble and solution for the 2x2x2 Rubik's Cube.
+        let solver = DistanceTableSolver::build().finish();
+        let scramble = Alg::from_str("U' R' F' R2 U' R' U' F R U R").unwrap();
+        let cube = Rubiks2x2x2::new().apply_alg(scramble).unwrap();
+        let actual = solver.solve(&cube);
+        let expected = Alg::from_str("R F R F").unwrap();
+        assert_eq!(actual, expected);
     }
 
     #[test]
