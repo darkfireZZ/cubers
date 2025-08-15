@@ -14,8 +14,6 @@ use {
     },
 };
 
-// TODO: Document modulo 3 storage
-
 mod conjugate_corner_orientation_table;
 use conjugate_corner_orientation_table::ConjugateCornerOrientationTable;
 
@@ -28,8 +26,8 @@ use flipslice_symmetry_reduction_table::{FlipsliceSymmetryReductionTable, Symmet
 /// On the machine tested, u16, u32 and u64 seem to perform similarly well.
 type UintPacked = u32;
 
-const ENTRIES_PER_INT: usize = (UintPacked::BITS / 2) as usize;
-const UNINITIALIZED: usize = 0b11;
+const ENTRIES_PER_INT: usize = (UintPacked::BITS / 4) as usize;
+const UNINITIALIZED: usize = 0b1111;
 
 /// The phase 1 index of the solved/identity configuration of the Rubik's Cube.
 const SOLVED_INDEX: usize = 0;
@@ -43,7 +41,6 @@ const BACKWARDS_INIT_DEPTH: usize = 10;
 /// Pattern database for phase 1 of the two-phase solver.
 #[derive(Clone, Debug)]
 pub struct Phase1PatternDatabase {
-    move_table: MoveTable,
     symmetry_reduction_table: FlipsliceSymmetryReductionTable,
     conj_co_table: ConjugateCornerOrientationTable,
     table: Arc<[UintPacked]>,
@@ -130,16 +127,14 @@ impl Phase1PatternDatabase {
 
         let mut table = vec![UintPacked::MAX; Self::LEN];
 
-        Self::set_distance_mod_3(&mut table, SOLVED_INDEX, 0);
+        Self::set_distance(&mut table, SOLVED_INDEX, 0);
 
         // There is only a single distance 1 position. We can hardcode it and avoid the depth 1
         // search.
-        Self::set_distance_mod_3(&mut table, 46_623_258, 1);
+        Self::set_distance(&mut table, 46_623_258, 1);
 
         // Breadth-first search to initialize all entries up to BACKWARDS_INIT_DEPTH.
         for depth in 2..BACKWARDS_INIT_DEPTH {
-            let prev_depth_mod_3 = (depth + 2) % 3;
-
             let mut idx: usize = 0;
             for flipslice_class in
                 0..flipslice_symmetry_reduction_table::NUM_FLIPSLICE_SYMMETRY_CLASSES
@@ -160,7 +155,7 @@ impl Phase1PatternDatabase {
                         continue;
                     }
 
-                    if Self::get_distance_mod_3(&table, idx) == prev_depth_mod_3 {
+                    if Self::get_distance(&table, idx) == depth - 1 {
                         // TODO: Use symmetries to skip past uninteresting moves?
                         for mov in 0..two_phase::NUM_MOVES_PHASE_1 {
                             let new_flipslice_class = reductions[mov].class();
@@ -171,8 +166,8 @@ impl Phase1PatternDatabase {
                             };
                             let new_idx = new_flipslice_class * two_phase::NUM_CORNER_ORIENTATIONS
                                 + new_corner_orientation;
-                            if Self::get_distance_mod_3(&table, new_idx) == UNINITIALIZED {
-                                Self::set_distance_mod_3(&mut table, new_idx, depth % 3);
+                            if Self::get_distance(&table, new_idx) == UNINITIALIZED {
+                                Self::set_distance(&mut table, new_idx, depth);
                                 let mut symmetries =
                                     flipslice_symmetries_bitarrays[new_flipslice_class];
                                 // For symmetric configurations, multiple moves act on the
@@ -193,14 +188,8 @@ impl Phase1PatternDatabase {
                                         let sym_idx = new_flipslice_class
                                             * two_phase::NUM_CORNER_ORIENTATIONS
                                             + sym_corner_orientation;
-                                        if Self::get_distance_mod_3(&table, sym_idx)
-                                            == UNINITIALIZED
-                                        {
-                                            Self::set_distance_mod_3(
-                                                &mut table,
-                                                sym_idx,
-                                                depth % 3,
-                                            );
+                                        if Self::get_distance(&table, sym_idx) == UNINITIALIZED {
+                                            Self::set_distance(&mut table, sym_idx, depth);
                                         }
                                     }
                                     symmetries >>= 1;
@@ -217,8 +206,6 @@ impl Phase1PatternDatabase {
 
         // When there are few entries left uninitialized, search backwards is much faster.
         for depth in BACKWARDS_INIT_DEPTH..two_phase::MAX_PHASE_1_LENGTH {
-            let prev_depth_mod_3 = (depth + 2) % 3;
-
             let mut idx: usize = 0;
             for flipslice_class in
                 0..flipslice_symmetry_reduction_table::NUM_FLIPSLICE_SYMMETRY_CLASSES
@@ -226,7 +213,7 @@ impl Phase1PatternDatabase {
                 let reductions =
                     get_reductions(&symmetry_reduction_table, move_table, flipslice_class);
                 for corner_orientation in 0..two_phase::NUM_CORNER_ORIENTATIONS {
-                    if Self::get_distance_mod_3(&table, idx) == UNINITIALIZED {
+                    if Self::get_distance(&table, idx) == UNINITIALIZED {
                         let mut init = false;
                         for mov in 0..two_phase::NUM_MOVES_PHASE_1 {
                             let new_corner_orientation = {
@@ -237,8 +224,8 @@ impl Phase1PatternDatabase {
                             let new_idx = reductions[mov].class()
                                 * two_phase::NUM_CORNER_ORIENTATIONS
                                 + new_corner_orientation;
-                            if Self::get_distance_mod_3(&table, new_idx) == prev_depth_mod_3 {
-                                Self::set_distance_mod_3(&mut table, idx, depth % 3);
+                            if Self::get_distance(&table, new_idx) == depth - 1 {
+                                Self::set_distance(&mut table, idx, depth);
                                 init = true;
                                 break;
                             }
@@ -250,11 +237,7 @@ impl Phase1PatternDatabase {
                         // Doing this in the same pass means that the relevant portion of the table
                         // is still in cache.
                         if (depth == two_phase::MAX_PHASE_1_LENGTH - 1) && !init {
-                            Self::set_distance_mod_3(
-                                &mut table,
-                                idx,
-                                two_phase::MAX_PHASE_1_LENGTH % 3,
-                            );
+                            Self::set_distance(&mut table, idx, two_phase::MAX_PHASE_1_LENGTH);
                         }
                     }
                     idx += 1;
@@ -263,16 +246,14 @@ impl Phase1PatternDatabase {
         }
 
         Self {
-            move_table: move_table.clone(),
             symmetry_reduction_table,
             conj_co_table,
             table: Arc::from(table),
         }
     }
 
-    pub(crate) fn deserialize<R: Read>(reader: &mut R, move_table: &MoveTable) -> io::Result<Self> {
+    pub(crate) fn deserialize<R: Read>(reader: &mut R) -> io::Result<Self> {
         Ok(Self {
-            move_table: move_table.clone(),
             symmetry_reduction_table: FlipsliceSymmetryReductionTable::deserialize(reader)?,
             conj_co_table: ConjugateCornerOrientationTable::deserialize(reader)?,
             table: Arc::from(serialization::deserialize_table(Self::LEN, reader)?),
@@ -287,18 +268,18 @@ impl Phase1PatternDatabase {
     }
 
     #[allow(clippy::unnecessary_cast)]
-    fn get_distance_mod_3(table: &[UintPacked], idx: usize) -> usize {
+    fn get_distance(table: &[UintPacked], idx: usize) -> usize {
         debug_assert!(idx < Self::COUNT);
-        ((table[idx / ENTRIES_PER_INT] >> ((idx % ENTRIES_PER_INT) * 2)) & 0b11) as usize
+        ((table[idx / ENTRIES_PER_INT] >> ((idx % ENTRIES_PER_INT) * 4)) & 0b1111) as usize
     }
 
     #[allow(clippy::unnecessary_cast)]
-    fn set_distance_mod_3(table: &mut [UintPacked], idx: usize, value: usize) {
+    fn set_distance(table: &mut [UintPacked], idx: usize, value: usize) {
         debug_assert!(idx < Self::COUNT);
-        debug_assert!(value < 3);
-        let shift = (idx % ENTRIES_PER_INT) * 2;
+        debug_assert!(value <= two_phase::MAX_PHASE_1_LENGTH);
+        let shift = (idx % ENTRIES_PER_INT) * 4;
         let base = idx / ENTRIES_PER_INT;
-        table[base] &= !((0b11 as UintPacked) << shift) & UintPacked::MAX;
+        table[base] &= !((0b1111 as UintPacked) << shift) & UintPacked::MAX;
         table[base] |= (value as UintPacked) << shift;
     }
 
@@ -324,70 +305,13 @@ impl Phase1PatternDatabase {
 
     pub(crate) fn distance(
         &self,
-        mut corner_orientation: usize,
-        mut edge_orientation: usize,
-        mut e_edge_permutation: usize,
-    ) -> usize {
-        let mut index =
-            self.coords_to_index(corner_orientation, edge_orientation, e_edge_permutation);
-        let mut depth = 0;
-        let mut distance_mod_3 = Self::get_distance_mod_3(&self.table, index);
-        while index != 0 {
-            for mov in 0..two_phase::NUM_MOVES_PHASE_1 {
-                let new_corner_orientation = self
-                    .move_table
-                    .apply_move_corner_orientation(corner_orientation, mov);
-                let new_edge_orientation = self
-                    .move_table
-                    .apply_move_edge_orientation(edge_orientation, mov);
-                let new_e_edge_permutation = self
-                    .move_table
-                    .apply_move_e_edge_permutation(e_edge_permutation, mov);
-
-                index = self.coords_to_index(
-                    new_corner_orientation,
-                    new_edge_orientation,
-                    new_e_edge_permutation,
-                );
-                let new_distance_mod_3 = Self::get_distance_mod_3(&self.table, index);
-                if (new_distance_mod_3 + 1) % 3 == distance_mod_3 {
-                    depth += 1;
-                    corner_orientation = new_corner_orientation;
-                    edge_orientation = new_edge_orientation;
-                    e_edge_permutation = new_e_edge_permutation;
-                    distance_mod_3 = new_distance_mod_3;
-                    break;
-                }
-            }
-        }
-
-        depth
-    }
-
-    pub(crate) fn update_distance(
-        &self,
-        old_distance: usize,
         corner_orientation: usize,
         edge_orientation: usize,
         e_edge_permutation: usize,
     ) -> usize {
         let index = self.coords_to_index(corner_orientation, edge_orientation, e_edge_permutation);
-        let new_distance_mod_3 = Self::get_distance_mod_3(&self.table, index);
-        update_distance_from_mod_3(old_distance, new_distance_mod_3)
+        Self::get_distance(&self.table, index)
     }
-}
-
-#[inline(always)]
-pub(crate) fn update_distance_from_mod_3(old_distance: usize, new_distance_mod_3: usize) -> usize {
-    const ADJUST: [usize; 3] = [0, 1, usize::MAX];
-
-    debug_assert!(new_distance_mod_3 < 3);
-    debug_assert!((old_distance != 0) || (new_distance_mod_3 != 2));
-
-    // this cannot underflow since old_distance is always <= 12.
-    let diff_mod_3 = (new_distance_mod_3 + 12 - old_distance) % 3;
-    // adjust: 0 -> +0, 1 -> +1, 2 -> -1 (as wrapping add of usize::MAX)
-    old_distance.wrapping_add(ADJUST[diff_mod_3])
 }
 
 #[cfg(test)]
@@ -422,26 +346,18 @@ pub(crate) mod tests {
     fn distribution() {
         let pattern_db = &INSTANCE;
 
-        // We check distance mod 3 because that is what we actually store in the pattern database
-        // and is therefore much faster to check.
-
         // Data taken from https://kociemba.org/math/distribution.htm
         // Accessed 2025-08-06
         const EXPECTED_DISTRIBUTION: [usize; two_phase::MAX_PHASE_1_LENGTH + 1] = [
             1, 1, 5, 44, 487, 5841, 68364, 776568, 7950748, 52098876, 76236234, 3771112, 129,
         ];
 
-        let mut expected_distr_mod_3 = [0; 3];
-        for (idx, count) in EXPECTED_DISTRIBUTION.iter().enumerate() {
-            expected_distr_mod_3[idx % 3] += *count;
-        }
-
-        let mut actual_distr_mod_3 = [0; 3];
+        let mut actual_distribution = [0; two_phase::MAX_PHASE_1_LENGTH + 1];
         for idx in 0..Phase1PatternDatabase::COUNT {
-            let dist_mod_3 = Phase1PatternDatabase::get_distance_mod_3(&pattern_db.table, idx);
-            actual_distr_mod_3[dist_mod_3] += 1;
+            let distance = Phase1PatternDatabase::get_distance(&pattern_db.table, idx);
+            actual_distribution[distance] += 1;
         }
 
-        assert_eq!(actual_distr_mod_3, expected_distr_mod_3);
+        assert_eq!(actual_distribution, EXPECTED_DISTRIBUTION);
     }
 }

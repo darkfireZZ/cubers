@@ -240,7 +240,7 @@ impl TwoPhaseSolver {
     /// Fails if an error occurs in the underlying reader.
     pub fn deserialize<R: Read>(reader: &mut R) -> io::Result<Self> {
         let move_table = MoveTable::deserialize(reader)?;
-        let phase_1_pattern_db = Phase1PatternDatabase::deserialize(reader, &move_table)?;
+        let phase_1_pattern_db = Phase1PatternDatabase::deserialize(reader)?;
         let phase_2_pattern_db = Phase2PatternDatabase::deserialize(reader)?;
         Ok(Self {
             // Tables
@@ -486,6 +486,7 @@ impl TwoPhaseSolver {
         }
     }
 
+    // TODO: This function shouldn't need distance as argument
     #[allow(clippy::too_many_arguments)]
     fn search_phase_1(
         &self,
@@ -619,8 +620,7 @@ impl TwoPhaseSolver {
                     .move_table
                     .apply_move_e_edge_permutation(e_edge_permutation, mov);
 
-                let new_distance = self.phase_1_pattern_db.update_distance(
-                    distance,
+                let new_distance = self.phase_1_pattern_db.distance(
                     new_corner_orientation,
                     new_edge_orientation,
                     new_e_edge_permutation,
