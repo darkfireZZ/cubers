@@ -13,7 +13,10 @@ use {
     rand::{Rng, SeedableRng, distr::Uniform},
     rand_chacha::ChaCha8Rng,
     std::{
+        cell::LazyCell,
+        fs::{self, File},
         hint::black_box,
+        io::{self, BufReader, BufWriter},
         time::{Duration, Instant},
     },
 };
@@ -155,6 +158,21 @@ pub fn random_face_moves(c: &mut Criterion) {
     });
 }
 
+fn init_two_phase_solver() -> io::Result<TwoPhaseSolver> {
+    const TABLES_PATH: &str = "two_phase.data";
+    if fs::exists(TABLES_PATH).unwrap() {
+        let mut reader = BufReader::new(File::open(TABLES_PATH)?);
+        TwoPhaseSolver::deserialize(&mut reader)
+    } else {
+        let solver = TwoPhaseSolver::new_multi_threaded();
+        let mut writer = BufWriter::new(File::create_new(TABLES_PATH)?);
+        solver.serialize(&mut writer)?;
+        Ok(solver)
+    }
+}
+
+const SOLVER: LazyCell<TwoPhaseSolver> = LazyCell::new(|| init_two_phase_solver().unwrap());
+
 pub fn move_table_new(c: &mut Criterion) {
     c.bench_function("rubiks3x3x3::two_phase::MoveTable::new", |b| {
         b.iter(|| MoveTable::new())
@@ -184,9 +202,7 @@ pub fn phase_2_pattern_database_new(c: &mut Criterion) {
 pub fn two_phase_solver_solve(c: &mut Criterion) {
     let hard_confs = get_hard_3x3x3_configurations();
 
-    eprint!("initializing two-phase solver...");
-    let mut solver = TwoPhaseSolver::new_multi_threaded();
-    eprintln!(" done");
+    let mut solver = SOLVER.clone();
 
     solver.disable_timeout();
 
@@ -407,9 +423,7 @@ fn measure_moves() -> Criterion<MovesMeasurement> {
 fn two_phase_solver_solve_measure_moves(c: &mut Criterion<MovesMeasurement>) {
     let hard_confs = get_hard_3x3x3_configurations();
 
-    eprint!("initializing two-phase solver...");
-    let mut solver = TwoPhaseSolver::new_multi_threaded();
-    eprintln!(" done");
+    let mut solver = SOLVER.clone();
 
     let mut group = c.benchmark_group("rubiks3x3x3::TwoPhaseSolver--moves");
 
