@@ -48,8 +48,7 @@ impl DistanceTable {
                 // therefore reduce cache misses.
                 let mut new_orientations = [0; 9];
                 for mov in 0..9 {
-                    new_orientations[mov] =
-                        move_table.apply_move_orientation(orientation as u16, mov) as usize;
+                    new_orientations[mov] = move_table.apply_move_orientation(orientation, mov);
                 }
                 for permutation in 0..NUM_PERMUTATIONS {
                     let index = orientation * NUM_PERMUTATIONS + permutation;
@@ -57,7 +56,7 @@ impl DistanceTable {
                         for mov in 0..NUM_MOVES {
                             let new_orientation = new_orientations[mov];
                             let new_permutation =
-                                move_table.apply_move_permutation(permutation as u16, mov) as usize;
+                                move_table.apply_move_permutation(permutation, mov);
                             let new_index = new_orientation * NUM_PERMUTATIONS + new_permutation;
                             let shift = 4 * (new_index & 1);
                             if (distance_table[new_index / 2] >> shift) & 0xF == 0xF {
@@ -78,8 +77,7 @@ impl DistanceTable {
                 // therefore reduce cache misses.
                 let mut prev_orientations = [0; 9];
                 for mov in 0..9 {
-                    prev_orientations[mov] =
-                        move_table.apply_move_orientation(orientation as u16, mov) as usize;
+                    prev_orientations[mov] = move_table.apply_move_orientation(orientation, mov);
                 }
                 for permutation in 0..NUM_PERMUTATIONS {
                     let index = orientation * NUM_PERMUTATIONS + permutation;
@@ -88,7 +86,7 @@ impl DistanceTable {
                         for mov in 0..NUM_MOVES {
                             let prev_orientation = prev_orientations[mov];
                             let prev_permutation =
-                                move_table.apply_move_permutation(permutation as u16, mov) as usize;
+                                move_table.apply_move_permutation(permutation, mov);
                             let prev_index = prev_orientation * NUM_PERMUTATIONS + prev_permutation;
                             if (distance_table[prev_index / 2] >> (4 * (prev_index & 1))) & 0xF
                                 == depth - 1
@@ -112,8 +110,8 @@ impl DistanceTable {
     fn depth_first_init(
         distance_table: &mut [u8],
         move_table: &MoveTable,
-        orientation: u16,
-        permutation: u16,
+        orientation: usize,
+        permutation: usize,
         depth: u8,
         prev_move: usize,
     ) {
@@ -123,7 +121,7 @@ impl DistanceTable {
             }
             let new_orientation = move_table.apply_move_orientation(orientation, mov);
             let new_permutation = move_table.apply_move_permutation(permutation, mov);
-            let index = (new_orientation as usize) * NUM_PERMUTATIONS + (new_permutation as usize);
+            let index = new_orientation * NUM_PERMUTATIONS + new_permutation;
             let shift = 4 * (index & 1);
             if ((distance_table[index / 2] >> shift) & 0xF) > depth {
                 distance_table[index / 2] =
@@ -142,8 +140,8 @@ impl DistanceTable {
         }
     }
 
-    pub fn distance(&self, orientation: u16, permutation: u16) -> usize {
-        let index = (orientation as usize) * NUM_PERMUTATIONS + (permutation as usize);
+    pub fn distance(&self, orientation: usize, permutation: usize) -> usize {
+        let index = orientation * NUM_PERMUTATIONS + permutation;
         ((self.distance_table[index / 2] >> (4 * (index & 1))) & 0xF) as usize
     }
 
