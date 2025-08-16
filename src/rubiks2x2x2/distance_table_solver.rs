@@ -1,8 +1,7 @@
 use crate::{
     alg::Alg,
     rubiks2x2x2::{
-        DistanceTable, Fixed2x2x2, Indexed2x2x2, MAX_SOLUTION_LENGTH, MOVES, MoveTable, NUM_MOVES,
-        Rubiks2x2x2,
+        DistanceTable, MAX_SOLUTION_LENGTH, MOVES, MoveTable, NUM_MOVES, Rubiks2x2x2, move_table,
     },
 };
 
@@ -32,18 +31,12 @@ impl DistanceTableSolver {
     /// possible (measured in the half turn metric).
     #[must_use]
     pub fn solve(&self, cube: &Rubiks2x2x2) -> Alg {
-        self.solve_fixed(&cube.to_fixed_isomorphic())
-    }
+        let cube = cube.to_fixed_isomorphic();
 
-    /// Find an [`Alg`] that solves the given [`Fixed2x2x2`] in the least number of moves
-    /// possible (measured in the half turn metric).
-    #[must_use]
-    fn solve_fixed(&self, cube: &Fixed2x2x2) -> Alg {
-        self.solve_indexed(cube.into())
-    }
+        let mut orientation = move_table::orientation_to_index(&cube);
+        let mut permutation = move_table::permutation_to_index(&cube);
 
-    fn solve_indexed(&self, mut cube: Indexed2x2x2) -> Alg {
-        let distance = self.distance_table.distance(cube);
+        let distance = self.distance_table.distance(orientation, permutation);
         let mut solution = [u8::MAX; MAX_SOLUTION_LENGTH];
         let mut prev_move = NUM_MOVES;
         for depth in 0..distance {
@@ -51,12 +44,16 @@ impl DistanceTableSolver {
                 if mov / 3 == prev_move / 3 {
                     continue;
                 }
-                let next_cube = self.move_table.apply_move(cube, mov);
-                let next_distance = self.distance_table.distance(next_cube);
-                if next_distance < distance - depth {
+                let new_orientation = self.move_table.apply_move_orientation(orientation, mov);
+                let new_permutation = self.move_table.apply_move_permutation(permutation, mov);
+                let new_distance = self
+                    .distance_table
+                    .distance(new_orientation, new_permutation);
+                if new_distance < distance - depth {
                     solution[depth] = mov as u8;
                     prev_move = mov;
-                    cube = next_cube;
+                    orientation = new_orientation;
+                    permutation = new_permutation;
                     break;
                 }
             }

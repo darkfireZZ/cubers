@@ -1,6 +1,6 @@
 use {
     crate::rubiks2x2x2::{
-        Indexed2x2x2, MAX_SOLUTION_LENGTH, MoveTable, NUM_MOVES, NUM_ORIENTATIONS, NUM_PERMUTATIONS,
+        MAX_SOLUTION_LENGTH, MoveTable, NUM_MOVES, NUM_ORIENTATIONS, NUM_PERMUTATIONS,
     },
     std::sync::Arc,
 };
@@ -142,9 +142,17 @@ impl DistanceTable {
         }
     }
 
-    pub fn distance(&self, cube: Indexed2x2x2) -> usize {
-        let index = (cube.orientation as usize) * NUM_PERMUTATIONS + (cube.permutation as usize);
+    pub fn distance(&self, orientation: u16, permutation: u16) -> usize {
+        let index = (orientation as usize) * NUM_PERMUTATIONS + (permutation as usize);
         ((self.distance_table[index / 2] >> (4 * (index & 1))) & 0xF) as usize
+    }
+
+    #[cfg(test)]
+    pub fn distance_cube(&self, cube: &crate::rubiks2x2x2::Rubiks2x2x2) -> usize {
+        let cube = cube.to_fixed_isomorphic();
+        let orientation = crate::rubiks2x2x2::move_table::orientation_to_index(&cube);
+        let permutation = crate::rubiks2x2x2::move_table::permutation_to_index(&cube);
+        self.distance(orientation, permutation)
     }
 }
 
@@ -163,31 +171,19 @@ mod tests {
         let distance_table = DistanceTable::new(&MoveTable::new());
         // The solved cube requires 0 moves to solve.
         let solved = Rubiks2x2x2::new();
-        assert_eq!(
-            distance_table.distance(solved.to_fixed_isomorphic().into()),
-            0
-        );
+        assert_eq!(distance_table.distance_cube(&solved), 0);
         // A rotation of the solved cube is still solved.
         let rotated_solved = Rubiks2x2x2::new().apply_move(Move::Z2).unwrap();
-        assert_eq!(
-            distance_table.distance(rotated_solved.to_fixed_isomorphic().into()),
-            0
-        );
+        assert_eq!(distance_table.distance_cube(&rotated_solved), 0);
         // The sexy move requires 4 half turn moves to solve.
         let sexy = Rubiks2x2x2::new()
             .apply_alg("R U R' U'".parse::<Alg>().unwrap())
             .unwrap();
-        assert_eq!(
-            distance_table.distance(sexy.to_fixed_isomorphic().into()),
-            4
-        );
+        assert_eq!(distance_table.distance_cube(&sexy), 4);
         // And this is one of the hard 11-move posiitons.
         let hard = Rubiks2x2x2::new()
             .apply_alg("R2 U R' F U F2 R' U F U2 F'".parse::<Alg>().unwrap())
             .unwrap();
-        assert_eq!(
-            distance_table.distance(hard.to_fixed_isomorphic().into()),
-            11
-        );
+        assert_eq!(distance_table.distance_cube(&hard), 11);
     }
 }

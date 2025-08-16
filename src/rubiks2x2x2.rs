@@ -32,12 +32,6 @@ pub(crate) use distance_table::DistanceTable;
 mod distance_table_solver;
 pub use distance_table_solver::DistanceTableSolver;
 
-mod fixed2x2x2;
-pub use fixed2x2x2::Fixed2x2x2;
-
-mod indexed2x2x2;
-use indexed2x2x2::Indexed2x2x2;
-
 mod move_table;
 pub(crate) use move_table::MoveTable;
 
@@ -141,7 +135,7 @@ impl Rubiks2x2x2 {
     ///     Rubiks2x2x2::NUM_STATES_ISOMORPHIC / CubeSymmetry::ORDER_ORIENTATION_PRESERVING,
     /// );
     /// ```
-    pub const NUM_STATES_UNIQUE: usize = Fixed2x2x2::NUM_STATES;
+    pub const NUM_STATES_UNIQUE: usize = 3_674_160; // 7! * 3 ** 6
 
     /// Create a new [`Rubiks2x2x2`]. Returns [`Self::IDENTITY`].
     #[must_use]
@@ -281,7 +275,7 @@ impl Rubiks2x2x2 {
     /// ```
     #[must_use]
     pub fn is_solved(&self) -> bool {
-        self.to_fixed_isomorphic() == Fixed2x2x2::IDENTITY
+        self.to_fixed_isomorphic() == Rubiks2x2x2::IDENTITY
     }
 
     /// Apply a [`Move`] to the cube.
@@ -432,11 +426,12 @@ impl Rubiks2x2x2 {
         }
     }
 
-    /// Converts this 2x2x2 to an isomorphic [`Fixed2x2x2`] state.
+    /// Converts this 2x2x2 to an isomorphic configuration with the DLB corner in the correct
+    /// position and with the correct orientation.
     ///
     /// Essentially, what this function does is equivalent to changing the stickers of the `DLB`
-    /// corner such that this corner solved and then change the colors of all other stickers in an
-    /// analoguous fashion such that the puzzle remains the same up to a change of color scheme.
+    /// corner such that this corner is solved and then change the colors of all other stickers in
+    /// an analoguous fashion such that the puzzle remains the same up to a change of color scheme.
     /// That is, a solution to the original puzzle will still be a solution to the resulting
     /// puzzle.
     ///
@@ -466,10 +461,10 @@ impl Rubiks2x2x2 {
     #[allow(clippy::missing_panics_doc, reason = "never panics")]
     #[must_use]
     // FIXME: This function is very slow and unoptimized
-    pub fn to_fixed_isomorphic(&self) -> Fixed2x2x2 {
-        if let Ok(fixed) = self.try_into() {
+    pub fn to_fixed_isomorphic(&self) -> Self {
+        if self.is_fixed() {
             // This is significantly faster if the cube is already a "fixed" cube
-            fixed
+            *self
         } else {
             let facelet_string = self.to_facelet_string();
             let facelets = facelet_string.as_bytes();
@@ -506,11 +501,13 @@ impl Rubiks2x2x2 {
                     })
                 })
                 .collect::<String>();
-            (&Rubiks2x2x2::from_facelet_string(&restickered)
-                .expect("always a valid facelet string"))
-                .try_into()
-                .expect("always works after restickering")
+            Rubiks2x2x2::from_facelet_string(&restickered).expect("always a valid facelet string")
         }
+    }
+
+    /// Returns true if the DLB corner is in the correct position and correctly oriented.
+    fn is_fixed(&self) -> bool {
+        (self.permutation.as_array()[7] == DLB) && (self.orientation.as_array()[7] == 0)
     }
 
     /// `const` [`Mul`] implementation
@@ -904,20 +901,6 @@ impl Distribution<Rubiks2x2x2> for StandardUniform {
         Rubiks2x2x2 {
             orientation: rng.random(),
             permutation: rng.random(),
-        }
-    }
-}
-
-impl From<Fixed2x2x2> for Rubiks2x2x2 {
-    fn from(fixed: Fixed2x2x2) -> Self {
-        let mut orientation = [0; 8];
-        orientation[0..7].copy_from_slice(fixed.orientation.as_array());
-        let mut permutation = [0; 8];
-        permutation[0..7].copy_from_slice(fixed.permutation.as_array());
-        permutation[7] = DLB;
-        Self {
-            orientation: Orientation::from_array_unchecked(orientation),
-            permutation: Permutation::from_array_unchecked(permutation),
         }
     }
 }

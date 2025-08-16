@@ -2,7 +2,7 @@ use {
     criterion::{Criterion, criterion_group},
     cubers::{
         alg::Move,
-        rubiks2x2x2::{DistanceTableSolver, Fixed2x2x2, Rubiks2x2x2},
+        rubiks2x2x2::{DistanceTableSolver, Rubiks2x2x2},
     },
     rand::{Rng, SeedableRng, distr::Uniform},
     rand_chacha::ChaCha8Rng,
@@ -38,36 +38,6 @@ pub fn random_face_moves(c: &mut Criterion) {
                 .take(count as usize)
                 .collect::<Vec<_>>();
             let mut cube = Rubiks2x2x2::new();
-            let before = Instant::now();
-            for mov in moves {
-                cube = cube.apply_move(black_box(mov)).unwrap();
-            }
-            let after = Instant::now();
-            after - before
-        })
-    });
-}
-
-pub fn random_face_moves_fixed(c: &mut Criterion) {
-    let moves = [
-        Move::U1,
-        Move::U2,
-        Move::U3,
-        Move::R1,
-        Move::R2,
-        Move::R3,
-        Move::F1,
-        Move::F2,
-        Move::F3,
-    ];
-    c.bench_function("rubiks2x2x2::Fixed2x2x2::apply_move", |b| {
-        b.iter_custom(|count| {
-            let moves = ChaCha8Rng::seed_from_u64(2025_07_09_21_24)
-                .sample_iter(Uniform::new(0, moves.len()).unwrap())
-                .map(|move_idx: usize| moves[move_idx])
-                .take(count as usize)
-                .collect::<Vec<_>>();
-            let mut cube = Fixed2x2x2::new();
             let before = Instant::now();
             for mov in moves {
                 cube = cube.apply_move(black_box(mov)).unwrap();
@@ -124,7 +94,6 @@ pub fn distance_table_solver_arbitrary(c: &mut Criterion) {
 criterion_group!(
     rubiks2x2x2_group,
     random_face_moves,
-    random_face_moves_fixed,
     distance_table_solver_new,
     distance_table_solver_fixed,
     distance_table_solver_arbitrary,
