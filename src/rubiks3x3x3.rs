@@ -94,146 +94,6 @@ impl Rubiks3x3x3 {
         *self * Self::from_symmetry(self.centers.inverse()) == Self::IDENTITY
     }
 
-    /// Returns true if this cube is reflected (mirrored).
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// # use {cubers::{rubiks3x3x3::Rubiks3x3x3, alg::Alg}, std::str::FromStr};
-    /// // Cubes generated from algs are not reflected.
-    /// let alg = Alg::from_str("R' U R' U' y R' F' R2 U' R' U R' F R F").unwrap();
-    /// let v_perm = Rubiks3x3x3::new().apply_alg(&alg).unwrap();
-    /// assert!(!v_perm.is_reflected());
-    /// // The point reflection is a reflected cube.
-    /// assert!(Rubiks3x3x3::POINT_REFLECTION.is_reflected());
-    /// ```
-    #[must_use]
-    pub const fn is_reflected(&self) -> bool {
-        !self.centers.is_orientation_preserving()
-    }
-
-    const SYM_TO_CUBE_TABLE: [Self; CubeSymmetry::ORDER] = {
-        let mut table = [Self::IDENTITY; CubeSymmetry::ORDER];
-
-        // 120 degree clockwise rotation around the URF corner
-        let mut urf_cube = Self::X1;
-        urf_cube.const_mul(&Self::Y1);
-
-        let urf_sym = CubeSymmetry::X1.const_mul(CubeSymmetry::Y1);
-
-        let mut cube = Self::IDENTITY;
-        let mut sym = CubeSymmetry::IDENTITY;
-
-        let mut n_urf = 0;
-        while n_urf < 3 {
-            let mut n_z2 = 0;
-            while n_z2 < 2 {
-                let mut n_y1 = 0;
-                while n_y1 < 4 {
-                    let mut n_mirror = 0;
-                    while n_mirror < 2 {
-                        table[sym.to_index() as usize] = cube;
-
-                        sym = sym.const_mul(CubeSymmetry::POINT_REFLECTION);
-                        cube.const_mul(&Self::POINT_REFLECTION);
-                        n_mirror += 1;
-                    }
-                    sym = sym.const_mul(CubeSymmetry::Y1);
-                    cube.const_mul(&Self::Y1);
-                    n_y1 += 1;
-                }
-                sym = sym.const_mul(CubeSymmetry::Z2);
-                cube.const_mul(&Self::Z2);
-                n_z2 += 1;
-            }
-            sym = sym.const_mul(urf_sym);
-            cube.const_mul(&urf_cube);
-            n_urf += 1;
-        }
-
-        table
-    };
-
-    /// Returns the Rubik's Cube rotation + reflection that corresponds to the given
-    /// [`CubeSymmetry`].
-    ///
-    /// This is an isomorphism between the two groups.
-    ///
-    /// Note that the cube returned by this function will be reflected if the given symmetry is not
-    /// orientation preserving.
-    /// This is an operation that is physically impossible on a real Rubik's Cube.
-    /// It essentially corresponds to creating a cube like you would see it in a mirror.
-    /// Multiplication of such a reflected cube with a cube that is not reflected may yield
-    /// unintuitive results.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// use cubers::{rubiks3x3x3::Rubiks3x3x3, groups::CubeSymmetry};
-    ///
-    /// assert_eq!(
-    ///     Rubiks3x3x3::from_symmetry(CubeSymmetry::IDENTITY),
-    ///     Rubiks3x3x3::IDENTITY,
-    /// );
-    ///
-    /// assert_eq!(Rubiks3x3x3::from_symmetry(CubeSymmetry::X2), Rubiks3x3x3::X2);
-    /// assert_eq!(Rubiks3x3x3::from_symmetry(CubeSymmetry::Z1), Rubiks3x3x3::Z1);
-    ///
-    /// assert_eq!(
-    ///     Rubiks3x3x3::from_symmetry(CubeSymmetry::POINT_REFLECTION),
-    ///     Rubiks3x3x3::POINT_REFLECTION,
-    /// );
-    /// ```
-    #[must_use]
-    pub const fn from_symmetry(sym: CubeSymmetry) -> Self {
-        Self::SYM_TO_CUBE_TABLE[sym.to_index() as usize]
-    }
-
-    /// Get the inverse of this group element.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// # use cubers::{alg::Alg, rubiks3x3x3::Rubiks3x3x3};
-    /// // The inverse of the identity is the identity.
-    /// assert_eq!(Rubiks3x3x3::IDENTITY.inverse(), Rubiks3x3x3::IDENTITY);
-    ///
-    /// // The inverse sexy move is the inverse of the sexy move (obviously)
-    /// let sexy_alg = "R U R' U'".parse::<Alg>().unwrap();
-    /// let inv_sexy_alg = "U R U' R'".parse::<Alg>().unwrap();
-    /// let sexy = Rubiks3x3x3::new().apply_alg(&sexy_alg).unwrap();
-    /// let inv_sexy = Rubiks3x3x3::new().apply_alg(&inv_sexy_alg).unwrap();
-    /// assert_eq!(sexy.inverse(), inv_sexy);
-    /// assert_eq!(sexy, inv_sexy.inverse());
-    /// // This means that if we multiply the two, we get the identity.
-    /// assert_eq!(sexy * inv_sexy, Rubiks3x3x3::IDENTITY);
-    /// assert_eq!(inv_sexy * sexy, Rubiks3x3x3::IDENTITY);
-    ///
-    /// // The Ga and Gb perm PLLs are inverses of each other.
-    /// let ga_perm = "R2 U R' U R' U' R U' R2 U' D R' U R D'".parse::<Alg>().unwrap();
-    /// let gb_perm = "R' U' R U D' R2 U R' U R U' R U' R2 D ".parse::<Alg>().unwrap();
-    /// let ga_cube = Rubiks3x3x3::new().apply_alg(ga_perm).unwrap();
-    /// let gb_cube = Rubiks3x3x3::new().apply_alg(gb_perm).unwrap();
-    /// assert_eq!(ga_cube.inverse(), gb_cube);
-    /// assert_eq!(gb_cube.inverse(), ga_cube);
-    /// ```
-    #[must_use]
-    pub const fn inverse(&self) -> Self {
-        Self {
-            centers: self.centers.inverse(),
-            corners: {
-                let mut corners = self.corners.inverse();
-                if self.is_reflected() {
-                    corners.orientation.invert();
-                    // We don't need to invert the orientation of the edges, because any
-                    // edge orientation is its own inverse.
-                }
-                corners
-            },
-            edges: self.edges.inverse(),
-        }
-    }
-
     // FIXME: This function could be more thoroughly tested (especially wide moves and slice moves)
     /// Apply a [`Move`] to the cube.
     ///
@@ -364,6 +224,146 @@ impl Rubiks3x3x3 {
             self = self.apply_move(mov)?;
         }
         Ok(self)
+    }
+
+    /// Get the inverse of this group element.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # use cubers::{alg::Alg, rubiks3x3x3::Rubiks3x3x3};
+    /// // The inverse of the identity is the identity.
+    /// assert_eq!(Rubiks3x3x3::IDENTITY.inverse(), Rubiks3x3x3::IDENTITY);
+    ///
+    /// // The inverse sexy move is the inverse of the sexy move (obviously)
+    /// let sexy_alg = "R U R' U'".parse::<Alg>().unwrap();
+    /// let inv_sexy_alg = "U R U' R'".parse::<Alg>().unwrap();
+    /// let sexy = Rubiks3x3x3::new().apply_alg(&sexy_alg).unwrap();
+    /// let inv_sexy = Rubiks3x3x3::new().apply_alg(&inv_sexy_alg).unwrap();
+    /// assert_eq!(sexy.inverse(), inv_sexy);
+    /// assert_eq!(sexy, inv_sexy.inverse());
+    /// // This means that if we multiply the two, we get the identity.
+    /// assert_eq!(sexy * inv_sexy, Rubiks3x3x3::IDENTITY);
+    /// assert_eq!(inv_sexy * sexy, Rubiks3x3x3::IDENTITY);
+    ///
+    /// // The Ga and Gb perm PLLs are inverses of each other.
+    /// let ga_perm = "R2 U R' U R' U' R U' R2 U' D R' U R D'".parse::<Alg>().unwrap();
+    /// let gb_perm = "R' U' R U D' R2 U R' U R U' R U' R2 D ".parse::<Alg>().unwrap();
+    /// let ga_cube = Rubiks3x3x3::new().apply_alg(ga_perm).unwrap();
+    /// let gb_cube = Rubiks3x3x3::new().apply_alg(gb_perm).unwrap();
+    /// assert_eq!(ga_cube.inverse(), gb_cube);
+    /// assert_eq!(gb_cube.inverse(), ga_cube);
+    /// ```
+    #[must_use]
+    pub const fn inverse(&self) -> Self {
+        Self {
+            centers: self.centers.inverse(),
+            corners: {
+                let mut corners = self.corners.inverse();
+                if self.is_reflected() {
+                    corners.orientation.invert();
+                    // We don't need to invert the orientation of the edges, because any
+                    // edge orientation is its own inverse.
+                }
+                corners
+            },
+            edges: self.edges.inverse(),
+        }
+    }
+
+    /// Returns true if this cube is reflected (mirrored).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # use {cubers::{rubiks3x3x3::Rubiks3x3x3, alg::Alg}, std::str::FromStr};
+    /// // Cubes generated from algs are not reflected.
+    /// let alg = Alg::from_str("R' U R' U' y R' F' R2 U' R' U R' F R F").unwrap();
+    /// let v_perm = Rubiks3x3x3::new().apply_alg(&alg).unwrap();
+    /// assert!(!v_perm.is_reflected());
+    /// // The point reflection is a reflected cube.
+    /// assert!(Rubiks3x3x3::POINT_REFLECTION.is_reflected());
+    /// ```
+    #[must_use]
+    pub const fn is_reflected(&self) -> bool {
+        !self.centers.is_orientation_preserving()
+    }
+
+    const SYM_TO_CUBE_TABLE: [Self; CubeSymmetry::ORDER] = {
+        let mut table = [Self::IDENTITY; CubeSymmetry::ORDER];
+
+        // 120 degree clockwise rotation around the URF corner
+        let mut urf_cube = Self::X1;
+        urf_cube.const_mul(&Self::Y1);
+
+        let urf_sym = CubeSymmetry::X1.const_mul(CubeSymmetry::Y1);
+
+        let mut cube = Self::IDENTITY;
+        let mut sym = CubeSymmetry::IDENTITY;
+
+        let mut n_urf = 0;
+        while n_urf < 3 {
+            let mut n_z2 = 0;
+            while n_z2 < 2 {
+                let mut n_y1 = 0;
+                while n_y1 < 4 {
+                    let mut n_mirror = 0;
+                    while n_mirror < 2 {
+                        table[sym.to_index() as usize] = cube;
+
+                        sym = sym.const_mul(CubeSymmetry::POINT_REFLECTION);
+                        cube.const_mul(&Self::POINT_REFLECTION);
+                        n_mirror += 1;
+                    }
+                    sym = sym.const_mul(CubeSymmetry::Y1);
+                    cube.const_mul(&Self::Y1);
+                    n_y1 += 1;
+                }
+                sym = sym.const_mul(CubeSymmetry::Z2);
+                cube.const_mul(&Self::Z2);
+                n_z2 += 1;
+            }
+            sym = sym.const_mul(urf_sym);
+            cube.const_mul(&urf_cube);
+            n_urf += 1;
+        }
+
+        table
+    };
+
+    /// Returns the Rubik's Cube rotation + reflection that corresponds to the given
+    /// [`CubeSymmetry`].
+    ///
+    /// This is an isomorphism between the two groups.
+    ///
+    /// Note that the cube returned by this function will be reflected if the given symmetry is not
+    /// orientation preserving.
+    /// This is an operation that is physically impossible on a real Rubik's Cube.
+    /// It essentially corresponds to creating a cube like you would see it in a mirror.
+    /// Multiplication of such a reflected cube with a cube that is not reflected may yield
+    /// unintuitive results.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use cubers::{rubiks3x3x3::Rubiks3x3x3, groups::CubeSymmetry};
+    ///
+    /// assert_eq!(
+    ///     Rubiks3x3x3::from_symmetry(CubeSymmetry::IDENTITY),
+    ///     Rubiks3x3x3::IDENTITY,
+    /// );
+    ///
+    /// assert_eq!(Rubiks3x3x3::from_symmetry(CubeSymmetry::X2), Rubiks3x3x3::X2);
+    /// assert_eq!(Rubiks3x3x3::from_symmetry(CubeSymmetry::Z1), Rubiks3x3x3::Z1);
+    ///
+    /// assert_eq!(
+    ///     Rubiks3x3x3::from_symmetry(CubeSymmetry::POINT_REFLECTION),
+    ///     Rubiks3x3x3::POINT_REFLECTION,
+    /// );
+    /// ```
+    #[must_use]
+    pub const fn from_symmetry(sym: CubeSymmetry) -> Self {
+        Self::SYM_TO_CUBE_TABLE[sym.to_index() as usize]
     }
 
     /// `const` [`Mul`] implementation

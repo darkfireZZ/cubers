@@ -143,116 +143,6 @@ impl Rubiks2x2x2 {
         Self::IDENTITY
     }
 
-    // TODO: Finish documentation
-    /// Creates a cube from a facelet string.
-    ///
-    /// The facelet positions are defined as follows:
-    /// ```plaintext
-    ///          |********|
-    ///          |*U1**U2*|
-    ///          |********|
-    ///          |*U3**U4*|
-    ///          |********|
-    /// |********|********|********|********|
-    /// |*L1**L2*|*F1**F2*|*R1**R2*|*B1**B2*|
-    /// |********|********|********|********|
-    /// |*L3**L4*|*F3**F4*|*R3**R4*|*B3**B4*|
-    /// |********|********|********|********|
-    ///          |********|
-    ///          |*D1**D2*|
-    ///          |********|
-    ///          |*D3**D4*|
-    ///          |********|
-    /// ```
-    #[must_use]
-    pub fn from_facelet_string(facelet_str: &str) -> Option<Self> {
-        let facelets = facelet_str.as_bytes();
-        if facelets.len() != 24 {
-            return None;
-        }
-
-        let mut permutation = [0; 8];
-        let mut orientation = [0; 8];
-
-        for i in 0..8 {
-            let mut cubie_facelets = FACELET_POSITIONS[i].map(|pos| facelets[pos]);
-
-            let mut rot = 0;
-            while cubie_facelets[0] != b'U' && cubie_facelets[0] != b'D' {
-                cubie_facelets.rotate_left(1);
-                rot += 1;
-                if rot == 3 {
-                    return None;
-                }
-            }
-
-            let (expected_facelet_2, cubie) = match (cubie_facelets[0], cubie_facelets[1]) {
-                (b'U', b'R') => (b'F', URF),
-                (b'U', b'F') => (b'L', ULF),
-                (b'U', b'L') => (b'B', ULB),
-                (b'U', b'B') => (b'R', URB),
-                (b'D', b'F') => (b'R', DRF),
-                (b'D', b'L') => (b'F', DLF),
-                (b'D', b'R') => (b'B', DRB),
-                (b'D', b'B') => (b'L', DLB),
-                _ => {
-                    return None;
-                }
-            };
-
-            if cubie_facelets[2] != expected_facelet_2 {
-                return None;
-            }
-
-            orientation[i] = rot;
-            permutation[i] = cubie;
-        }
-
-        Some(Self {
-            orientation: Orientation::try_from(orientation).ok()?,
-            permutation: Permutation::try_from(permutation).ok()?,
-        })
-    }
-
-    /// Return the facelet string of this cube.
-    ///
-    /// See [`Self::from_facelet_string`] for the definition of a facelet string.
-    #[must_use]
-    pub fn to_facelet_string(&self) -> String {
-        let perm = self.permutation.as_array();
-        let orie = self.orientation.as_array();
-        let facelet =
-            |pos: usize, rot: u8| FACELET_CHARS[perm[pos]][(3 + rot - orie[pos]) as usize % 3];
-        [
-            /* U1 */ facelet(ULB, 0),
-            /* U2 */ facelet(URB, 0),
-            /* U3 */ facelet(ULF, 0),
-            /* U4 */ facelet(URF, 0),
-            /* R1 */ facelet(URF, 1),
-            /* R2 */ facelet(URB, 2),
-            /* R3 */ facelet(DRF, 2),
-            /* R4 */ facelet(DRB, 1),
-            /* F1 */ facelet(ULF, 1),
-            /* F2 */ facelet(URF, 2),
-            /* F3 */ facelet(DLF, 2),
-            /* F4 */ facelet(DRF, 1),
-            /* D1 */ facelet(DLF, 0),
-            /* D2 */ facelet(DRF, 0),
-            /* D3 */ facelet(DLB, 0),
-            /* D4 */ facelet(DRB, 0),
-            /* L1 */ facelet(ULB, 1),
-            /* L2 */ facelet(ULF, 2),
-            /* L3 */ facelet(DLB, 2),
-            /* L4 */ facelet(DLF, 1),
-            /* B1 */ facelet(URB, 1),
-            /* B2 */ facelet(ULB, 2),
-            /* B3 */ facelet(DRB, 2),
-            /* B4 */ facelet(DLB, 1),
-        ]
-        .into_iter()
-        .collect()
-    }
-
     /// Test if this cube is solved.
     ///
     /// This will also return true if the cube is rotated.
@@ -424,6 +314,116 @@ impl Rubiks2x2x2 {
             permutation,
             orientation: Orientation::const_mul(&permutation, &self.orientation.inverse()),
         }
+    }
+
+    // TODO: Finish documentation
+    /// Creates a cube from a facelet string.
+    ///
+    /// The facelet positions are defined as follows:
+    /// ```plaintext
+    ///          |********|
+    ///          |*U1**U2*|
+    ///          |********|
+    ///          |*U3**U4*|
+    ///          |********|
+    /// |********|********|********|********|
+    /// |*L1**L2*|*F1**F2*|*R1**R2*|*B1**B2*|
+    /// |********|********|********|********|
+    /// |*L3**L4*|*F3**F4*|*R3**R4*|*B3**B4*|
+    /// |********|********|********|********|
+    ///          |********|
+    ///          |*D1**D2*|
+    ///          |********|
+    ///          |*D3**D4*|
+    ///          |********|
+    /// ```
+    #[must_use]
+    pub fn from_facelet_string(facelet_str: &str) -> Option<Self> {
+        let facelets = facelet_str.as_bytes();
+        if facelets.len() != 24 {
+            return None;
+        }
+
+        let mut permutation = [0; 8];
+        let mut orientation = [0; 8];
+
+        for i in 0..8 {
+            let mut cubie_facelets = FACELET_POSITIONS[i].map(|pos| facelets[pos]);
+
+            let mut rot = 0;
+            while cubie_facelets[0] != b'U' && cubie_facelets[0] != b'D' {
+                cubie_facelets.rotate_left(1);
+                rot += 1;
+                if rot == 3 {
+                    return None;
+                }
+            }
+
+            let (expected_facelet_2, cubie) = match (cubie_facelets[0], cubie_facelets[1]) {
+                (b'U', b'R') => (b'F', URF),
+                (b'U', b'F') => (b'L', ULF),
+                (b'U', b'L') => (b'B', ULB),
+                (b'U', b'B') => (b'R', URB),
+                (b'D', b'F') => (b'R', DRF),
+                (b'D', b'L') => (b'F', DLF),
+                (b'D', b'R') => (b'B', DRB),
+                (b'D', b'B') => (b'L', DLB),
+                _ => {
+                    return None;
+                }
+            };
+
+            if cubie_facelets[2] != expected_facelet_2 {
+                return None;
+            }
+
+            orientation[i] = rot;
+            permutation[i] = cubie;
+        }
+
+        Some(Self {
+            orientation: Orientation::try_from(orientation).ok()?,
+            permutation: Permutation::try_from(permutation).ok()?,
+        })
+    }
+
+    /// Return the facelet string of this cube.
+    ///
+    /// See [`Self::from_facelet_string`] for the definition of a facelet string.
+    #[must_use]
+    pub fn to_facelet_string(&self) -> String {
+        let perm = self.permutation.as_array();
+        let orie = self.orientation.as_array();
+        let facelet =
+            |pos: usize, rot: u8| FACELET_CHARS[perm[pos]][(3 + rot - orie[pos]) as usize % 3];
+        [
+            /* U1 */ facelet(ULB, 0),
+            /* U2 */ facelet(URB, 0),
+            /* U3 */ facelet(ULF, 0),
+            /* U4 */ facelet(URF, 0),
+            /* R1 */ facelet(URF, 1),
+            /* R2 */ facelet(URB, 2),
+            /* R3 */ facelet(DRF, 2),
+            /* R4 */ facelet(DRB, 1),
+            /* F1 */ facelet(ULF, 1),
+            /* F2 */ facelet(URF, 2),
+            /* F3 */ facelet(DLF, 2),
+            /* F4 */ facelet(DRF, 1),
+            /* D1 */ facelet(DLF, 0),
+            /* D2 */ facelet(DRF, 0),
+            /* D3 */ facelet(DLB, 0),
+            /* D4 */ facelet(DRB, 0),
+            /* L1 */ facelet(ULB, 1),
+            /* L2 */ facelet(ULF, 2),
+            /* L3 */ facelet(DLB, 2),
+            /* L4 */ facelet(DLF, 1),
+            /* B1 */ facelet(URB, 1),
+            /* B2 */ facelet(ULB, 2),
+            /* B3 */ facelet(DRB, 2),
+            /* B4 */ facelet(DLB, 1),
+        ]
+        .into_iter()
+        .collect()
     }
 
     /// Converts this 2x2x2 to an isomorphic configuration with the DLB corner in the correct
