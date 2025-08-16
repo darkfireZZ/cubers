@@ -38,7 +38,7 @@ impl DistanceTableSolver {
     /// Find an [`Alg`] that solves the given [`Fixed2x2x2`] in the least number of moves
     /// possible (measured in the half turn metric).
     #[must_use]
-    pub fn solve_fixed(&self, cube: &Fixed2x2x2) -> Alg {
+    fn solve_fixed(&self, cube: &Fixed2x2x2) -> Alg {
         self.solve_indexed(cube.into())
     }
 

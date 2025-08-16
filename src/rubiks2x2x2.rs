@@ -465,45 +465,52 @@ impl Rubiks2x2x2 {
     /// ```
     #[allow(clippy::missing_panics_doc, reason = "never panics")]
     #[must_use]
+    // FIXME: This function is very slow and unoptimized
     pub fn to_fixed_isomorphic(&self) -> Fixed2x2x2 {
-        let facelet_string = self.to_facelet_string();
-        let facelets = facelet_string.as_bytes();
-        let d3 = facelets[14];
-        let l3 = facelets[18];
-        let b4 = facelets[23];
-        let facelet_to_index = |facelet| match facelet {
-            b'U' => 0,
-            b'R' => 1,
-            b'F' => 2,
-            b'D' => 3,
-            b'L' => 4,
-            b'B' => 5,
-            _ => unreachable!(),
-        };
-        let mut mappings = [0; 6];
-        mappings[facelet_to_index(d3)] = b'D';
-        mappings[facelet_to_index(l3)] = b'L';
-        mappings[facelet_to_index(b4)] = b'B';
-        mappings[(facelet_to_index(d3) + 3) % 6] = b'U';
-        mappings[(facelet_to_index(l3) + 3) % 6] = b'R';
-        mappings[(facelet_to_index(b4) + 3) % 6] = b'F';
-        let restickered = facelets
-            .iter()
-            .map(|facelet| {
-                char::from(match facelet {
-                    b'U' => mappings[0],
-                    b'R' => mappings[1],
-                    b'F' => mappings[2],
-                    b'D' => mappings[3],
-                    b'L' => mappings[4],
-                    b'B' => mappings[5],
-                    _ => unreachable!(),
+        if let Ok(fixed) = self.try_into() {
+            // This is significantly faster if the cube is already a "fixed" cube
+            fixed
+        } else {
+            let facelet_string = self.to_facelet_string();
+            let facelets = facelet_string.as_bytes();
+            let d3 = facelets[14];
+            let l3 = facelets[18];
+            let b4 = facelets[23];
+            let facelet_to_index = |facelet| match facelet {
+                b'U' => 0,
+                b'R' => 1,
+                b'F' => 2,
+                b'D' => 3,
+                b'L' => 4,
+                b'B' => 5,
+                _ => unreachable!(),
+            };
+            let mut mappings = [0; 6];
+            mappings[facelet_to_index(d3)] = b'D';
+            mappings[facelet_to_index(l3)] = b'L';
+            mappings[facelet_to_index(b4)] = b'B';
+            mappings[(facelet_to_index(d3) + 3) % 6] = b'U';
+            mappings[(facelet_to_index(l3) + 3) % 6] = b'R';
+            mappings[(facelet_to_index(b4) + 3) % 6] = b'F';
+            let restickered = facelets
+                .iter()
+                .map(|facelet| {
+                    char::from(match facelet {
+                        b'U' => mappings[0],
+                        b'R' => mappings[1],
+                        b'F' => mappings[2],
+                        b'D' => mappings[3],
+                        b'L' => mappings[4],
+                        b'B' => mappings[5],
+                        _ => unreachable!(),
+                    })
                 })
-            })
-            .collect::<String>();
-        (&Rubiks2x2x2::from_facelet_string(&restickered).expect("always a valid facelet string"))
-            .try_into()
-            .expect("always works after restickering")
+                .collect::<String>();
+            (&Rubiks2x2x2::from_facelet_string(&restickered)
+                .expect("always a valid facelet string"))
+                .try_into()
+                .expect("always works after restickering")
+        }
     }
 
     /// `const` [`Mul`] implementation
@@ -890,6 +897,7 @@ impl Default for Rubiks2x2x2 {
     }
 }
 
+// TODO: Should this generate "fixed" cubes?
 #[cfg(feature = "rand")]
 impl Distribution<Rubiks2x2x2> for StandardUniform {
     fn sample<R: Rng + ?Sized>(&self, rng: &mut R) -> Rubiks2x2x2 {

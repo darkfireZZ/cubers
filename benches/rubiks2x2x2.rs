@@ -84,9 +84,28 @@ pub fn distance_table_solver_new(c: &mut Criterion) {
     });
 }
 
-pub fn distance_table_solver(c: &mut Criterion) {
+pub fn distance_table_solver_fixed(c: &mut Criterion) {
     let solver = DistanceTableSolver::new();
-    c.bench_function("rubiks2x2x2::DistanceTableSolver::solve", |b| {
+    c.bench_function("rubiks2x2x2::DistanceTableSolver::solve--fixed", |b| {
+        b.iter_custom(|count| {
+            let cubes = ChaCha8Rng::seed_from_u64(2025_06_29_22_53)
+                .random_iter()
+                .take(count as usize)
+                .map(|cube: Rubiks2x2x2| Rubiks2x2x2::from(cube.to_fixed_isomorphic()))
+                .collect::<Vec<_>>();
+            let before = Instant::now();
+            for cube in cubes {
+                black_box(solver.solve(black_box(&cube)));
+            }
+            let after = Instant::now();
+            after - before
+        })
+    });
+}
+
+pub fn distance_table_solver_arbitrary(c: &mut Criterion) {
+    let solver = DistanceTableSolver::new();
+    c.bench_function("rubiks2x2x2::DistanceTableSolver::solve--arbitrary", |b| {
         b.iter_custom(|count| {
             let cubes = ChaCha8Rng::seed_from_u64(2025_06_29_22_53)
                 .random_iter()
@@ -94,7 +113,7 @@ pub fn distance_table_solver(c: &mut Criterion) {
                 .collect::<Vec<_>>();
             let before = Instant::now();
             for cube in cubes {
-                black_box(solver.solve_fixed(black_box(&cube)));
+                black_box(solver.solve(black_box(&cube)));
             }
             let after = Instant::now();
             after - before
@@ -107,5 +126,6 @@ criterion_group!(
     random_face_moves,
     random_face_moves_fixed,
     distance_table_solver_new,
-    distance_table_solver,
+    distance_table_solver_fixed,
+    distance_table_solver_arbitrary,
 );
