@@ -316,10 +316,12 @@ impl Rubiks2x2x2 {
         }
     }
 
-    // TODO: Finish documentation
     /// Creates a cube from a facelet string.
     ///
-    /// The facelet positions are defined as follows:
+    /// A facelet string is a string of the form `"ULUFRUURFDFFDRDDBLLLBRBB"` which describes the
+    /// state of a 2x2x2 Rubik's Cube.
+    /// To this end, the tiles of each face (the facelets) are assigned indices as follows:
+    ///
     /// ```plaintext
     ///          |********|
     ///          |*U1**U2*|
@@ -336,6 +338,33 @@ impl Rubiks2x2x2 {
     ///          |********|
     ///          |*D3**D4*|
     ///          |********|
+    /// ```
+    ///
+    /// Furthermore, we order the faces as `U=0 < R=1 < F=2 < D=3 < L=4 < B=5`.
+    /// The character at index `i` in a facelet string specifies the facelet at index `i % 4` on
+    /// face `i / 4`.
+    ///
+    /// This means that the facelet string `"UUUURRRRFFFFDDDDLLLLBBBB"` represents the solved state
+    /// of the cube.
+    ///
+    /// If the given string is not a valid facelet string, [`None`] is returned.
+    ///
+    /// ```
+    /// # use cubers::rubiks2x2x2::Rubiks2x2x2;
+    /// assert_eq!(
+    ///     Rubiks2x2x2::from_facelet_string("UUUURRRRFFFFDDDDLLLLBBBB").unwrap(),
+    ///     Rubiks2x2x2::IDENTITY,
+    /// );
+    /// ```
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # use cubers::{alg::Alg, rubiks2x2x2::Rubiks2x2x2};
+    /// assert_eq!(
+    ///     Rubiks2x2x2::new().apply_alg("R' F R F'".parse::<Alg>().unwrap()).unwrap(),
+    ///     Rubiks2x2x2::from_facelet_string("UFBRDURRRFFUDFDDLULLLBBB").unwrap(),
+    /// );
     /// ```
     #[must_use]
     pub fn from_facelet_string(facelet_str: &str) -> Option<Self> {
@@ -387,9 +416,20 @@ impl Rubiks2x2x2 {
         })
     }
 
-    /// Return the facelet string of this cube.
+    /// Return the facelet string representation of this cube.
     ///
     /// See [`Self::from_facelet_string`] for the definition of a facelet string.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # use cubers::{alg::Alg, rubiks2x2x2::Rubiks2x2x2};
+    /// let sledgehammer = Rubiks2x2x2::new().apply_alg("R' F R F'".parse::<Alg>().unwrap()).unwrap();
+    /// assert_eq!(
+    ///     sledgehammer.to_facelet_string(),
+    ///     "UFBRDURRRFFUDFDDLULLLBBB",
+    /// );
+    /// ```
     #[must_use]
     pub fn to_facelet_string(&self) -> String {
         let perm = self.permutation.as_array();
