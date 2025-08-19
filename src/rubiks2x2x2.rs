@@ -121,22 +121,6 @@ const FACELET_CHARS: [[char; 3]; 8] = [
 ];
 
 impl Rubiks2x2x2 {
-    /// The number of possible states of a 2x2x2 Rubik's Cube (including isomorphic states).
-    pub const NUM_STATES_ISOMORPHIC: usize = 88_179_840; // 8! * 3**7
-
-    /// The number of unique states of a 2x2x2 Rubik's Cube (excluding isomorphic states).
-    ///
-    /// The number of unique states is the total number of possible states including rotated
-    /// (isomorphic) states divided by the number of rotational symmetries.
-    /// ```
-    /// use cubers::{groups::CubeSymmetry, rubiks2x2x2::Rubiks2x2x2};
-    /// assert_eq!(
-    ///     Rubiks2x2x2::NUM_STATES_UNIQUE,
-    ///     Rubiks2x2x2::NUM_STATES_ISOMORPHIC / CubeSymmetry::ORDER_ORIENTATION_PRESERVING,
-    /// );
-    /// ```
-    pub const NUM_STATES_UNIQUE: usize = 3_674_160; // 7! * 3 ** 6
-
     /// Create a new [`Rubiks2x2x2`]. Returns [`Self::IDENTITY`].
     #[must_use]
     pub const fn new() -> Self {
