@@ -130,18 +130,18 @@ impl Move {
 
     const CONJ_FACE: [Face; CubeSymmetry::ORDER * 6] = {
         let cubes = [
-            Rubiks3x3x3::U1.corners.permutation,
-            Rubiks3x3x3::R1.corners.permutation,
-            Rubiks3x3x3::F1.corners.permutation,
-            Rubiks3x3x3::D1.corners.permutation,
-            Rubiks3x3x3::L1.corners.permutation,
-            Rubiks3x3x3::B1.corners.permutation,
-            Rubiks3x3x3::U3.corners.permutation,
-            Rubiks3x3x3::R3.corners.permutation,
-            Rubiks3x3x3::F3.corners.permutation,
-            Rubiks3x3x3::D3.corners.permutation,
-            Rubiks3x3x3::L3.corners.permutation,
-            Rubiks3x3x3::B3.corners.permutation,
+            rubiks3x3x3::moves::U1.corners.permutation,
+            rubiks3x3x3::moves::R1.corners.permutation,
+            rubiks3x3x3::moves::F1.corners.permutation,
+            rubiks3x3x3::moves::D1.corners.permutation,
+            rubiks3x3x3::moves::L1.corners.permutation,
+            rubiks3x3x3::moves::B1.corners.permutation,
+            rubiks3x3x3::moves::U3.corners.permutation,
+            rubiks3x3x3::moves::R3.corners.permutation,
+            rubiks3x3x3::moves::F3.corners.permutation,
+            rubiks3x3x3::moves::D3.corners.permutation,
+            rubiks3x3x3::moves::L3.corners.permutation,
+            rubiks3x3x3::moves::B3.corners.permutation,
         ];
         let faces = [Face::U, Face::R, Face::F, Face::D, Face::L, Face::B];
 

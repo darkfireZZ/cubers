@@ -3,7 +3,10 @@
 //! This module contains an implementation of Herbert Kociemba's two-phase solver.
 //! See [`TwoPhaseSolver`] for more details.
 
-use crate::{alg::Move, rubiks3x3x3::Rubiks3x3x3};
+use crate::{
+    alg::Move,
+    rubiks3x3x3::{self, Rubiks3x3x3},
+};
 
 mod move_table;
 pub use move_table::MoveTable;
@@ -77,37 +80,37 @@ const MOVES: [Move; NUM_MOVES_PHASE_1] = [
 ];
 
 const MOVES_PHASE_1: [Rubiks3x3x3; NUM_MOVES_PHASE_1] = [
-    Rubiks3x3x3::U1,
-    Rubiks3x3x3::U2,
-    Rubiks3x3x3::U3,
-    Rubiks3x3x3::R1,
-    Rubiks3x3x3::R2,
-    Rubiks3x3x3::R3,
-    Rubiks3x3x3::F1,
-    Rubiks3x3x3::F2,
-    Rubiks3x3x3::F3,
-    Rubiks3x3x3::D1,
-    Rubiks3x3x3::D2,
-    Rubiks3x3x3::D3,
-    Rubiks3x3x3::L1,
-    Rubiks3x3x3::L2,
-    Rubiks3x3x3::L3,
-    Rubiks3x3x3::B1,
-    Rubiks3x3x3::B2,
-    Rubiks3x3x3::B3,
+    rubiks3x3x3::moves::U1,
+    rubiks3x3x3::moves::U2,
+    rubiks3x3x3::moves::U3,
+    rubiks3x3x3::moves::R1,
+    rubiks3x3x3::moves::R2,
+    rubiks3x3x3::moves::R3,
+    rubiks3x3x3::moves::F1,
+    rubiks3x3x3::moves::F2,
+    rubiks3x3x3::moves::F3,
+    rubiks3x3x3::moves::D1,
+    rubiks3x3x3::moves::D2,
+    rubiks3x3x3::moves::D3,
+    rubiks3x3x3::moves::L1,
+    rubiks3x3x3::moves::L2,
+    rubiks3x3x3::moves::L3,
+    rubiks3x3x3::moves::B1,
+    rubiks3x3x3::moves::B2,
+    rubiks3x3x3::moves::B3,
 ];
 
 const MOVES_PHASE_2: [Rubiks3x3x3; NUM_MOVES_PHASE_2] = [
-    Rubiks3x3x3::U1,
-    Rubiks3x3x3::U2,
-    Rubiks3x3x3::U3,
-    Rubiks3x3x3::R2,
-    Rubiks3x3x3::F2,
-    Rubiks3x3x3::D1,
-    Rubiks3x3x3::D2,
-    Rubiks3x3x3::D3,
-    Rubiks3x3x3::L2,
-    Rubiks3x3x3::B2,
+    rubiks3x3x3::moves::U1,
+    rubiks3x3x3::moves::U2,
+    rubiks3x3x3::moves::U3,
+    rubiks3x3x3::moves::R2,
+    rubiks3x3x3::moves::F2,
+    rubiks3x3x3::moves::D1,
+    rubiks3x3x3::moves::D2,
+    rubiks3x3x3::moves::D3,
+    rubiks3x3x3::moves::L2,
+    rubiks3x3x3::moves::B2,
 ];
 
 // ======= FUNCTIONS ======= //

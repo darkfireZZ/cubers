@@ -24,15 +24,15 @@ impl MoveTable {
     #[must_use]
     pub fn new() -> Self {
         let moves = [
-            Rubiks2x2x2::U1,
-            Rubiks2x2x2::U2,
-            Rubiks2x2x2::U3,
-            Rubiks2x2x2::R1,
-            Rubiks2x2x2::R2,
-            Rubiks2x2x2::R3,
-            Rubiks2x2x2::F1,
-            Rubiks2x2x2::F2,
-            Rubiks2x2x2::F3,
+            rubiks2x2x2::moves::U1,
+            rubiks2x2x2::moves::U2,
+            rubiks2x2x2::moves::U3,
+            rubiks2x2x2::moves::R1,
+            rubiks2x2x2::moves::R2,
+            rubiks2x2x2::moves::R3,
+            rubiks2x2x2::moves::F1,
+            rubiks2x2x2::moves::F2,
+            rubiks2x2x2::moves::F3,
         ];
 
         let mut cube = Rubiks2x2x2::IDENTITY;
