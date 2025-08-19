@@ -41,9 +41,9 @@ pub use two_phase::TwoPhaseSolver;
 mod index_mappings;
 
 /// The number of corner pieces of Rubik's Cube.
-pub const NUM_CORNERS: usize = 8;
+pub(crate) const NUM_CORNERS: usize = 8;
 /// The number of edge pieces of Rubik's Cube.
-pub const NUM_EDGES: usize = 12;
+pub(crate) const NUM_EDGES: usize = 12;
 
 /// God's number for the 3x3x3 Rubik's Cube in the half turn metric.
 ///
