@@ -26,37 +26,15 @@ use rand::{
     distr::{Distribution, StandardUniform},
 };
 
-mod distance_table;
-pub(crate) use distance_table::DistanceTable;
-
-mod distance_table_solver;
-pub use distance_table_solver::DistanceTableSolver;
-
 pub mod moves;
 
-mod move_table;
-pub(crate) use move_table::MoveTable;
+mod optimal_solver;
+pub use optimal_solver::OptimalSolver;
 
 /// God's number for the 2x2x2 Rubik's Cube in the half turn metric.
 ///
 /// Every configuration of the 2x2x2 cube can be solved in 11 moves or fewer.
 pub const MAX_SOLUTION_LENGTH: usize = 11;
-
-const NUM_ORIENTATIONS: usize = 729;
-const NUM_PERMUTATIONS: usize = 5040;
-const NUM_MOVES: usize = 9;
-
-const MOVES: [Move; NUM_MOVES] = [
-    Move::U1,
-    Move::U2,
-    Move::U3,
-    Move::R1,
-    Move::R2,
-    Move::R3,
-    Move::F1,
-    Move::F2,
-    Move::F3,
-];
 
 // TODO: Add documentation
 /// A 2x2x2 Rubik's Cube.

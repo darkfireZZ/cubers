@@ -1,6 +1,7 @@
 use {
     crate::rubiks2x2x2::{
-        MAX_SOLUTION_LENGTH, MoveTable, NUM_MOVES, NUM_ORIENTATIONS, NUM_PERMUTATIONS,
+        self,
+        optimal_solver::{MoveTable, NUM_MOVES, NUM_ORIENTATIONS, NUM_PERMUTATIONS},
     },
     std::sync::Arc,
 };
@@ -71,7 +72,8 @@ impl DistanceTable {
         }
 
         // reverse breadth-first init
-        for depth in (Self::BREADTH_FIRST_INIT_DEPTH + 1)..=(MAX_SOLUTION_LENGTH as u8) {
+        for depth in (Self::BREADTH_FIRST_INIT_DEPTH + 1)..=(rubiks2x2x2::MAX_SOLUTION_LENGTH as u8)
+        {
             for orientation in 0..NUM_ORIENTATIONS {
                 // Store the possible next orientations together to improve memory locality and
                 // therefore reduce cache misses.
@@ -148,8 +150,8 @@ impl DistanceTable {
     #[cfg(test)]
     pub fn distance_cube(&self, cube: &crate::rubiks2x2x2::Rubiks2x2x2) -> usize {
         let cube = cube.to_fixed_isomorphic();
-        let orientation = crate::rubiks2x2x2::move_table::orientation_to_index(&cube);
-        let permutation = crate::rubiks2x2x2::move_table::permutation_to_index(&cube);
+        let orientation = super::move_table::orientation_to_index(&cube);
+        let permutation = super::move_table::permutation_to_index(&cube);
         self.distance(orientation, permutation)
     }
 }

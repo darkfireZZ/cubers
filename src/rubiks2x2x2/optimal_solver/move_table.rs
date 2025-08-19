@@ -1,8 +1,10 @@
 use {
     crate::{
         groups::{Orientation, Permutation},
-        // TODO: Don't import constants
-        rubiks2x2x2::{self, NUM_MOVES, NUM_ORIENTATIONS, NUM_PERMUTATIONS, Rubiks2x2x2},
+        rubiks2x2x2::{
+            self, Rubiks2x2x2,
+            optimal_solver::{NUM_MOVES, NUM_ORIENTATIONS, NUM_PERMUTATIONS},
+        },
     },
     std::sync::Arc,
 };
