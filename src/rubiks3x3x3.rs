@@ -7,7 +7,7 @@
 use {
     crate::{
         alg::{
-            ApplyMoveError, Move,
+            Move,
             moves::{Axis, Face, MoveKind, Slice},
         },
         groups::{CubeSymmetry, Orientation, Permutation},
@@ -148,15 +148,16 @@ impl Rubiks3x3x3 {
     ///
     /// # Errors
     ///
-    /// Fails if the move cannot be applied to a 3x3x3 cube.
+    /// Returns [`None`] if the move cannot be applied to a 3x3x3 cube.
     /// This is the case for example if the move is a wide move that moves more than 2 layers.
     ///
     /// ```
     /// # use cubers::rubiks3x3x3::Rubiks3x3x3;
-    /// assert!(Rubiks3x3x3::new().apply_move("3Bw'".parse().unwrap()).is_err());
+    /// assert!(Rubiks3x3x3::new().apply_move("3Bw'".parse().unwrap()).is_none());
     /// ```
-    pub fn apply_move(self, mov: Move) -> Result<Self, ApplyMoveError> {
-        Ok(Self {
+    #[must_use]
+    pub fn apply_move(self, mov: Move) -> Option<Self> {
+        Some(Self {
             edges: self.edges.apply_move(mov)?,
             corners: match mov.kind {
                 MoveKind::FaceTurn(_) | MoveKind::Rotation(_) => self.corners.apply_move(mov)?,
@@ -258,21 +259,18 @@ impl Rubiks3x3x3 {
     ///
     /// # Errors
     ///
-    /// Fails if any move in the alg cannot be applied to a 3x3x3 cube.
+    /// Returns [`None`] if any move in the alg cannot be applied to a 3x3x3 cube.
     /// This is the case for example if the alg contains a wide move that moves more than 2 layers.
     ///
     /// ```
     /// # use cubers::{alg::Alg, rubiks3x3x3::Rubiks3x3x3};
-    /// assert!(Rubiks3x3x3::new().apply_alg("R U2 3Lw B'".parse::<Alg>().unwrap()).is_err());
+    /// assert!(Rubiks3x3x3::new().apply_alg("R U2 3Lw B'".parse::<Alg>().unwrap()).is_none());
     /// ```
-    pub fn apply_alg<A: IntoIterator<Item = Move>>(
-        mut self,
-        alg: A,
-    ) -> Result<Self, ApplyMoveError> {
+    pub fn apply_alg<A: IntoIterator<Item = Move>>(mut self, alg: A) -> Option<Self> {
         for mov in alg {
             self = self.apply_move(mov)?;
         }
-        Ok(self)
+        Some(self)
     }
 
     /// Get the inverse of this group element.
@@ -545,7 +543,7 @@ mod tests {
             Move::from_str("7Bw2").unwrap(),
         ];
         for mov in moves {
-            assert!(cube.apply_move(mov).is_err());
+            assert!(cube.apply_move(mov).is_none());
         }
     }
 

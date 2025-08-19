@@ -1,7 +1,7 @@
 use {
     crate::{
         alg::{
-            ApplyMoveError, ApplyMoveErrorKind, Move,
+            Move,
             moves::{Axis, Face, MoveKind, Slice},
         },
         groups::{Orientation, Permutation},
@@ -52,7 +52,7 @@ pub struct Edges {
 impl Edges {
     // FIXME: It would be nice to have this tested more thoroughly (especially slice moves and rotations)
     /// Apply a [`Move`] to the edges.
-    pub fn apply_move(self, mov: Move) -> Result<Self, ApplyMoveError> {
+    pub fn apply_move(self, mov: Move) -> Option<Self> {
         let turn = match mov.kind {
             MoveKind::FaceTurn(face) => match (face, mov.num_turns()) {
                 (Face::U, 1) => Self::U1,
@@ -77,10 +77,7 @@ impl Edges {
             },
             MoveKind::OuterBlockMove { face, num_layers } => {
                 if num_layers != 2 {
-                    return Err(ApplyMoveError::with_message(
-                        ApplyMoveErrorKind::NotCompatible,
-                        "Wide moves affecting more than 2 layers cannot be applied to a 3x3x3 Rubik's Cube",
-                    ));
+                    return None;
                 }
                 debug_assert_eq!(num_layers, 2);
                 match (face, mov.num_turns()) {
@@ -130,19 +127,16 @@ impl Edges {
                 _ => unreachable!(),
             },
         };
-        Ok(self * turn)
+        Some(self * turn)
     }
 
     /// Apply a sequence of [`Move`]s to the edges.
     #[cfg(test)]
-    pub fn apply_alg<A: IntoIterator<Item = Move>>(
-        mut self,
-        alg: A,
-    ) -> Result<Self, ApplyMoveError> {
+    pub fn apply_alg<A: IntoIterator<Item = Move>>(mut self, alg: A) -> Option<Self> {
         for mov in alg.into_iter() {
             self = self.apply_move(mov)?;
         }
-        Ok(self)
+        Some(self)
     }
 
     /// Get the inverse of this group element.

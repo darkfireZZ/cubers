@@ -9,7 +9,7 @@
 use {
     crate::{
         alg::{
-            ApplyMoveError, ApplyMoveErrorKind, Move,
+            Move,
             moves::{Axis, Face, MoveKind},
         },
         groups::{Orientation, Permutation},
@@ -113,16 +113,9 @@ impl Rubiks2x2x2 {
     ///
     /// An [`Alg`](crate::alg::Alg) that does not change the cube:
     /// ```
-    /// # use {
-    /// #     cubers::{alg::Alg, rubiks2x2x2::Rubiks2x2x2},
-    /// #     std::str::FromStr,
-    /// # };
-    /// #
-    /// # fn main() -> Result<(), Box<dyn std::error::Error>> {
-    /// let alg = Alg::from_str("R2 U2 R2 L2 D2 L2")?;
-    /// assert_eq!(Rubiks2x2x2::new().apply_alg(alg)?, Rubiks2x2x2::IDENTITY);
-    /// # Ok(())
-    /// # }
+    /// # use cubers::{alg::Alg, rubiks2x2x2::Rubiks2x2x2};
+    /// let alg: Alg = "R2 U2 R2 L2 D2 L2".parse().unwrap();
+    /// assert_eq!(Rubiks2x2x2::new().apply_alg(alg).unwrap(), Rubiks2x2x2::IDENTITY);
     /// ```
     pub const IDENTITY: Self = Self {
         orientation: Orientation::IDENTITY,
@@ -164,15 +157,16 @@ impl Rubiks2x2x2 {
     ///
     /// # Errors
     ///
-    /// Fails if the move cannot be applied to a 2x2x2 cube.
+    /// Returns [`None`] if the move cannot be applied to a 2x2x2 cube.
     /// This is the case for example if the move is a wide move or a slice move.
     ///
     /// ```
     /// # use cubers::{alg::Move, rubiks2x2x2::Rubiks2x2x2};
-    /// assert!(Rubiks2x2x2::new().apply_move("Dw'".parse().unwrap()).is_err());
-    /// assert!(Rubiks2x2x2::new().apply_move(Move::M2).is_err());
+    /// assert!(Rubiks2x2x2::new().apply_move("Dw'".parse().unwrap()).is_none());
+    /// assert!(Rubiks2x2x2::new().apply_move(Move::M2).is_none());
     /// ```
-    pub fn apply_move(self, mov: Move) -> Result<Self, ApplyMoveError> {
+    #[must_use]
+    pub fn apply_move(self, mov: Move) -> Option<Self> {
         let turn = match mov.kind {
             MoveKind::FaceTurn(face) => match (face, mov.num_turns()) {
                 (Face::U, 1) => moves::U1,
@@ -195,11 +189,8 @@ impl Rubiks2x2x2 {
                 (Face::B, 3) => moves::B3,
                 _ => unreachable!(),
             },
-            MoveKind::OuterBlockMove { .. } => {
-                return Err(ApplyMoveError::with_message(
-                    ApplyMoveErrorKind::NotCompatible,
-                    "Wide moves cannot be applied to a 2x2x2 Rubik's Cube",
-                ));
+            MoveKind::OuterBlockMove { .. } | MoveKind::SliceMove(_) => {
+                return None;
             }
             MoveKind::Rotation(axis) => match (axis, mov.num_turns()) {
                 (Axis::X, 1) => moves::X1,
@@ -213,14 +204,8 @@ impl Rubiks2x2x2 {
                 (Axis::Z, 3) => moves::Z3,
                 _ => unreachable!(),
             },
-            MoveKind::SliceMove(_) => {
-                return Err(ApplyMoveError::with_message(
-                    ApplyMoveErrorKind::NotCompatible,
-                    "Slice moves cannot be applied to a 2x2x2 Rubik's Cube",
-                ));
-            }
         };
-        Ok(self * turn)
+        Some(self * turn)
     }
 
     /// Apply a sequence of [`Move`]s to the cube.
@@ -256,22 +241,19 @@ impl Rubiks2x2x2 {
     ///
     /// # Errors
     ///
-    /// Fails if any move in the alg cannot be applied to a 2x2x2 cube.
+    /// Returns [`None`] if any move in the alg cannot be applied to a 2x2x2 cube.
     /// This is the case for example if the alg contains a wide move or a slice move.
     ///
     /// ```
     /// # use cubers::{alg::Alg, rubiks2x2x2::Rubiks2x2x2};
-    /// assert!(Rubiks2x2x2::new().apply_alg("Rw2".parse::<Alg>().unwrap()).is_err());
-    /// assert!(Rubiks2x2x2::new().apply_alg("M' U2 M".parse::<Alg>().unwrap()).is_err());
+    /// assert!(Rubiks2x2x2::new().apply_alg("Rw2".parse::<Alg>().unwrap()).is_none());
+    /// assert!(Rubiks2x2x2::new().apply_alg("M' U2 M".parse::<Alg>().unwrap()).is_none());
     /// ```
-    pub fn apply_alg<A: IntoIterator<Item = Move>>(
-        mut self,
-        alg: A,
-    ) -> Result<Self, ApplyMoveError> {
+    pub fn apply_alg<A: IntoIterator<Item = Move>>(mut self, alg: A) -> Option<Self> {
         for mov in alg {
             self = self.apply_move(mov)?;
         }
-        Ok(self)
+        Some(self)
     }
 
     /// Get the inverse of this group element.

@@ -18,9 +18,6 @@ use {
 pub(crate) mod moves;
 pub use moves::{Move, ParseMoveError};
 
-mod apply_move_error;
-pub use apply_move_error::{ApplyMoveError, ApplyMoveErrorKind};
-
 /// A sequence of [`Move`]s.
 ///
 /// An [`Alg`] can be created from a string containing a sequence of moves.
