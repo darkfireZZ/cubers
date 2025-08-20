@@ -52,6 +52,7 @@ impl Phase2Indices {
 /// use {
 ///     cubers::{
 ///         alg::Alg,
+///         ApplyMove,
 ///         rubiks3x3x3::{Rubiks3x3x3, TwoPhaseSolver},
 ///     },
 ///     std::{
@@ -80,9 +81,9 @@ impl Phase2Indices {
 ///
 /// // Using the solver is as easy as calling the solve method.
 /// let scramble: Alg = "R2 D2 R2 D2 U' F2 D L2 B2 R' D R B2 U2 L R2 D U2 F R2".parse().unwrap();
-/// let cube = Rubiks3x3x3::new().apply_alg(&scramble).unwrap();
+/// let cube = Rubiks3x3x3::from_alg(&scramble);
 /// let solution = solver.solve(&cube);
-/// assert!(cube.apply_alg(&solution).unwrap().is_solved());
+/// assert!(cube.apply_alg(&solution).is_solved());
 ///
 /// // We can solve even the most difficult configurations such as the superflip in 20 moves.
 /// // (It takes a bit of time though.)
@@ -90,7 +91,7 @@ impl Phase2Indices {
 /// solver.disable_timeout();
 /// let superflip_solution = solver.solve(&Rubiks3x3x3::SUPERFLIP);
 /// assert_eq!(superflip_solution.len(), 20);
-/// assert!(Rubiks3x3x3::SUPERFLIP.apply_alg(&superflip_solution).unwrap().is_solved());
+/// assert!(Rubiks3x3x3::SUPERFLIP.apply_alg(&superflip_solution).is_solved());
 ///
 /// // For easy scrambles, the two-phase solver can be used as an optimal solver.
 /// // (This will take forever if you try it on a difficult configuration.)
@@ -102,7 +103,7 @@ impl Phase2Indices {
 /// solver.set_timeout(Duration::from_millis(10));
 /// let sune: Alg = "R U R' U R U2 R'".parse().unwrap();
 /// let antisune: Alg = "R U2 R' U' R U' R'".parse().unwrap();
-/// let cube = Rubiks3x3x3::new().apply_alg(&antisune).unwrap();
+/// let cube = Rubiks3x3x3::from_alg(&antisune);
 /// let solution = solver.solve(&cube);
 /// assert_eq!(solution, sune);
 /// # Ok(())
@@ -750,7 +751,11 @@ impl TwoPhaseSolver {
 
 #[cfg(test)]
 mod tests {
-    use {super::*, crate::alg::Alg, std::sync::LazyLock};
+    use {
+        super::*,
+        crate::{ApplyMove, alg::Alg},
+        std::sync::LazyLock,
+    };
 
     #[cfg(feature = "rand")]
     use {
@@ -787,7 +792,7 @@ mod tests {
         for _ in 0..REPS {
             let cube: Rubiks3x3x3 = rng.random();
             let solution = solver.solve(&cube);
-            assert_eq!(cube.apply_alg(solution).unwrap(), Rubiks3x3x3::IDENTITY);
+            assert_eq!(cube.apply_alg(solution), Rubiks3x3x3::IDENTITY);
         }
     }
 
@@ -798,9 +803,7 @@ mod tests {
         solver.accept_first_solution();
         let superflip_solution = solver.solve(&Rubiks3x3x3::SUPERFLIP);
         assert_eq!(
-            Rubiks3x3x3::SUPERFLIP
-                .apply_alg(superflip_solution)
-                .unwrap(),
+            Rubiks3x3x3::SUPERFLIP.apply_alg(superflip_solution),
             Rubiks3x3x3::IDENTITY
         );
     }
@@ -811,7 +814,7 @@ mod tests {
         solver.disable_timeout();
         solver.set_optimal_solver();
         let scramble: Alg = "R U R' U R U2 R' z".parse().unwrap();
-        let cube = Rubiks3x3x3::new().apply_alg(&scramble).unwrap();
+        let cube = Rubiks3x3x3::from_alg(&scramble);
         let solution = solver.solve(&cube);
         assert_eq!(solution, "D R2 D' R' D R' D'".parse().unwrap());
     }
@@ -822,7 +825,7 @@ mod tests {
         solver.disable_timeout();
         solver.set_optimal_solver();
         let scramble: Alg = "R U' L' U R' U' L U".parse().unwrap();
-        let cube = Rubiks3x3x3::new().apply_alg(&scramble).unwrap()
+        let cube = Rubiks3x3x3::from_alg(&scramble)
             * Rubiks3x3x3::from_symmetry(CubeSymmetry::YZ_PLANE_REFLECTION);
         let solution = solver.solve(&cube);
         assert_eq!(solution, "B U' F' U B' U' F U".parse().unwrap());
@@ -843,7 +846,7 @@ mod tests {
                 let mut moves = Vec::new();
                 for _ in 0..len {
                     let mov = two_phase::MOVES[rng.random_range(0..18)];
-                    cube = cube.apply_move(mov).unwrap();
+                    cube.apply_move_mut(mov);
                     moves.push(mov);
                 }
                 let solution = solver.solve(&cube);
@@ -852,7 +855,7 @@ mod tests {
                     solution.len() <= len,
                     "len: {len}, scramble: {scramble}, solution: {solution}"
                 );
-                assert_eq!(cube.apply_alg(solution).unwrap(), Rubiks3x3x3::IDENTITY);
+                assert_eq!(cube.apply_alg(solution), Rubiks3x3x3::IDENTITY);
             }
         }
     }

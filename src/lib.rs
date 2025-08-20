@@ -14,6 +14,16 @@
     clippy::too_many_lines
 )]
 
+// ======= public types ======= //
+
+mod apply_move;
+pub use apply_move::ApplyMove;
+
+mod invalid_move;
+pub use invalid_move::InvalidMove;
+
+// ======= submodules ======= //
+
 pub mod alg;
 
 pub mod groups;

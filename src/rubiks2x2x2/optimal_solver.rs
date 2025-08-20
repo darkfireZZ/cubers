@@ -89,7 +89,7 @@ impl OptimalSolver {
 
 #[cfg(test)]
 mod tests {
-    use {super::*, crate::rubiks2x2x2::Move, std::str::FromStr};
+    use {super::*, crate::ApplyMove, std::str::FromStr};
 
     #[cfg(feature = "rand")]
     use {
@@ -121,7 +121,7 @@ mod tests {
         ];
         let solver = OptimalSolver::new();
         for mov in single_moves {
-            let cube = Rubiks2x2x2::new().apply_move(mov).unwrap();
+            let cube = Rubiks2x2x2::new().apply_move(mov);
             let solution_moves = solver.solve(&cube).into_iter().collect::<Vec<_>>();
             assert_eq!(&solution_moves, &[mov.inverse()]);
         }
@@ -133,7 +133,7 @@ mod tests {
         // scramble and solution for the 2x2x2 Rubik's Cube.
         let solver = OptimalSolver::new();
         let scramble = Alg::from_str("U' R' F' R2 U' R' U' F R U R").unwrap();
-        let cube = Rubiks2x2x2::new().apply_alg(scramble).unwrap();
+        let cube = Rubiks2x2x2::from_alg(scramble);
         let actual = solver.solve(&cube);
         let expected = Alg::from_str("R F R F").unwrap();
         assert_eq!(actual, expected);
@@ -154,11 +154,7 @@ mod tests {
             "U2 F' U R' U' F U2 F R F R'",
         ]
         .into_iter()
-        .map(|alg| {
-            Rubiks2x2x2::new()
-                .apply_alg(Alg::from_str(alg).unwrap())
-                .unwrap()
-        });
+        .map(|alg| Rubiks2x2x2::new().apply_alg(Alg::from_str(alg).unwrap()));
 
         for pos in positions {
             let solver = OptimalSolver::new();
@@ -176,11 +172,7 @@ mod tests {
         for _ in 0..count {
             let cube = rng.random();
             let solution = solver.solve(&cube);
-            assert!(
-                cube.apply_alg(&solution)
-                    .expect("valid 2x2x2 alg")
-                    .is_solved()
-            );
+            assert!(cube.apply_alg(&solution).is_solved());
         }
     }
 }

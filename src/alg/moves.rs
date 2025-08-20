@@ -2,7 +2,9 @@
 
 use {
     crate::{
+        ApplyMove, InvalidMove,
         groups::CubeSymmetry,
+        rubiks2x2x2::{Rubiks2x2x2, moves},
         rubiks3x3x3::{self, Rubiks3x3x3},
     },
     std::{
@@ -849,6 +851,213 @@ impl Slice {
 impl Display for Slice {
     fn fmt(&self, f: &mut Formatter) -> fmt::Result {
         f.write_str(self.as_str())
+    }
+}
+
+impl ApplyMove<Move> for Rubiks2x2x2 {
+    fn try_apply_move_mut(&mut self, mov: Move) -> Result<&mut Self, InvalidMove<Move>> {
+        let turn = match mov.kind {
+            MoveKind::FaceTurn(face) => match (face, mov.num_turns()) {
+                (Face::U, 1) => moves::U1,
+                (Face::U, 2) => moves::U2,
+                (Face::U, 3) => moves::U3,
+                (Face::R, 1) => moves::R1,
+                (Face::R, 2) => moves::R2,
+                (Face::R, 3) => moves::R3,
+                (Face::F, 1) => moves::F1,
+                (Face::F, 2) => moves::F2,
+                (Face::F, 3) => moves::F3,
+                (Face::D, 1) => moves::D1,
+                (Face::D, 2) => moves::D2,
+                (Face::D, 3) => moves::D3,
+                (Face::L, 1) => moves::L1,
+                (Face::L, 2) => moves::L2,
+                (Face::L, 3) => moves::L3,
+                (Face::B, 1) => moves::B1,
+                (Face::B, 2) => moves::B2,
+                (Face::B, 3) => moves::B3,
+                _ => unreachable!(),
+            },
+            MoveKind::OuterBlockMove { .. } => {
+                return Err(InvalidMove::new(mov, "cannot apply wide moves to 2x2x2"));
+            }
+            MoveKind::SliceMove(_) => {
+                return Err(InvalidMove::new(mov, "cannot apply slice moves to 2x2x2"));
+            }
+            MoveKind::Rotation(axis) => match (axis, mov.num_turns()) {
+                (Axis::X, 1) => moves::X1,
+                (Axis::X, 2) => moves::X2,
+                (Axis::X, 3) => moves::X3,
+                (Axis::Y, 1) => moves::Y1,
+                (Axis::Y, 2) => moves::Y2,
+                (Axis::Y, 3) => moves::Y3,
+                (Axis::Z, 1) => moves::Z1,
+                (Axis::Z, 2) => moves::Z2,
+                (Axis::Z, 3) => moves::Z3,
+                _ => unreachable!(),
+            },
+        };
+        *self *= turn;
+        Ok(self)
+    }
+}
+
+impl ApplyMove<Move> for rubiks3x3x3::Edges {
+    fn try_apply_move_mut(&mut self, mov: Move) -> Result<&mut Self, InvalidMove<Move>> {
+        let turn = match mov.kind {
+            MoveKind::FaceTurn(face) => match (face, mov.num_turns()) {
+                (Face::U, 1) => Self::U1,
+                (Face::U, 2) => Self::U2,
+                (Face::U, 3) => Self::U3,
+                (Face::R, 1) => Self::R1,
+                (Face::R, 2) => Self::R2,
+                (Face::R, 3) => Self::R3,
+                (Face::F, 1) => Self::F1,
+                (Face::F, 2) => Self::F2,
+                (Face::F, 3) => Self::F3,
+                (Face::D, 1) => Self::D1,
+                (Face::D, 2) => Self::D2,
+                (Face::D, 3) => Self::D3,
+                (Face::L, 1) => Self::L1,
+                (Face::L, 2) => Self::L2,
+                (Face::L, 3) => Self::L3,
+                (Face::B, 1) => Self::B1,
+                (Face::B, 2) => Self::B2,
+                (Face::B, 3) => Self::B3,
+                _ => unreachable!(),
+            },
+            MoveKind::OuterBlockMove { face, num_layers } => {
+                if num_layers != 2 {
+                    return Err(InvalidMove::new(
+                        mov,
+                        "cannot move more than 2 layers on 3x3x3",
+                    ));
+                }
+                debug_assert_eq!(num_layers, 2);
+                match (face, mov.num_turns()) {
+                    (Face::U, 1) => Self::U1 * Self::E3,
+                    (Face::U, 2) => Self::U2 * Self::E2,
+                    (Face::U, 3) => Self::U3 * Self::E1,
+                    (Face::R, 1) => Self::R1 * Self::M3,
+                    (Face::R, 2) => Self::R2 * Self::M2,
+                    (Face::R, 3) => Self::R3 * Self::M1,
+                    (Face::F, 1) => Self::F1 * Self::S1,
+                    (Face::F, 2) => Self::F2 * Self::S2,
+                    (Face::F, 3) => Self::F3 * Self::S3,
+                    (Face::D, 1) => Self::D1 * Self::E1,
+                    (Face::D, 2) => Self::D2 * Self::E2,
+                    (Face::D, 3) => Self::D3 * Self::E3,
+                    (Face::L, 1) => Self::L1 * Self::M1,
+                    (Face::L, 2) => Self::L2 * Self::M2,
+                    (Face::L, 3) => Self::L3 * Self::M3,
+                    (Face::B, 1) => Self::B1 * Self::S3,
+                    (Face::B, 2) => Self::B2 * Self::S2,
+                    (Face::B, 3) => Self::B3 * Self::S1,
+                    _ => unreachable!(),
+                }
+            }
+            MoveKind::Rotation(axis) => match (axis, mov.num_turns()) {
+                (Axis::X, 1) => Self::X1,
+                (Axis::X, 2) => Self::X2,
+                (Axis::X, 3) => Self::X3,
+                (Axis::Y, 1) => Self::Y1,
+                (Axis::Y, 2) => Self::Y2,
+                (Axis::Y, 3) => Self::Y3,
+                (Axis::Z, 1) => Self::Z1,
+                (Axis::Z, 2) => Self::Z2,
+                (Axis::Z, 3) => Self::Z3,
+                _ => unreachable!(),
+            },
+            MoveKind::SliceMove(slice) => match (slice, mov.num_turns()) {
+                (Slice::E, 1) => Self::E1,
+                (Slice::E, 2) => Self::E2,
+                (Slice::E, 3) => Self::E3,
+                (Slice::M, 1) => Self::M1,
+                (Slice::M, 2) => Self::M2,
+                (Slice::M, 3) => Self::M3,
+                (Slice::S, 1) => Self::S1,
+                (Slice::S, 2) => Self::S2,
+                (Slice::S, 3) => Self::S3,
+                _ => unreachable!(),
+            },
+        };
+        *self *= turn;
+        Ok(self)
+    }
+}
+
+impl ApplyMove<Move> for Rubiks3x3x3 {
+    // FIXME: This function could be more thoroughly tested (especially wide moves and slice moves)
+    fn try_apply_move_mut(&mut self, mov: Move) -> Result<&mut Self, InvalidMove<Move>> {
+        self.edges.try_apply_move_mut(mov)?;
+
+        match mov.kind {
+            MoveKind::FaceTurn(_) | MoveKind::Rotation(_) => {
+                self.corners
+                    .try_apply_move_mut(mov)
+                    .expect("move is legal, because there was no error when applying it to edges");
+            }
+            MoveKind::SliceMove(_) => (),
+            MoveKind::OuterBlockMove { face, num_layers } => {
+                // num_layers should always be 2 here because edges.apply_move will return an
+                // error if num_layers is > 2
+                debug_assert_eq!(num_layers, 2);
+                self.corners
+                    .try_apply_move_mut(Move {
+                        kind: MoveKind::FaceTurn(face),
+                        num_turns: mov.num_turns(),
+                    })
+                    .expect("move is legal, because there was no error when applying it to edges");
+            }
+        }
+
+        let rot = match mov.kind {
+            MoveKind::FaceTurn(_) => self.centers,
+            MoveKind::Rotation(axis) => match (axis, mov.num_turns()) {
+                (Axis::X, 1) => CubeSymmetry::X1,
+                (Axis::X, 2) => CubeSymmetry::X2,
+                (Axis::X, 3) => CubeSymmetry::X3,
+                (Axis::Y, 1) => CubeSymmetry::Y1,
+                (Axis::Y, 2) => CubeSymmetry::Y2,
+                (Axis::Y, 3) => CubeSymmetry::Y3,
+                (Axis::Z, 1) => CubeSymmetry::Z1,
+                (Axis::Z, 2) => CubeSymmetry::Z2,
+                (Axis::Z, 3) => CubeSymmetry::Z3,
+                _ => unreachable!(),
+            },
+            MoveKind::SliceMove(slice) => match (slice, mov.num_turns()) {
+                (Slice::E, 1) => CubeSymmetry::Y3,
+                (Slice::E, 2) => CubeSymmetry::Y2,
+                (Slice::E, 3) => CubeSymmetry::Y1,
+                (Slice::M, 1) => CubeSymmetry::X3,
+                (Slice::M, 2) => CubeSymmetry::X2,
+                (Slice::M, 3) => CubeSymmetry::X1,
+                (Slice::S, 1) => CubeSymmetry::Z1,
+                (Slice::S, 2) => CubeSymmetry::Z2,
+                (Slice::S, 3) => CubeSymmetry::Z3,
+                _ => unreachable!(),
+            },
+            MoveKind::OuterBlockMove { face, num_layers } => {
+                // num_layers should always be 2 here because edges.apply_move will return an
+                // error if num_layers is > 2
+                debug_assert_eq!(num_layers, 2);
+                match (face, mov.num_turns()) {
+                    (Face::U, 1) | (Face::D, 3) => CubeSymmetry::Y1,
+                    (Face::U | Face::D, 2) => CubeSymmetry::Y2,
+                    (Face::U, 3) | (Face::D, 1) => CubeSymmetry::Y3,
+                    (Face::R, 1) | (Face::L, 3) => CubeSymmetry::X1,
+                    (Face::R | Face::L, 2) => CubeSymmetry::X2,
+                    (Face::R, 3) | (Face::L, 1) => CubeSymmetry::X3,
+                    (Face::F, 1) | (Face::B, 3) => CubeSymmetry::Z1,
+                    (Face::F | Face::B, 2) => CubeSymmetry::Z2,
+                    (Face::F, 3) | (Face::B, 1) => CubeSymmetry::Z3,
+                    _ => unreachable!(),
+                }
+            }
+        };
+        self.centers *= rot;
+
+        Ok(self)
     }
 }
 

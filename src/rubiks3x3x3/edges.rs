@@ -1,9 +1,5 @@
 use {
     crate::{
-        alg::{
-            Move,
-            moves::{Axis, Face, MoveKind, Slice},
-        },
         groups::{Orientation, Permutation},
         rubiks3x3x3,
     },
@@ -50,95 +46,6 @@ pub struct Edges {
 }
 
 impl Edges {
-    // FIXME: It would be nice to have this tested more thoroughly (especially slice moves and rotations)
-    /// Apply a [`Move`] to the edges.
-    pub fn apply_move(self, mov: Move) -> Option<Self> {
-        let turn = match mov.kind {
-            MoveKind::FaceTurn(face) => match (face, mov.num_turns()) {
-                (Face::U, 1) => Self::U1,
-                (Face::U, 2) => Self::U2,
-                (Face::U, 3) => Self::U3,
-                (Face::R, 1) => Self::R1,
-                (Face::R, 2) => Self::R2,
-                (Face::R, 3) => Self::R3,
-                (Face::F, 1) => Self::F1,
-                (Face::F, 2) => Self::F2,
-                (Face::F, 3) => Self::F3,
-                (Face::D, 1) => Self::D1,
-                (Face::D, 2) => Self::D2,
-                (Face::D, 3) => Self::D3,
-                (Face::L, 1) => Self::L1,
-                (Face::L, 2) => Self::L2,
-                (Face::L, 3) => Self::L3,
-                (Face::B, 1) => Self::B1,
-                (Face::B, 2) => Self::B2,
-                (Face::B, 3) => Self::B3,
-                _ => unreachable!(),
-            },
-            MoveKind::OuterBlockMove { face, num_layers } => {
-                if num_layers != 2 {
-                    return None;
-                }
-                debug_assert_eq!(num_layers, 2);
-                match (face, mov.num_turns()) {
-                    (Face::U, 1) => Self::U1 * Self::E3,
-                    (Face::U, 2) => Self::U2 * Self::E2,
-                    (Face::U, 3) => Self::U3 * Self::E1,
-                    (Face::R, 1) => Self::R1 * Self::M3,
-                    (Face::R, 2) => Self::R2 * Self::M2,
-                    (Face::R, 3) => Self::R3 * Self::M1,
-                    (Face::F, 1) => Self::F1 * Self::S1,
-                    (Face::F, 2) => Self::F2 * Self::S2,
-                    (Face::F, 3) => Self::F3 * Self::S3,
-                    (Face::D, 1) => Self::D1 * Self::E1,
-                    (Face::D, 2) => Self::D2 * Self::E2,
-                    (Face::D, 3) => Self::D3 * Self::E3,
-                    (Face::L, 1) => Self::L1 * Self::M1,
-                    (Face::L, 2) => Self::L2 * Self::M2,
-                    (Face::L, 3) => Self::L3 * Self::M3,
-                    (Face::B, 1) => Self::B1 * Self::S3,
-                    (Face::B, 2) => Self::B2 * Self::S2,
-                    (Face::B, 3) => Self::B3 * Self::S1,
-                    _ => unreachable!(),
-                }
-            }
-            MoveKind::Rotation(axis) => match (axis, mov.num_turns()) {
-                (Axis::X, 1) => Self::X1,
-                (Axis::X, 2) => Self::X2,
-                (Axis::X, 3) => Self::X3,
-                (Axis::Y, 1) => Self::Y1,
-                (Axis::Y, 2) => Self::Y2,
-                (Axis::Y, 3) => Self::Y3,
-                (Axis::Z, 1) => Self::Z1,
-                (Axis::Z, 2) => Self::Z2,
-                (Axis::Z, 3) => Self::Z3,
-                _ => unreachable!(),
-            },
-            MoveKind::SliceMove(slice) => match (slice, mov.num_turns()) {
-                (Slice::E, 1) => Self::E1,
-                (Slice::E, 2) => Self::E2,
-                (Slice::E, 3) => Self::E3,
-                (Slice::M, 1) => Self::M1,
-                (Slice::M, 2) => Self::M2,
-                (Slice::M, 3) => Self::M3,
-                (Slice::S, 1) => Self::S1,
-                (Slice::S, 2) => Self::S2,
-                (Slice::S, 3) => Self::S3,
-                _ => unreachable!(),
-            },
-        };
-        Some(self * turn)
-    }
-
-    /// Apply a sequence of [`Move`]s to the edges.
-    #[cfg(test)]
-    pub fn apply_alg<A: IntoIterator<Item = Move>>(mut self, alg: A) -> Option<Self> {
-        for mov in alg.into_iter() {
-            self = self.apply_move(mov)?;
-        }
-        Some(self)
-    }
-
     /// Get the inverse of this group element.
     pub const fn inverse(&self) -> Self {
         let permutation = self.permutation.inverse();
@@ -431,7 +338,14 @@ impl MulAssign for Edges {
 
 #[cfg(test)]
 mod tests {
-    use {super::*, crate::alg::Alg, std::str::FromStr};
+    use {
+        super::*,
+        crate::{
+            ApplyMove,
+            alg::{Alg, Move},
+        },
+        std::str::FromStr,
+    };
 
     #[cfg(feature = "rand")]
     use {rand::SeedableRng, rand_chacha::ChaCha8Rng};
@@ -472,9 +386,9 @@ mod tests {
 
         for mov in moves {
             let mut cube = Edges::IDENTITY;
-            cube = cube.apply_move(mov).unwrap();
+            cube.apply_move_mut(mov);
             assert_ne!(cube, Edges::IDENTITY);
-            cube = cube.apply_move(mov.inverse()).unwrap();
+            cube.apply_move_mut(mov.inverse());
             assert_eq!(cube, Edges::IDENTITY);
         }
     }
@@ -484,10 +398,10 @@ mod tests {
         let sexy_move = Alg::from_str("R U R' U'").unwrap();
         let mut cube = Edges::IDENTITY;
         for _ in 0..2 {
-            cube = cube.apply_alg(&sexy_move).unwrap();
+            cube.apply_alg_mut(&sexy_move);
             assert_ne!(cube, Edges::IDENTITY);
         }
-        cube = cube.apply_alg(&sexy_move).unwrap();
+        cube.apply_alg_mut(&sexy_move);
         assert_eq!(cube, Edges::IDENTITY);
     }
 
@@ -511,7 +425,7 @@ mod tests {
                 if i != 0 {
                     assert_ne!(cube, Edges::IDENTITY);
                 }
-                cube = cube.apply_move(mov).unwrap();
+                cube.apply_move_mut(mov);
             }
             assert_eq!(cube, Edges::IDENTITY);
         }

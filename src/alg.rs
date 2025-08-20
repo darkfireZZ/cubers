@@ -34,9 +34,9 @@ pub use moves::{Move, ParseMoveError};
 ///
 /// And of course, we can also apply algs to puzzles:
 /// ```
-/// use cubers::{alg::Alg, rubiks2x2x2::Rubiks2x2x2};
+/// use cubers::{alg::Alg, ApplyMove, rubiks2x2x2::Rubiks2x2x2};
 /// let alg = "R F U' R2 U F' R U F2 R2".parse::<Alg>().expect("valid alg");
-/// let cube_in_a_cube = Rubiks2x2x2::new().apply_alg(alg).expect("alg is applicable to 2x2x2");
+/// let cube_in_a_cube = Rubiks2x2x2::from_alg(alg);
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq, Hash)]
 pub struct Alg {

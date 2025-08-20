@@ -6,10 +6,6 @@
 
 use {
     crate::{
-        alg::{
-            Move,
-            moves::{Axis, Face, MoveKind, Slice},
-        },
         groups::{CubeSymmetry, Orientation, Permutation},
         rubiks2x2x2::Rubiks2x2x2,
     },
@@ -28,7 +24,7 @@ use rand::{
 type Corners = Rubiks2x2x2;
 
 mod edges;
-use edges::Edges;
+pub(crate) use edges::Edges;
 
 pub mod moves;
 
@@ -123,17 +119,17 @@ impl Rubiks3x3x3 {
     /// # Examples
     ///
     /// ```
-    /// # use cubers::{alg::{Alg, Move}, rubiks3x3x3::Rubiks3x3x3};
+    /// # use cubers::{alg::{Alg, Move}, ApplyMove, rubiks3x3x3::Rubiks3x3x3};
     /// // The identity is solved.
     /// assert!(Rubiks3x3x3::IDENTITY.is_solved());
     ///
     /// // If we rotate a cube, it is still solved.
     /// let alg = "x y2".parse::<Alg>().unwrap();
-    /// let rot_cube = Rubiks3x3x3::new().apply_alg(&alg).unwrap();
+    /// let rot_cube = Rubiks3x3x3::from_alg(&alg);
     /// assert!(rot_cube.is_solved());
     ///
     /// // But if we apply a move, the cube is not solved anymore.
-    /// let mov_cube = Rubiks3x3x3::new().apply_move(Move::F3).unwrap();
+    /// let mov_cube = Rubiks3x3x3::new().apply_move(Move::F3);
     /// assert!(!mov_cube.is_solved());
     /// ```
     #[must_use]
@@ -143,150 +139,20 @@ impl Rubiks3x3x3 {
         *self * Self::from_symmetry(self.centers.inverse()) == Self::IDENTITY
     }
 
-    // FIXME: This function could be more thoroughly tested (especially wide moves and slice moves)
-    /// Apply a [`Move`] to the cube.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`None`] if the move cannot be applied to a 3x3x3 cube.
-    /// This is the case for example if the move is a wide move that moves more than 2 layers.
-    ///
-    /// ```
-    /// # use cubers::rubiks3x3x3::Rubiks3x3x3;
-    /// assert!(Rubiks3x3x3::new().apply_move("3Bw'".parse().unwrap()).is_none());
-    /// ```
-    #[must_use]
-    pub fn apply_move(self, mov: Move) -> Option<Self> {
-        Some(Self {
-            edges: self.edges.apply_move(mov)?,
-            corners: match mov.kind {
-                MoveKind::FaceTurn(_) | MoveKind::Rotation(_) => self.corners.apply_move(mov)?,
-                MoveKind::SliceMove(_) => self.corners,
-                MoveKind::OuterBlockMove { face, num_layers } => {
-                    // num_layers should always be 2 here because edges.apply_move will return an
-                    // error if num_layers is > 2
-                    debug_assert_eq!(num_layers, 2);
-                    self.corners.apply_move(Move {
-                        kind: MoveKind::FaceTurn(face),
-                        num_turns: mov.num_turns(),
-                    })?
-                }
-            },
-            centers: match mov.kind {
-                MoveKind::FaceTurn(_) => self.centers,
-                MoveKind::Rotation(axis) => {
-                    let rot = match (axis, mov.num_turns()) {
-                        (Axis::X, 1) => CubeSymmetry::X1,
-                        (Axis::X, 2) => CubeSymmetry::X2,
-                        (Axis::X, 3) => CubeSymmetry::X3,
-                        (Axis::Y, 1) => CubeSymmetry::Y1,
-                        (Axis::Y, 2) => CubeSymmetry::Y2,
-                        (Axis::Y, 3) => CubeSymmetry::Y3,
-                        (Axis::Z, 1) => CubeSymmetry::Z1,
-                        (Axis::Z, 2) => CubeSymmetry::Z2,
-                        (Axis::Z, 3) => CubeSymmetry::Z3,
-                        _ => unreachable!(),
-                    };
-                    self.centers * rot
-                }
-                MoveKind::SliceMove(slice) => {
-                    let rot = match (slice, mov.num_turns()) {
-                        (Slice::E, 1) => CubeSymmetry::Y3,
-                        (Slice::E, 2) => CubeSymmetry::Y2,
-                        (Slice::E, 3) => CubeSymmetry::Y1,
-                        (Slice::M, 1) => CubeSymmetry::X3,
-                        (Slice::M, 2) => CubeSymmetry::X2,
-                        (Slice::M, 3) => CubeSymmetry::X1,
-                        (Slice::S, 1) => CubeSymmetry::Z1,
-                        (Slice::S, 2) => CubeSymmetry::Z2,
-                        (Slice::S, 3) => CubeSymmetry::Z3,
-                        _ => unreachable!(),
-                    };
-                    self.centers * rot
-                }
-                MoveKind::OuterBlockMove { face, num_layers } => {
-                    // num_layers should always be 2 here because edges.apply_move will return an
-                    // error if num_layers is > 2
-                    debug_assert_eq!(num_layers, 2);
-                    let rot = match (face, mov.num_turns()) {
-                        (Face::U, 1) | (Face::D, 3) => CubeSymmetry::Y1,
-                        (Face::U | Face::D, 2) => CubeSymmetry::Y2,
-                        (Face::U, 3) | (Face::D, 1) => CubeSymmetry::Y3,
-                        (Face::R, 1) | (Face::L, 3) => CubeSymmetry::X1,
-                        (Face::R | Face::L, 2) => CubeSymmetry::X2,
-                        (Face::R, 3) | (Face::L, 1) => CubeSymmetry::X3,
-                        (Face::F, 1) | (Face::B, 3) => CubeSymmetry::Z1,
-                        (Face::F | Face::B, 2) => CubeSymmetry::Z2,
-                        (Face::F, 3) | (Face::B, 1) => CubeSymmetry::Z3,
-                        _ => unreachable!(),
-                    };
-                    self.centers * rot
-                }
-            },
-        })
-    }
-
-    /// Apply a sequence of [`Move`]s to the cube.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// use cubers::{
-    ///     alg::{Alg, Move},
-    ///     rubiks3x3x3::Rubiks3x3x3,
-    /// };
-    ///
-    /// let move_seq = [Move::R1, Move::U1, Move::R3, Move::U3];
-    /// let alg = "R U R' U'".parse::<Alg>().unwrap();
-    ///
-    /// // All of the following are equivalent:
-    ///
-    /// // Variant 1: Apply single moves
-    /// let mut cube_v1 = Rubiks3x3x3::new();
-    /// for mov in move_seq {
-    ///     cube_v1 = cube_v1.apply_move(mov).unwrap();
-    /// }
-    ///
-    /// // Variant 2: Apply sequence of moves
-    /// let cube_v2 = Rubiks3x3x3::new().apply_alg(move_seq).unwrap();
-    ///
-    /// // Variant 3: Apply alg
-    /// let cube_v3 = Rubiks3x3x3::new().apply_alg(&alg).unwrap();
-    ///
-    /// assert_eq!(cube_v1, cube_v2);
-    /// assert_eq!(cube_v2, cube_v3);
-    /// ```
-    ///
-    /// # Errors
-    ///
-    /// Returns [`None`] if any move in the alg cannot be applied to a 3x3x3 cube.
-    /// This is the case for example if the alg contains a wide move that moves more than 2 layers.
-    ///
-    /// ```
-    /// # use cubers::{alg::Alg, rubiks3x3x3::Rubiks3x3x3};
-    /// assert!(Rubiks3x3x3::new().apply_alg("R U2 3Lw B'".parse::<Alg>().unwrap()).is_none());
-    /// ```
-    pub fn apply_alg<A: IntoIterator<Item = Move>>(mut self, alg: A) -> Option<Self> {
-        for mov in alg {
-            self = self.apply_move(mov)?;
-        }
-        Some(self)
-    }
-
     /// Get the inverse of this group element.
     ///
     /// # Examples
     ///
     /// ```
-    /// # use cubers::{alg::Alg, rubiks3x3x3::Rubiks3x3x3};
+    /// # use cubers::{alg::Alg, ApplyMove, rubiks3x3x3::Rubiks3x3x3};
     /// // The inverse of the identity is the identity.
     /// assert_eq!(Rubiks3x3x3::IDENTITY.inverse(), Rubiks3x3x3::IDENTITY);
     ///
     /// // The inverse sexy move is the inverse of the sexy move (obviously)
     /// let sexy_alg = "R U R' U'".parse::<Alg>().unwrap();
     /// let inv_sexy_alg = "U R U' R'".parse::<Alg>().unwrap();
-    /// let sexy = Rubiks3x3x3::new().apply_alg(&sexy_alg).unwrap();
-    /// let inv_sexy = Rubiks3x3x3::new().apply_alg(&inv_sexy_alg).unwrap();
+    /// let sexy = Rubiks3x3x3::from_alg(&sexy_alg);
+    /// let inv_sexy = Rubiks3x3x3::from_alg(&inv_sexy_alg);
     /// assert_eq!(sexy.inverse(), inv_sexy);
     /// assert_eq!(sexy, inv_sexy.inverse());
     /// // This means that if we multiply the two, we get the identity.
@@ -296,8 +162,8 @@ impl Rubiks3x3x3 {
     /// // The Ga and Gb perm PLLs are inverses of each other.
     /// let ga_perm = "R2 U R' U R' U' R U' R2 U' D R' U R D'".parse::<Alg>().unwrap();
     /// let gb_perm = "R' U' R U D' R2 U R' U R U' R U' R2 D ".parse::<Alg>().unwrap();
-    /// let ga_cube = Rubiks3x3x3::new().apply_alg(ga_perm).unwrap();
-    /// let gb_cube = Rubiks3x3x3::new().apply_alg(gb_perm).unwrap();
+    /// let ga_cube = Rubiks3x3x3::from_alg(&ga_perm);
+    /// let gb_cube = Rubiks3x3x3::from_alg(&gb_perm);
     /// assert_eq!(ga_cube.inverse(), gb_cube);
     /// assert_eq!(gb_cube.inverse(), ga_cube);
     /// ```
@@ -323,10 +189,10 @@ impl Rubiks3x3x3 {
     /// # Examples
     ///
     /// ```
-    /// # use {cubers::{rubiks3x3x3::Rubiks3x3x3, alg::Alg}, std::str::FromStr};
+    /// # use {cubers::{rubiks3x3x3::Rubiks3x3x3, alg::Alg, ApplyMove}, std::str::FromStr};
     /// // Cubes generated from algs are not reflected.
     /// let alg = Alg::from_str("R' U R' U' y R' F' R2 U' R' U R' F R F").unwrap();
-    /// let v_perm = Rubiks3x3x3::new().apply_alg(&alg).unwrap();
+    /// let v_perm = Rubiks3x3x3::from_alg(&alg);
     /// assert!(!v_perm.is_reflected());
     /// // The point reflection is a reflected cube.
     /// assert!(Rubiks3x3x3::POINT_REFLECTION.is_reflected());
@@ -486,7 +352,14 @@ impl MulAssign for Rubiks3x3x3 {
 
 #[cfg(test)]
 mod tests {
-    use {super::*, crate::alg::Alg, std::str::FromStr};
+    use {
+        super::*,
+        crate::{
+            ApplyMove,
+            alg::{Alg, Move},
+        },
+        std::str::FromStr,
+    };
 
     #[cfg(feature = "rand")]
     use {rand::SeedableRng, rand_chacha::ChaCha8Rng};
@@ -527,9 +400,9 @@ mod tests {
 
         for mov in moves {
             let mut cube = Rubiks3x3x3::IDENTITY;
-            cube = cube.apply_move(mov).unwrap();
+            cube = cube.apply_move(mov);
             assert_ne!(cube, Rubiks3x3x3::IDENTITY);
-            cube = cube.apply_move(mov.inverse()).unwrap();
+            cube = cube.apply_move(mov.inverse());
             assert_eq!(cube, Rubiks3x3x3::IDENTITY);
         }
     }
@@ -543,7 +416,7 @@ mod tests {
             Move::from_str("7Bw2").unwrap(),
         ];
         for mov in moves {
-            assert!(cube.apply_move(mov).is_none());
+            assert!(cube.try_apply_move(mov).is_err());
         }
     }
 
@@ -552,10 +425,10 @@ mod tests {
         let sexy_move = Alg::from_str("R U R' U'").unwrap();
         let mut cube = Rubiks3x3x3::IDENTITY;
         for _ in 0..5 {
-            cube = cube.apply_alg(&sexy_move).unwrap();
+            cube = cube.apply_alg(&sexy_move);
             assert_ne!(cube, Rubiks3x3x3::IDENTITY);
         }
-        cube = cube.apply_alg(&sexy_move).unwrap();
+        cube = cube.apply_alg(&sexy_move);
         assert_eq!(cube, Rubiks3x3x3::IDENTITY);
     }
 
@@ -579,7 +452,7 @@ mod tests {
                 if i != 0 {
                     assert_ne!(cube, Rubiks3x3x3::IDENTITY);
                 }
-                cube = cube.apply_move(mov).unwrap();
+                cube = cube.apply_move(mov);
             }
             assert_eq!(cube, Rubiks3x3x3::IDENTITY);
         }
