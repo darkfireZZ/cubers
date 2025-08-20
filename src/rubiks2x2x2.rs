@@ -105,9 +105,9 @@ impl Rubiks2x2x2 {
     /// assert_eq!(Rubiks2x2x2::IDENTITY, Rubiks2x2x2::IDENTITY * Rubiks2x2x2::IDENTITY);
     /// ```
     ///
-    /// An [`Alg`](crate::alg::Alg) that does not change the cube:
+    /// An [`Alg`](crate::rubiksNxNxN::Alg) that does not change the cube:
     /// ```
-    /// # use cubers::{alg::Alg, ApplyMove, rubiks2x2x2::Rubiks2x2x2};
+    /// # use cubers::{rubiksNxNxN::Alg, ApplyMove, rubiks2x2x2::Rubiks2x2x2};
     /// let alg: Alg = "R2 U2 R2 L2 D2 L2".parse().unwrap();
     /// assert_eq!(Rubiks2x2x2::from_alg(alg), Rubiks2x2x2::IDENTITY);
     /// ```
@@ -129,7 +129,7 @@ impl Rubiks2x2x2 {
     /// # Examples
     ///
     /// ```
-    /// # use cubers::{alg::{Alg, Move}, ApplyMove, rubiks2x2x2::Rubiks2x2x2};
+    /// # use cubers::{rubiksNxNxN::{Alg, Move}, ApplyMove, rubiks2x2x2::Rubiks2x2x2};
     /// // The identity is solved.
     /// assert!(Rubiks2x2x2::IDENTITY.is_solved());
     ///
@@ -152,7 +152,7 @@ impl Rubiks2x2x2 {
     /// # Examples
     ///
     /// ```
-    /// # use cubers::{alg::Alg, ApplyMove, rubiks2x2x2::Rubiks2x2x2};
+    /// # use cubers::{rubiksNxNxN::Alg, ApplyMove, rubiks2x2x2::Rubiks2x2x2};
     /// // The inverse of the identity is the identity.
     /// assert_eq!(Rubiks2x2x2::IDENTITY.inverse(), Rubiks2x2x2::IDENTITY);
     ///
@@ -225,7 +225,7 @@ impl Rubiks2x2x2 {
     /// # Examples
     ///
     /// ```
-    /// # use cubers::{alg::Alg, ApplyMove, rubiks2x2x2::Rubiks2x2x2};
+    /// # use cubers::{rubiksNxNxN::Alg, ApplyMove, rubiks2x2x2::Rubiks2x2x2};
     /// assert_eq!(
     ///     Rubiks2x2x2::from_alg("R' F R F'".parse::<Alg>().unwrap()),
     ///     Rubiks2x2x2::from_facelet_string("UFBRDURRRFFUDFDDLULLLBBB").unwrap(),
@@ -288,7 +288,7 @@ impl Rubiks2x2x2 {
     /// # Examples
     ///
     /// ```
-    /// # use cubers::{alg::Alg, ApplyMove, rubiks2x2x2::Rubiks2x2x2};
+    /// # use cubers::{rubiksNxNxN::Alg, ApplyMove, rubiks2x2x2::Rubiks2x2x2};
     /// let sledgehammer = Rubiks2x2x2::from_alg("R' F R F'".parse::<Alg>().unwrap());
     /// assert_eq!(
     ///     sledgehammer.to_facelet_string(),
@@ -343,7 +343,7 @@ impl Rubiks2x2x2 {
     /// # Examples
     ///
     /// ```
-    /// use cubers::{alg::Alg, ApplyMove, rubiks2x2x2::Rubiks2x2x2};
+    /// use cubers::{rubiksNxNxN::Alg, ApplyMove, rubiks2x2x2::Rubiks2x2x2};
     ///
     /// // Set up a cube that can be solved using F' U' R'.
     /// let scramble = "x2 y R U F".parse::<Alg>().unwrap();
@@ -482,7 +482,7 @@ mod tests {
         super::*,
         crate::{
             ApplyMove,
-            alg::{Alg, Move},
+            rubiksNxNxN::{Alg, Move},
         },
         std::str::FromStr,
     };

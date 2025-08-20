@@ -47,7 +47,7 @@ use {
 /// A [`Move`] can be created from the aforementioned format using [`Self::from_str`].
 /// Many moves are also provided as constants (e.g. [`Move::R1`], [`Move::M2`], [`Move::Z3`]).
 ///
-/// To represent sequences of moves, you may want to use an [`Alg`](crate::alg::Alg).
+/// To represent sequences of moves, you may want to use an [`Alg`](crate::rubiksNxNxN::Alg).
 #[derive(Clone, Copy, Eq, PartialEq, Hash)]
 pub struct Move {
     pub(crate) kind: MoveKind,
@@ -67,7 +67,7 @@ impl Move {
     /// # Examples
     ///
     /// ```
-    /// # use cubers::alg::Move;
+    /// # use cubers::rubiksNxNxN::Move;
     /// assert_eq!(Move::U3.inverse(), Move::U1);
     /// assert_eq!(Move::D1.inverse(), Move::D3);
     /// assert_eq!(Move::L2.inverse(), Move::L2);
@@ -183,7 +183,7 @@ impl Move {
     /// # Examples
     ///
     /// ```
-    /// # use cubers::{alg::Move, groups::CubeSymmetry};
+    /// # use cubers::{rubiksNxNxN::Move, groups::CubeSymmetry};
     /// // This is essentially just "rotating" the move
     /// assert_eq!(Move::U1.symmetry_conjugate(CubeSymmetry::Z1), Move::R1);
     /// assert_eq!(Move::F2.symmetry_conjugate(CubeSymmetry::X2), Move::B2);
@@ -277,7 +277,7 @@ impl Move {
     /// Turn the U-layer 90 degrees clockwise.
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::U1, Move::from_str("U").unwrap());
     /// ```
     pub const U1: Self = Self {
@@ -287,7 +287,7 @@ impl Move {
     /// Turn the U-layer 180 degrees.
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::U2, Move::from_str("U2").unwrap());
     /// ```
     pub const U2: Self = Self {
@@ -297,7 +297,7 @@ impl Move {
     /// Turn the U-layer 90 degrees counterclockwise.
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::U3, Move::from_str("U'").unwrap());
     /// ```
     pub const U3: Self = Self {
@@ -307,7 +307,7 @@ impl Move {
     /// Turn the R-layer 90 degrees clockwise.
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::R1, Move::from_str("R").unwrap());
     /// ```
     pub const R1: Self = Self {
@@ -317,7 +317,7 @@ impl Move {
     /// Turn the R-layer 180 degrees.
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::R2, Move::from_str("R2").unwrap());
     /// ```
     pub const R2: Self = Self {
@@ -327,7 +327,7 @@ impl Move {
     /// Turn the R-layer 90 degrees counterclockwise.
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::R3, Move::from_str("R'").unwrap());
     /// ```
     pub const R3: Self = Self {
@@ -337,7 +337,7 @@ impl Move {
     /// Turn the F-layer 90 degrees clockwise.
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::F1, Move::from_str("F").unwrap());
     /// ```
     pub const F1: Self = Self {
@@ -347,7 +347,7 @@ impl Move {
     /// Turn the F-layer 180 degrees.
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::F2, Move::from_str("F2").unwrap());
     /// ```
     pub const F2: Self = Self {
@@ -357,7 +357,7 @@ impl Move {
     /// Turn the F-layer 90 degrees counterclockwise.
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::F3, Move::from_str("F'").unwrap());
     /// ```
     pub const F3: Self = Self {
@@ -367,7 +367,7 @@ impl Move {
     /// Turn the L-layer 90 degrees clockwise.
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::L1, Move::from_str("L").unwrap());
     /// ```
     pub const L1: Self = Self {
@@ -377,7 +377,7 @@ impl Move {
     /// Turn the L-layer 180 degrees.
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::L2, Move::from_str("L2").unwrap());
     /// ```
     pub const L2: Self = Self {
@@ -387,7 +387,7 @@ impl Move {
     /// Turn the L-layer 90 degrees counterclockwise.
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::L3, Move::from_str("L'").unwrap());
     /// ```
     pub const L3: Self = Self {
@@ -397,7 +397,7 @@ impl Move {
     /// Turn the D-layer 90 degrees clockwise.
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::D1, Move::from_str("D").unwrap());
     /// ```
     pub const D1: Self = Self {
@@ -407,7 +407,7 @@ impl Move {
     /// Turn the D-layer 180 degrees.
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::D2, Move::from_str("D2").unwrap());
     /// ```
     pub const D2: Self = Self {
@@ -417,7 +417,7 @@ impl Move {
     /// Turn the D-layer 90 degrees counterclockwise.
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::D3, Move::from_str("D'").unwrap());
     /// ```
     pub const D3: Self = Self {
@@ -427,7 +427,7 @@ impl Move {
     /// Turn the B-layer 90 degrees clockwise.
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::B1, Move::from_str("B").unwrap());
     /// ```
     pub const B1: Self = Self {
@@ -437,7 +437,7 @@ impl Move {
     /// Turn the B-layer 180 degrees.
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::B2, Move::from_str("B2").unwrap());
     /// ```
     pub const B2: Self = Self {
@@ -447,7 +447,7 @@ impl Move {
     /// Turn the B-layer 90 degrees counterclockwise.
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::B3, Move::from_str("B'").unwrap());
     /// ```
     pub const B3: Self = Self {
@@ -460,7 +460,7 @@ impl Move {
     /// Rotate the cube 90 degrees (following the clockwise direction of an R face turn).
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::X1, Move::from_str("x").unwrap());
     /// ```
     pub const X1: Self = Self {
@@ -470,7 +470,7 @@ impl Move {
     /// Rotate the cube 180 degrees (following the direction of an R face turn).
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::X2, Move::from_str("x2").unwrap());
     /// ```
     pub const X2: Self = Self {
@@ -480,7 +480,7 @@ impl Move {
     /// Rotate the cube 90 degrees (following the counterclockwise direction of an R face turn).
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::X3, Move::from_str("x'").unwrap());
     /// ```
     pub const X3: Self = Self {
@@ -490,7 +490,7 @@ impl Move {
     /// Rotate the cube 90 degrees (following the clockwise direction of a U face turn).
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::Y1, Move::from_str("y").unwrap());
     /// ```
     pub const Y1: Self = Self {
@@ -500,7 +500,7 @@ impl Move {
     /// Rotate the cube 180 degrees (following the direction of a U face turn).
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::Y2, Move::from_str("y2").unwrap());
     /// ```
     pub const Y2: Self = Self {
@@ -510,7 +510,7 @@ impl Move {
     /// Rotate the cube 90 degrees (following the counterclockwise direction of a U face turn).
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::Y3, Move::from_str("y'").unwrap());
     /// ```
     pub const Y3: Self = Self {
@@ -520,7 +520,7 @@ impl Move {
     /// Rotate the cube 90 degrees (following the clockwise direction of an F face turn).
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::Z1, Move::from_str("z").unwrap());
     /// ```
     pub const Z1: Self = Self {
@@ -530,7 +530,7 @@ impl Move {
     /// Rotate the cube 180 degrees (following the direction of an F face turn).
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::Z2, Move::from_str("z2").unwrap());
     /// ```
     pub const Z2: Self = Self {
@@ -540,7 +540,7 @@ impl Move {
     /// Rotate the cube 90 degrees (following the counterclockwise direction of an F face turn).
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::Z3, Move::from_str("z'").unwrap());
     /// ```
     pub const Z3: Self = Self {
@@ -553,7 +553,7 @@ impl Move {
     /// Turn the E-slice 90 degrees (following the clockwise direction of a D face turn).
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::E1, Move::from_str("E").unwrap());
     /// ```
     pub const E1: Self = Self {
@@ -563,7 +563,7 @@ impl Move {
     /// Turn the E-slice 180 degrees.
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::E2, Move::from_str("E2").unwrap());
     /// ```
     pub const E2: Self = Self {
@@ -573,7 +573,7 @@ impl Move {
     /// Turn the E-slice 90 degrees (following the counterclockwise direction of a D face turn).
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::E3, Move::from_str("E'").unwrap());
     /// ```
     pub const E3: Self = Self {
@@ -583,7 +583,7 @@ impl Move {
     /// Turn the M-slice 90 degrees (following the clockwise direction of an L face turn).
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::M1, Move::from_str("M").unwrap());
     /// ```
     pub const M1: Self = Self {
@@ -593,7 +593,7 @@ impl Move {
     /// Turn the M-slice 180 degrees.
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::M2, Move::from_str("M2").unwrap());
     /// ```
     pub const M2: Self = Self {
@@ -603,7 +603,7 @@ impl Move {
     /// Turn the M-slice 90 degrees (following the counterclockwise direction of an L face turn).
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::M3, Move::from_str("M'").unwrap());
     /// ```
     pub const M3: Self = Self {
@@ -613,7 +613,7 @@ impl Move {
     /// Turn the S-slice 90 degrees (following the clockwise direction of an F face turn).
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::S1, Move::from_str("S").unwrap());
     /// ```
     pub const S1: Self = Self {
@@ -623,7 +623,7 @@ impl Move {
     /// Turn the S-slice 180 degrees.
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::S2, Move::from_str("S2").unwrap());
     /// ```
     pub const S2: Self = Self {
@@ -633,7 +633,7 @@ impl Move {
     /// Turn the S-slice 90 degrees (following the counterclockwise direction of an F face turn).
     ///
     /// ```
-    /// # use {cubers::alg::Move, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::Move, std::str::FromStr};
     /// assert_eq!(Move::S3, Move::from_str("S'").unwrap());
     /// ```
     pub const S3: Self = Self {

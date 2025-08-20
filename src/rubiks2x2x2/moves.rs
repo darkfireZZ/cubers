@@ -8,7 +8,7 @@ use crate::{
 /// Cube with the U-face rotated 90 degrees clockwise.
 ///
 /// ```
-/// # use cubers::{alg::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
+/// # use cubers::{rubiksNxNxN::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
 /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::U1);
 /// assert_eq!(cube, rubiks2x2x2::moves::U1);
 /// ```
@@ -19,7 +19,7 @@ pub const U1: Rubiks2x2x2 = Rubiks2x2x2 {
 /// Cube with the U-face rotated 180 degrees.
 ///
 /// ```
-/// # use cubers::{alg::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
+/// # use cubers::{rubiksNxNxN::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
 /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::U2);
 /// assert_eq!(cube, rubiks2x2x2::moves::U2);
 /// ```
@@ -31,7 +31,7 @@ pub const U2: Rubiks2x2x2 = {
 /// Cube with the U-face rotated 90 degrees counterclockwise.
 ///
 /// ```
-/// # use cubers::{alg::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
+/// # use cubers::{rubiksNxNxN::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
 /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::U3);
 /// assert_eq!(cube, rubiks2x2x2::moves::U3);
 /// ```
@@ -43,7 +43,7 @@ pub const U3: Rubiks2x2x2 = {
 /// Cube with the R-face rotated 90 degrees clockwise.
 ///
 /// ```
-/// # use cubers::{alg::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
+/// # use cubers::{rubiksNxNxN::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
 /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::R1);
 /// assert_eq!(cube, rubiks2x2x2::moves::R1);
 /// ```
@@ -54,7 +54,7 @@ pub const R1: Rubiks2x2x2 = Rubiks2x2x2 {
 /// Cube with the R-face rotated 180 degrees.
 ///
 /// ```
-/// # use cubers::{alg::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
+/// # use cubers::{rubiksNxNxN::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
 /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::R2);
 /// assert_eq!(cube, rubiks2x2x2::moves::R2);
 /// ```
@@ -66,7 +66,7 @@ pub const R2: Rubiks2x2x2 = {
 /// Cube with the R-face rotated 90 degrees counterclockwise.
 ///
 /// ```
-/// # use cubers::{alg::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
+/// # use cubers::{rubiksNxNxN::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
 /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::R3);
 /// assert_eq!(cube, rubiks2x2x2::moves::R3);
 /// ```
@@ -78,7 +78,7 @@ pub const R3: Rubiks2x2x2 = {
 /// Cube with the F-face rotated 90 degrees clockwise.
 ///
 /// ```
-/// # use cubers::{alg::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
+/// # use cubers::{rubiksNxNxN::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
 /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::F1);
 /// assert_eq!(cube, rubiks2x2x2::moves::F1);
 /// ```
@@ -89,7 +89,7 @@ pub const F1: Rubiks2x2x2 = Rubiks2x2x2 {
 /// Cube with the F-face rotated 180 degrees.
 ///
 /// ```
-/// # use cubers::{alg::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
+/// # use cubers::{rubiksNxNxN::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
 /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::F2);
 /// assert_eq!(cube, rubiks2x2x2::moves::F2);
 /// ```
@@ -101,7 +101,7 @@ pub const F2: Rubiks2x2x2 = {
 /// Cube with the F-face rotated 90 degrees counterclockwise.
 ///
 /// ```
-/// # use cubers::{alg::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
+/// # use cubers::{rubiksNxNxN::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
 /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::F3);
 /// assert_eq!(cube, rubiks2x2x2::moves::F3);
 /// ```
@@ -113,7 +113,7 @@ pub const F3: Rubiks2x2x2 = {
 /// Cube with the D-face rotated 90 degrees clockwise.
 ///
 /// ```
-/// # use cubers::{alg::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
+/// # use cubers::{rubiksNxNxN::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
 /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::D1);
 /// assert_eq!(cube, rubiks2x2x2::moves::D1);
 /// ```
@@ -124,7 +124,7 @@ pub const D1: Rubiks2x2x2 = Rubiks2x2x2 {
 /// Cube with the D-face rotated 180 degrees.
 ///
 /// ```
-/// # use cubers::{alg::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
+/// # use cubers::{rubiksNxNxN::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
 /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::D2);
 /// assert_eq!(cube, rubiks2x2x2::moves::D2);
 /// ```
@@ -136,7 +136,7 @@ pub const D2: Rubiks2x2x2 = {
 /// Cube with the D-face rotated 90 degrees counterclockwise.
 ///
 /// ```
-/// # use cubers::{alg::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
+/// # use cubers::{rubiksNxNxN::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
 /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::D3);
 /// assert_eq!(cube, rubiks2x2x2::moves::D3);
 /// ```
@@ -148,7 +148,7 @@ pub const D3: Rubiks2x2x2 = {
 /// Cube with the L-face rotated 90 degrees clockwise.
 ///
 /// ```
-/// # use cubers::{alg::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
+/// # use cubers::{rubiksNxNxN::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
 /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::L1);
 /// assert_eq!(cube, rubiks2x2x2::moves::L1);
 /// ```
@@ -159,7 +159,7 @@ pub const L1: Rubiks2x2x2 = Rubiks2x2x2 {
 /// Cube with the L-face rotated 180 degrees.
 ///
 /// ```
-/// # use cubers::{alg::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
+/// # use cubers::{rubiksNxNxN::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
 /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::L2);
 /// assert_eq!(cube, rubiks2x2x2::moves::L2);
 /// ```
@@ -171,7 +171,7 @@ pub const L2: Rubiks2x2x2 = {
 /// Cube with the L-face rotated 90 degrees counterclockwise.
 ///
 /// ```
-/// # use cubers::{alg::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
+/// # use cubers::{rubiksNxNxN::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
 /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::L3);
 /// assert_eq!(cube, rubiks2x2x2::moves::L3);
 /// ```
@@ -183,7 +183,7 @@ pub const L3: Rubiks2x2x2 = {
 /// Cube with the B-face rotated 90 degrees clockwise.
 ///
 /// ```
-/// # use cubers::{alg::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
+/// # use cubers::{rubiksNxNxN::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
 /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::B1);
 /// assert_eq!(cube, rubiks2x2x2::moves::B1);
 /// ```
@@ -194,7 +194,7 @@ pub const B1: Rubiks2x2x2 = Rubiks2x2x2 {
 /// Cube with the B-face rotated 180 degrees.
 ///
 /// ```
-/// # use cubers::{alg::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
+/// # use cubers::{rubiksNxNxN::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
 /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::B2);
 /// assert_eq!(cube, rubiks2x2x2::moves::B2);
 /// ```
@@ -206,7 +206,7 @@ pub const B2: Rubiks2x2x2 = {
 /// Cube with the B-face rotated 90 degrees counterclockwise.
 ///
 /// ```
-/// # use cubers::{alg::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
+/// # use cubers::{rubiksNxNxN::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
 /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::B3);
 /// assert_eq!(cube, rubiks2x2x2::moves::B3);
 /// ```
@@ -218,7 +218,7 @@ pub const B3: Rubiks2x2x2 = {
 /// Cube rotated 90 degrees around the x-Axis (following the turn of the R face).
 ///
 /// ```
-/// # use cubers::{alg::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
+/// # use cubers::{rubiksNxNxN::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
 /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::X1);
 /// assert_eq!(cube, rubiks2x2x2::moves::X1);
 /// ```
@@ -230,7 +230,7 @@ pub const X1: Rubiks2x2x2 = {
 /// Cube rotated 180 degrees around the x-Axis.
 ///
 /// ```
-/// # use cubers::{alg::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
+/// # use cubers::{rubiksNxNxN::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
 /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::X2);
 /// assert_eq!(cube, rubiks2x2x2::moves::X2);
 /// ```
@@ -242,7 +242,7 @@ pub const X2: Rubiks2x2x2 = {
 /// Cube rotated 270 degrees around the x-Axis (following the turn of the R face).
 ///
 /// ```
-/// # use cubers::{alg::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
+/// # use cubers::{rubiksNxNxN::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
 /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::X3);
 /// assert_eq!(cube, rubiks2x2x2::moves::X3);
 /// ```
@@ -254,7 +254,7 @@ pub const X3: Rubiks2x2x2 = {
 /// Cube rotated 90 degrees around the y-Axis (following the turn of the U face).
 ///
 /// ```
-/// # use cubers::{alg::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
+/// # use cubers::{rubiksNxNxN::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
 /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::Y1);
 /// assert_eq!(cube, rubiks2x2x2::moves::Y1);
 /// ```
@@ -266,7 +266,7 @@ pub const Y1: Rubiks2x2x2 = {
 /// Cube rotated 180 degrees around the y-Axis.
 ///
 /// ```
-/// # use cubers::{alg::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
+/// # use cubers::{rubiksNxNxN::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
 /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::Y2);
 /// assert_eq!(cube, rubiks2x2x2::moves::Y2);
 /// ```
@@ -278,7 +278,7 @@ pub const Y2: Rubiks2x2x2 = {
 /// Cube rotated 270 degrees around the y-Axis (following the turn of the U face).
 ///
 /// ```
-/// # use cubers::{alg::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
+/// # use cubers::{rubiksNxNxN::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
 /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::Y3);
 /// assert_eq!(cube, rubiks2x2x2::moves::Y3);
 /// ```
@@ -290,7 +290,7 @@ pub const Y3: Rubiks2x2x2 = {
 /// Cube rotated 90 degrees around the z-Axis (following the turn of the F face).
 ///
 /// ```
-/// # use cubers::{alg::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
+/// # use cubers::{rubiksNxNxN::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
 /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::Z1);
 /// assert_eq!(cube, rubiks2x2x2::moves::Z1);
 /// ```
@@ -302,7 +302,7 @@ pub const Z1: Rubiks2x2x2 = {
 /// Cube rotated 180 degrees around the z-Axis.
 ///
 /// ```
-/// # use cubers::{alg::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
+/// # use cubers::{rubiksNxNxN::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
 /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::Z2);
 /// assert_eq!(cube, rubiks2x2x2::moves::Z2);
 /// ```
@@ -314,7 +314,7 @@ pub const Z2: Rubiks2x2x2 = {
 /// Cube rotated 270 degrees around the z-Axis (following the turn of the F face).
 ///
 /// ```
-/// # use cubers::{alg::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
+/// # use cubers::{rubiksNxNxN::Move, ApplyMove, rubiks2x2x2::{self, Rubiks2x2x2}};
 /// let cube = Rubiks2x2x2::IDENTITY.apply_move(Move::Z3);
 /// assert_eq!(cube, rubiks2x2x2::moves::Z3);
 /// ```

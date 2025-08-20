@@ -4,8 +4,8 @@
 //! See [`TwoPhaseSolver`] for more details.
 
 use crate::{
-    alg::Move,
     rubiks3x3x3::{self, Rubiks3x3x3},
+    rubiksNxNxN::Move,
 };
 
 mod move_table;

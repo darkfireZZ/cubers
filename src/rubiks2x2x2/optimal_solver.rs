@@ -1,6 +1,6 @@
 use crate::{
-    alg::{Alg, Move},
     rubiks2x2x2::{self, Rubiks2x2x2},
+    rubiksNxNxN::{Alg, Move},
 };
 
 mod distance_table;

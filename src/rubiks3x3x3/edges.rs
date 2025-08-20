@@ -342,7 +342,7 @@ mod tests {
         super::*,
         crate::{
             ApplyMove,
-            alg::{Alg, Move},
+            rubiksNxNxN::{Alg, Move},
         },
         std::str::FromStr,
     };

@@ -13,7 +13,7 @@ use {
 /// # Examples
 ///
 /// ```
-/// use cubers::{alg::{Alg, Move}, ApplyMove, rubiks3x3x3::Rubiks3x3x3};
+/// use cubers::{ApplyMove, rubiksNxNxN::{Alg, Move}, rubiks3x3x3::Rubiks3x3x3};
 ///
 /// let mut cube = Rubiks3x3x3::new();
 ///

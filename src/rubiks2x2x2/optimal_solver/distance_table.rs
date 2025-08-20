@@ -162,8 +162,8 @@ mod tests {
         super::*,
         crate::{
             ApplyMove,
-            alg::{Alg, Move},
             rubiks2x2x2::Rubiks2x2x2,
+            rubiksNxNxN::{Alg, Move},
         },
     };
 

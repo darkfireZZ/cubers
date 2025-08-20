@@ -1,10 +1,10 @@
 use {
     crate::{
-        alg::Alg,
         rubiks3x3x3::{
             self, CubeSymmetry, Rubiks3x3x3, index_mappings,
             two_phase::{self, MoveTable, Phase1PatternDatabase, Phase2PatternDatabase},
         },
+        rubiksNxNxN::Alg,
         utils::serialization::HashingReader,
     },
     blake3::Hash,
@@ -51,8 +51,8 @@ impl Phase2Indices {
 /// # fn main() -> std::io::Result<()> {
 /// use {
 ///     cubers::{
-///         alg::Alg,
 ///         ApplyMove,
+///         rubiksNxNxN::Alg,
 ///         rubiks3x3x3::{Rubiks3x3x3, TwoPhaseSolver},
 ///     },
 ///     std::{
@@ -753,7 +753,7 @@ impl TwoPhaseSolver {
 mod tests {
     use {
         super::*,
-        crate::{ApplyMove, alg::Alg},
+        crate::{ApplyMove, rubiksNxNxN::Alg},
         std::sync::LazyLock,
     };
 

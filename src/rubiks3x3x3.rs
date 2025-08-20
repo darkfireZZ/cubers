@@ -119,7 +119,7 @@ impl Rubiks3x3x3 {
     /// # Examples
     ///
     /// ```
-    /// # use cubers::{alg::{Alg, Move}, ApplyMove, rubiks3x3x3::Rubiks3x3x3};
+    /// # use cubers::{rubiksNxNxN::{Alg, Move}, ApplyMove, rubiks3x3x3::Rubiks3x3x3};
     /// // The identity is solved.
     /// assert!(Rubiks3x3x3::IDENTITY.is_solved());
     ///
@@ -144,7 +144,7 @@ impl Rubiks3x3x3 {
     /// # Examples
     ///
     /// ```
-    /// # use cubers::{alg::Alg, ApplyMove, rubiks3x3x3::Rubiks3x3x3};
+    /// # use cubers::{rubiksNxNxN::Alg, ApplyMove, rubiks3x3x3::Rubiks3x3x3};
     /// // The inverse of the identity is the identity.
     /// assert_eq!(Rubiks3x3x3::IDENTITY.inverse(), Rubiks3x3x3::IDENTITY);
     ///
@@ -189,7 +189,7 @@ impl Rubiks3x3x3 {
     /// # Examples
     ///
     /// ```
-    /// # use {cubers::{rubiks3x3x3::Rubiks3x3x3, alg::Alg, ApplyMove}, std::str::FromStr};
+    /// # use {cubers::{rubiks3x3x3::Rubiks3x3x3, rubiksNxNxN::Alg, ApplyMove}, std::str::FromStr};
     /// // Cubes generated from algs are not reflected.
     /// let alg = Alg::from_str("R' U R' U' y R' F' R2 U' R' U R' F R F").unwrap();
     /// let v_perm = Rubiks3x3x3::from_alg(&alg);
@@ -356,7 +356,7 @@ mod tests {
         super::*,
         crate::{
             ApplyMove,
-            alg::{Alg, Move},
+            rubiksNxNxN::{Alg, Move},
         },
         std::str::FromStr,
     };

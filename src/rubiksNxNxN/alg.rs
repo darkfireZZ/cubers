@@ -4,7 +4,10 @@
 //! applied to any N×N×N Rubik's Cube.
 
 use {
-    crate::groups::CubeSymmetry,
+    crate::{
+        groups::CubeSymmetry,
+        rubiksNxNxN::{Move, ParseMoveError},
+    },
     std::{
         error::Error,
         fmt::{self, Debug, Display, Formatter},
@@ -15,15 +18,12 @@ use {
     },
 };
 
-pub(crate) mod moves;
-pub use moves::{Move, ParseMoveError};
-
 /// A sequence of [`Move`]s.
 ///
 /// An [`Alg`] can be created from a string containing a sequence of moves.
 /// Refer to the documentation of [`Move`] for the notation.
 /// ```
-/// use {cubers::alg::Alg, std::str::FromStr};
+/// use {cubers::rubiksNxNxN::Alg, std::str::FromStr};
 /// // Here is a simple T Perm:
 /// assert!(Alg::from_str("R U R' U' R' F R2 U' R' U' R U R' F'").is_ok());
 /// // We can also represent more general algs such as the 4x4x4 OLL parity algorithm:
@@ -34,7 +34,7 @@ pub use moves::{Move, ParseMoveError};
 ///
 /// And of course, we can also apply algs to puzzles:
 /// ```
-/// use cubers::{alg::Alg, ApplyMove, rubiks2x2x2::Rubiks2x2x2};
+/// use cubers::{rubiksNxNxN::Alg, ApplyMove, rubiks2x2x2::Rubiks2x2x2};
 /// let alg = "R F U' R2 U F' R U F2 R2".parse::<Alg>().expect("valid alg");
 /// let cube_in_a_cube = Rubiks2x2x2::from_alg(alg);
 /// ```
@@ -50,7 +50,7 @@ impl Alg {
     ///
     /// The following are equivalent:
     /// ```
-    /// # use {cubers::alg::{Alg, Move}, std::str::FromStr};
+    /// # use {cubers::rubiksNxNxN::{Alg, Move}, std::str::FromStr};
     /// let sexy0 = Alg::from_moves([Move::R1, Move::U1, Move::R3, Move::U3]);
     /// let sexy1 = Alg::from_str("R U R' U'").unwrap();
     /// ```
@@ -64,7 +64,7 @@ impl Alg {
     ///
     /// The empty alg is the one that consists of 0 moves.
     /// ```
-    /// # use cubers::alg::Alg;
+    /// # use cubers::rubiksNxNxN::Alg;
     /// assert_eq!(Alg::EMPTY.len(), 0);
     /// ```
     pub const EMPTY: Alg = Self { moves: Vec::new() };
@@ -77,7 +77,7 @@ impl Alg {
     /// # Examples
     ///
     /// ```
-    /// # use cubers::alg::Alg;
+    /// # use cubers::rubiksNxNxN::Alg;
     /// let sune: Alg = "R U R' U R U2 R'".parse().unwrap();
     /// let antisune = "R U2 R' U' R U' R'".parse().unwrap();
     ///
@@ -104,7 +104,7 @@ impl Alg {
     /// # Examples
     ///
     /// ```
-    /// # use cubers::{alg::Alg, groups::CubeSymmetry};
+    /// # use cubers::{rubiksNxNxN::Alg, groups::CubeSymmetry};
     /// // Sune algorithm
     /// let mut alg: Alg = "R U R' U R U2 R'".parse().unwrap();
     /// alg.symmetry_conjugate(CubeSymmetry::XY_PLANE_REFLECTION);

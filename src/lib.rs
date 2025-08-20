@@ -24,13 +24,14 @@ pub use invalid_move::InvalidMove;
 
 // ======= submodules ======= //
 
-pub mod alg;
-
 pub mod groups;
 
 pub mod rubiks2x2x2;
 
 pub mod rubiks3x3x3;
+
+#[allow(non_snake_case)]
+pub mod rubiksNxNxN;
 
 // This is currently public, because parts of it are used in doc tests.
 // TODO: This should not be public.
