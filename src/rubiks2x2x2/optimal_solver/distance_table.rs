@@ -161,9 +161,9 @@ mod tests {
     use {
         super::*,
         crate::{
-            ApplyMove,
+            alg::ApplyMove,
             rubiks2x2x2::Rubiks2x2x2,
-            rubiksNxNxN::{Alg, Move},
+            rubiksNxNxN::{Alg, moves},
         },
     };
 
@@ -174,7 +174,7 @@ mod tests {
         let solved = Rubiks2x2x2::new();
         assert_eq!(distance_table.distance_cube(&solved), 0);
         // A rotation of the solved cube is still solved.
-        let rotated_solved = Rubiks2x2x2::new().apply_move(Move::Z2);
+        let rotated_solved = Rubiks2x2x2::new().apply_move(moves::Z2);
         assert_eq!(distance_table.distance_cube(&rotated_solved), 0);
         // The sexy move requires 4 half turn moves to solve.
         let sexy = Rubiks2x2x2::from_alg("R U R' U'".parse::<Alg>().unwrap());

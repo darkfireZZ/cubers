@@ -5,7 +5,7 @@
 
 use crate::{
     rubiks3x3x3::{self, Rubiks3x3x3},
-    rubiksNxNxN::Move,
+    rubiksNxNxN::{Move, moves},
 };
 
 mod move_table;
@@ -59,24 +59,24 @@ const NUM_CORNER_ORIENTATIONS: usize = 2187;
 const NUM_EDGE_ORIENTATIONS: usize = 2048;
 
 const MOVES: [Move; NUM_MOVES_PHASE_1] = [
-    Move::U1,
-    Move::U2,
-    Move::U3,
-    Move::R1,
-    Move::R2,
-    Move::R3,
-    Move::F1,
-    Move::F2,
-    Move::F3,
-    Move::D1,
-    Move::D2,
-    Move::D3,
-    Move::L1,
-    Move::L2,
-    Move::L3,
-    Move::B1,
-    Move::B2,
-    Move::B3,
+    moves::U1,
+    moves::U2,
+    moves::U3,
+    moves::R1,
+    moves::R2,
+    moves::R3,
+    moves::F1,
+    moves::F2,
+    moves::F3,
+    moves::D1,
+    moves::D2,
+    moves::D3,
+    moves::L1,
+    moves::L2,
+    moves::L3,
+    moves::B1,
+    moves::B2,
+    moves::B3,
 ];
 
 const MOVES_PHASE_1: [Rubiks3x3x3; NUM_MOVES_PHASE_1] = [

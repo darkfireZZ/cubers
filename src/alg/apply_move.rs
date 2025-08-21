@@ -1,26 +1,27 @@
 use {
-    crate::InvalidMove,
+    crate::alg::{InvalidMove, Move, MoveKind},
     std::{borrow::Borrow, fmt::Display},
 };
 
 /// A trait for types representing puzzles that can be modified by applying moves.
 ///
 /// This trait provides a unified interface for applying individual moves or sequences of moves to
-/// a puzzle, either in-place or on a clone of the puzzle. It separates **fallible operations**
-/// (which return a [`Result`]) from **panicking operations** (which will panic if a move cannot
-/// be applied). This makes it flexible for both safe runtime use and convenient prototyping.
+/// a puzzle, either in-place or on a clone of the puzzle.
+/// It separates **fallible operations** (which return a [`Result`]) from **panicking operations**
+/// (which will panic if a move cannot be applied).
+/// This makes it flexible for both safe runtime use and convenient prototyping.
 ///
 /// # Examples
 ///
 /// ```
-/// use cubers::{ApplyMove, rubiksNxNxN::{Alg, Move}, rubiks3x3x3::Rubiks3x3x3};
+/// use cubers::{alg::ApplyMove, rubiksNxNxN::{self, Alg, Move}, rubiks3x3x3::Rubiks3x3x3};
 ///
 /// let mut cube = Rubiks3x3x3::new();
 ///
 /// // We can apply an alg to a cube in-place
 /// cube.apply_alg_mut("R U R' U'".parse::<Alg>().unwrap());
 /// // ... or a single move.
-/// cube.apply_move_mut(Move::B2);
+/// cube.apply_move_mut(rubiksNxNxN::moves::B2);
 /// // It is also possible to directly create a cube from an alg.
 /// let sune = Rubiks3x3x3::from_alg("R U R' U R U2 R'".parse::<Alg>().unwrap());
 /// // There are also fallible versions of the functions
@@ -31,20 +32,19 @@ use {
 ///
 /// # Notes
 ///
-/// - The trait assumes moves are **cheap to copy** (`M: Copy`)
 /// - Implementors should ensure that failing to apply a move **does not modify the puzzle state**.
 /// - Using panicking versions in production should be done with caution, as invalid moves will
 ///   trigger runtime panics.
 /// - In-place operations (`*_mut`) are generally more efficient than their convenient
 ///   cloning-based counterparts, especially for large puzzle states.
-pub trait ApplyMove<Move: Copy> {
+pub trait ApplyMove<M: MoveKind> {
     /// Apply a single move in-place.
     ///
     /// # Errors
     ///
     /// Fails if the move cannot be applied to the current state of the puzzle.
     /// In that case, the state of the puzzle is not altered.
-    fn try_apply_move_mut(&mut self, mov: Move) -> Result<&mut Self, InvalidMove<Move>>;
+    fn try_apply_move_mut(&mut self, mov: Move<M>) -> Result<&mut Self, InvalidMove<M>>;
 
     /// Apply a single move to a clone.
     ///
@@ -54,7 +54,7 @@ pub trait ApplyMove<Move: Copy> {
     /// # Errors
     ///
     /// Fails if the move cannot be applied to the current state of the puzzle.
-    fn try_apply_move(&self, mov: Move) -> Result<Self, InvalidMove<Move>>
+    fn try_apply_move(&self, mov: Move<M>) -> Result<Self, InvalidMove<M>>
     where
         Self: Clone,
     {
@@ -70,9 +70,9 @@ pub trait ApplyMove<Move: Copy> {
     /// Fails if any of the moves in the sequence cannot be applied to the puzzle.
     /// In that case, the puzzle remains in the state that it was in before the illegal move was
     /// attempted.
-    fn try_apply_alg_mut<Alg>(&mut self, alg: Alg) -> Result<&mut Self, InvalidMove<Move>>
+    fn try_apply_alg_mut<Alg>(&mut self, alg: Alg) -> Result<&mut Self, InvalidMove<M>>
     where
-        Alg: IntoIterator<Item: Borrow<Move>>,
+        Alg: IntoIterator<Item: Borrow<Move<M>>>,
     {
         for mov in alg {
             self.try_apply_move_mut(*mov.borrow())?;
@@ -88,9 +88,9 @@ pub trait ApplyMove<Move: Copy> {
     /// # Errors
     ///
     /// Fails if any of the moves in the sequence cannot be applied to the puzzle.
-    fn try_apply_alg<Alg>(&self, alg: Alg) -> Result<Self, InvalidMove<Move>>
+    fn try_apply_alg<Alg>(&self, alg: Alg) -> Result<Self, InvalidMove<M>>
     where
-        Alg: IntoIterator<Item: Borrow<Move>>,
+        Alg: IntoIterator<Item: Borrow<Move<M>>>,
         Self: Clone,
     {
         let mut clone = self.clone();
@@ -103,9 +103,9 @@ pub trait ApplyMove<Move: Copy> {
     /// # Errors
     ///
     /// Fails if any of the moves in the sequence cannot be applied to the puzzle.
-    fn try_from_alg<Alg>(alg: Alg) -> Result<Self, InvalidMove<Move>>
+    fn try_from_alg<Alg>(alg: Alg) -> Result<Self, InvalidMove<M>>
     where
-        Alg: IntoIterator<Item: Borrow<Move>>,
+        Alg: IntoIterator<Item: Borrow<Move<M>>>,
         Self: Default,
     {
         let mut puzzle = Self::default();
@@ -118,9 +118,9 @@ pub trait ApplyMove<Move: Copy> {
     /// # Panics
     ///
     /// Panics whenever [`try_apply_move_mut`](Self::try_apply_move_mut) would fail.
-    fn apply_move_mut(&mut self, mov: Move) -> &mut Self
+    fn apply_move_mut(&mut self, mov: Move<M>) -> &mut Self
     where
-        Move: Display,
+        M: Display,
     {
         self.try_apply_move_mut(mov)
             .unwrap_or_else(|error| panic!("{error}"))
@@ -132,9 +132,9 @@ pub trait ApplyMove<Move: Copy> {
     ///
     /// Panics whenever [`try_apply_move`](Self::try_apply_move) would fail.
     #[must_use]
-    fn apply_move(&self, mov: Move) -> Self
+    fn apply_move(&self, mov: Move<M>) -> Self
     where
-        Move: Display,
+        M: Display,
         Self: Clone,
     {
         self.try_apply_move(mov)
@@ -148,8 +148,8 @@ pub trait ApplyMove<Move: Copy> {
     /// Panics whenever [`try_apply_alg_mut`](Self::try_apply_alg_mut) would fail.
     fn apply_alg_mut<Alg>(&mut self, alg: Alg) -> &mut Self
     where
-        Alg: IntoIterator<Item: Borrow<Move>>,
-        Move: Display,
+        Alg: IntoIterator<Item: Borrow<Move<M>>>,
+        M: Display,
     {
         self.try_apply_alg_mut(alg)
             .unwrap_or_else(|error| panic!("{error}"))
@@ -163,8 +163,8 @@ pub trait ApplyMove<Move: Copy> {
     #[must_use]
     fn apply_alg<Alg>(&self, alg: Alg) -> Self
     where
-        Alg: IntoIterator<Item: Borrow<Move>>,
-        Move: Display,
+        Alg: IntoIterator<Item: Borrow<Move<M>>>,
+        M: Display,
         Self: Clone,
     {
         self.try_apply_alg(alg)
@@ -179,8 +179,8 @@ pub trait ApplyMove<Move: Copy> {
     #[must_use]
     fn from_alg<Alg>(alg: Alg) -> Self
     where
-        Alg: IntoIterator<Item: Borrow<Move>>,
-        Move: Display,
+        Alg: IntoIterator<Item: Borrow<Move<M>>>,
+        M: Display,
         Self: Default,
     {
         Self::try_from_alg(alg).unwrap_or_else(|error| panic!("{error}"))

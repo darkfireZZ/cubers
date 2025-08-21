@@ -1,6 +1,6 @@
 use crate::{
     rubiks2x2x2::{self, Rubiks2x2x2},
-    rubiksNxNxN::{Alg, Move},
+    rubiksNxNxN::{Alg, Move, moves},
 };
 
 mod distance_table;
@@ -14,15 +14,15 @@ const NUM_PERMUTATIONS: usize = 5040;
 const NUM_MOVES: usize = 9;
 
 const MOVES: [Move; NUM_MOVES] = [
-    Move::U1,
-    Move::U2,
-    Move::U3,
-    Move::R1,
-    Move::R2,
-    Move::R3,
-    Move::F1,
-    Move::F2,
-    Move::F3,
+    moves::U1,
+    moves::U2,
+    moves::U3,
+    moves::R1,
+    moves::R2,
+    moves::R3,
+    moves::F1,
+    moves::F2,
+    moves::F3,
 ];
 
 /// 2x2x2 Rubik's Cube optimal solver.
@@ -89,7 +89,7 @@ impl OptimalSolver {
 
 #[cfg(test)]
 mod tests {
-    use {super::*, crate::ApplyMove, std::str::FromStr};
+    use {super::*, crate::alg::ApplyMove, std::str::FromStr};
 
     #[cfg(feature = "rand")]
     use {
@@ -109,15 +109,15 @@ mod tests {
     #[test]
     fn solve_single_moves() {
         let single_moves = [
-            Move::U1,
-            Move::U2,
-            Move::U3,
-            Move::R1,
-            Move::R2,
-            Move::R3,
-            Move::F1,
-            Move::F2,
-            Move::F3,
+            moves::U1,
+            moves::U2,
+            moves::U3,
+            moves::R1,
+            moves::R2,
+            moves::R3,
+            moves::F1,
+            moves::F2,
+            moves::F3,
         ];
         let solver = OptimalSolver::new();
         for mov in single_moves {

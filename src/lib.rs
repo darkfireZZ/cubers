@@ -16,11 +16,7 @@
 
 // ======= public types ======= //
 
-mod apply_move;
-pub use apply_move::ApplyMove;
-
-mod invalid_move;
-pub use invalid_move::InvalidMove;
+pub mod alg;
 
 // ======= submodules ======= //
 

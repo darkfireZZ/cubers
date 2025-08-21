@@ -51,7 +51,7 @@ impl Phase2Indices {
 /// # fn main() -> std::io::Result<()> {
 /// use {
 ///     cubers::{
-///         ApplyMove,
+///         alg::ApplyMove,
 ///         rubiksNxNxN::Alg,
 ///         rubiks3x3x3::{Rubiks3x3x3, TwoPhaseSolver},
 ///     },
@@ -753,7 +753,7 @@ impl TwoPhaseSolver {
 mod tests {
     use {
         super::*,
-        crate::{ApplyMove, rubiksNxNxN::Alg},
+        crate::{alg::ApplyMove, rubiksNxNxN::Alg},
         std::sync::LazyLock,
     };
 

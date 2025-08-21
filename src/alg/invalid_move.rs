@@ -1,4 +1,7 @@
-use std::fmt::{self, Debug, Display, Formatter};
+use {
+    crate::alg::{Move, MoveKind},
+    std::fmt::{self, Debug, Display, Formatter},
+};
 
 /// Represents an invalid move for a puzzle.
 ///
@@ -6,19 +9,19 @@ use std::fmt::{self, Debug, Display, Formatter};
 /// It is generic over the move type, allowing it to be reused across different puzzles and move
 /// representations.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
-pub struct InvalidMove<M> {
-    mov: M,
+pub struct InvalidMove<M: MoveKind> {
+    mov: Move<M>,
     reason: &'static str,
 }
 
-impl<M: Copy> InvalidMove<M> {
+impl<M: MoveKind> InvalidMove<M> {
     /// Create a new [`InvalidMove`].
-    pub fn new(mov: M, reason: &'static str) -> Self {
+    pub fn new(mov: Move<M>, reason: &'static str) -> Self {
         Self { mov, reason }
     }
 
     /// Get the move that failed.
-    pub fn mov(&self) -> M {
+    pub fn mov(&self) -> Move<M> {
         self.mov
     }
 
@@ -28,10 +31,10 @@ impl<M: Copy> InvalidMove<M> {
     }
 }
 
-impl<M: Display> Display for InvalidMove<M> {
+impl<M: Display + MoveKind> Display for InvalidMove<M> {
     fn fmt(&self, f: &mut Formatter) -> fmt::Result {
         write!(f, "invalid move: {} ({})", &self.mov, self.reason)
     }
 }
 
-impl<M: Debug + Display> std::error::Error for InvalidMove<M> {}
+impl<M: Debug + Display + MoveKind> std::error::Error for InvalidMove<M> {}

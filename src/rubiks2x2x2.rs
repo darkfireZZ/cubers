@@ -107,7 +107,7 @@ impl Rubiks2x2x2 {
     ///
     /// An [`Alg`](crate::rubiksNxNxN::Alg) that does not change the cube:
     /// ```
-    /// # use cubers::{rubiksNxNxN::Alg, ApplyMove, rubiks2x2x2::Rubiks2x2x2};
+    /// # use cubers::{rubiksNxNxN::Alg, alg::ApplyMove, rubiks2x2x2::Rubiks2x2x2};
     /// let alg: Alg = "R2 U2 R2 L2 D2 L2".parse().unwrap();
     /// assert_eq!(Rubiks2x2x2::from_alg(alg), Rubiks2x2x2::IDENTITY);
     /// ```
@@ -129,7 +129,7 @@ impl Rubiks2x2x2 {
     /// # Examples
     ///
     /// ```
-    /// # use cubers::{rubiksNxNxN::{Alg, Move}, ApplyMove, rubiks2x2x2::Rubiks2x2x2};
+    /// # use cubers::{rubiksNxNxN::{self, Alg}, alg::ApplyMove, rubiks2x2x2::Rubiks2x2x2};
     /// // The identity is solved.
     /// assert!(Rubiks2x2x2::IDENTITY.is_solved());
     ///
@@ -139,7 +139,7 @@ impl Rubiks2x2x2 {
     /// assert!(rot_cube.is_solved());
     ///
     /// // But if we apply a move, the cube is not solved anymore.
-    /// let mov_cube = Rubiks2x2x2::new().apply_move(Move::F3);
+    /// let mov_cube = Rubiks2x2x2::new().apply_move(rubiksNxNxN::moves::F3);
     /// assert!(!mov_cube.is_solved());
     /// ```
     #[must_use]
@@ -152,7 +152,7 @@ impl Rubiks2x2x2 {
     /// # Examples
     ///
     /// ```
-    /// # use cubers::{rubiksNxNxN::Alg, ApplyMove, rubiks2x2x2::Rubiks2x2x2};
+    /// # use cubers::{rubiksNxNxN::Alg, alg::ApplyMove, rubiks2x2x2::Rubiks2x2x2};
     /// // The inverse of the identity is the identity.
     /// assert_eq!(Rubiks2x2x2::IDENTITY.inverse(), Rubiks2x2x2::IDENTITY);
     ///
@@ -225,7 +225,7 @@ impl Rubiks2x2x2 {
     /// # Examples
     ///
     /// ```
-    /// # use cubers::{rubiksNxNxN::Alg, ApplyMove, rubiks2x2x2::Rubiks2x2x2};
+    /// # use cubers::{rubiksNxNxN::Alg, alg::ApplyMove, rubiks2x2x2::Rubiks2x2x2};
     /// assert_eq!(
     ///     Rubiks2x2x2::from_alg("R' F R F'".parse::<Alg>().unwrap()),
     ///     Rubiks2x2x2::from_facelet_string("UFBRDURRRFFUDFDDLULLLBBB").unwrap(),
@@ -288,7 +288,7 @@ impl Rubiks2x2x2 {
     /// # Examples
     ///
     /// ```
-    /// # use cubers::{rubiksNxNxN::Alg, ApplyMove, rubiks2x2x2::Rubiks2x2x2};
+    /// # use cubers::{rubiksNxNxN::Alg, alg::ApplyMove, rubiks2x2x2::Rubiks2x2x2};
     /// let sledgehammer = Rubiks2x2x2::from_alg("R' F R F'".parse::<Alg>().unwrap());
     /// assert_eq!(
     ///     sledgehammer.to_facelet_string(),
@@ -343,7 +343,7 @@ impl Rubiks2x2x2 {
     /// # Examples
     ///
     /// ```
-    /// use cubers::{rubiksNxNxN::Alg, ApplyMove, rubiks2x2x2::Rubiks2x2x2};
+    /// use cubers::{rubiksNxNxN::Alg, alg::ApplyMove, rubiks2x2x2::Rubiks2x2x2};
     ///
     /// // Set up a cube that can be solved using F' U' R'.
     /// let scramble = "x2 y R U F".parse::<Alg>().unwrap();
@@ -481,8 +481,8 @@ mod tests {
     use {
         super::*,
         crate::{
-            ApplyMove,
-            rubiksNxNxN::{Alg, Move},
+            alg::ApplyMove,
+            rubiksNxNxN::{Alg, moves},
         },
         std::str::FromStr,
     };
@@ -494,34 +494,34 @@ mod tests {
     fn move_inverse_move() {
         let moves = [
             /* face turns */
-            Move::U1,
-            Move::U2,
-            Move::U3,
-            Move::R1,
-            Move::R2,
-            Move::R3,
-            Move::F1,
-            Move::F2,
-            Move::F3,
-            Move::L1,
-            Move::L2,
-            Move::L3,
-            Move::D1,
-            Move::D2,
-            Move::D3,
-            Move::B1,
-            Move::B2,
-            Move::B3,
+            moves::U1,
+            moves::U2,
+            moves::U3,
+            moves::R1,
+            moves::R2,
+            moves::R3,
+            moves::F1,
+            moves::F2,
+            moves::F3,
+            moves::D1,
+            moves::D2,
+            moves::D3,
+            moves::L1,
+            moves::L2,
+            moves::L3,
+            moves::B1,
+            moves::B2,
+            moves::B3,
             /* rotations */
-            Move::X1,
-            Move::X2,
-            Move::X3,
-            Move::Y1,
-            Move::Y2,
-            Move::Y3,
-            Move::Z1,
-            Move::Z2,
-            Move::Z3,
+            moves::X1,
+            moves::X2,
+            moves::X3,
+            moves::Y1,
+            moves::Y2,
+            moves::Y3,
+            moves::Z1,
+            moves::Z2,
+            moves::Z3,
         ];
 
         for mov in moves {

@@ -5,8 +5,9 @@
 
 use {
     crate::{
+        alg::ParseMoveError,
         groups::CubeSymmetry,
-        rubiksNxNxN::{Move, ParseMoveError},
+        rubiksNxNxN::{self, Move, MoveKind},
     },
     std::{
         error::Error,
@@ -34,7 +35,7 @@ use {
 ///
 /// And of course, we can also apply algs to puzzles:
 /// ```
-/// use cubers::{rubiksNxNxN::Alg, ApplyMove, rubiks2x2x2::Rubiks2x2x2};
+/// use cubers::{rubiksNxNxN::Alg, alg::ApplyMove, rubiks2x2x2::Rubiks2x2x2};
 /// let alg = "R F U' R2 U F' R U F2 R2".parse::<Alg>().expect("valid alg");
 /// let cube_in_a_cube = Rubiks2x2x2::from_alg(alg);
 /// ```
@@ -50,8 +51,8 @@ impl Alg {
     ///
     /// The following are equivalent:
     /// ```
-    /// # use {cubers::rubiksNxNxN::{Alg, Move}, std::str::FromStr};
-    /// let sexy0 = Alg::from_moves([Move::R1, Move::U1, Move::R3, Move::U3]);
+    /// # use {cubers::rubiksNxNxN::{Alg, moves}, std::str::FromStr};
+    /// let sexy0 = Alg::from_moves([moves::R1, moves::U1, moves::R3, moves::U3]);
     /// let sexy1 = Alg::from_str("R U R' U'").unwrap();
     /// ```
     pub fn from_moves<I: IntoIterator<Item = Move>>(moves: I) -> Self {
@@ -113,7 +114,7 @@ impl Alg {
     /// ```
     pub fn symmetry_conjugate(&mut self, sym: CubeSymmetry) {
         for mov in &mut self.moves {
-            *mov = mov.symmetry_conjugate(sym);
+            *mov = rubiksNxNxN::symmetry_conjugate_move(*mov, sym);
         }
     }
 
@@ -166,9 +167,9 @@ impl FromStr for Alg {
 }
 
 /// Indicates a failure to parse an [`Alg`] from a string.
-#[derive(Debug, Clone)]
+#[derive(Clone, Debug)]
 pub struct ParseAlgError {
-    inner: ParseMoveError,
+    inner: ParseMoveError<MoveKind>,
 }
 
 impl Display for ParseAlgError {
