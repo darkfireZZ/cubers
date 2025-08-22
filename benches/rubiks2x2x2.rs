@@ -1,7 +1,7 @@
 use {
     criterion::{Criterion, criterion_group},
     cubers::{
-        alg::{ApplyMove, Move},
+        alg::ApplyMove,
         rubiks2x2x2::{OptimalSolver, Rubiks2x2x2},
         rubiksNxNxN::moves,
     },

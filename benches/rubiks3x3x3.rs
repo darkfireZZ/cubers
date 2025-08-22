@@ -4,7 +4,7 @@ use {
         measurement::{Measurement, ValueFormatter},
     },
     cubers::{
-        alg::{ApplyMove, Move},
+        alg::ApplyMove,
         rubiks3x3x3::{
             Rubiks3x3x3, TwoPhaseSolver,
             two_phase::{MoveTable, Phase1PatternDatabase, Phase2PatternDatabase},
