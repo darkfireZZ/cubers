@@ -1,0 +1,22 @@
+#!/bin/sh
+
+# This script performs a comprehensive set of Rust quality checks, including linting, formatting,
+# documentation verification, and running all tests. It can be used as a git pre-commit hook and as
+# a general-purpose tool to ensure code quality.
+
+set -e
+
+error() {
+    RED_BOLD='\033[1;31m'
+    RESET='\033[0m'
+    printf "${RED_BOLD}Error: $*${RESET}\n" >&2
+    return 1
+}
+
+cargo clippy --all-features --all-targets -- --deny warnings || error 'clippy failed'
+cargo fmt --check || error 'incorrect formatting'
+# Verify docs can be built without warnings
+RUSTDOCFLAGS="-D warnings" cargo doc || error 'errors in docs'
+# Do the expensive tests at the end
+cargo test --all-features || error 'tests failed'
+
