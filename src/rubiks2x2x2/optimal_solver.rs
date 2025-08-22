@@ -1,6 +1,6 @@
 use crate::{
     rubiks2x2x2::{self, Rubiks2x2x2},
-    rubiksNxNxN::{Alg, Move, moves},
+    rubiksNxNxN::{Move, moves},
 };
 
 mod distance_table;
@@ -50,7 +50,7 @@ impl OptimalSolver {
     /// Find an [`Alg`] that solves the given [`Rubiks2x2x2`] in the least number of moves
     /// possible (measured in the half turn metric).
     #[must_use]
-    pub fn solve(&self, cube: &Rubiks2x2x2) -> Alg {
+    pub fn solve(&self, cube: &Rubiks2x2x2) -> Vec<Move> {
         let cube = cube.to_fixed_isomorphic();
 
         let mut orientation = move_table::orientation_to_index(&cube);
@@ -78,18 +78,21 @@ impl OptimalSolver {
                 }
             }
         }
-        Alg::from_moves(
-            solution
-                .into_iter()
-                .take(distance)
-                .map(|mov| MOVES[mov as usize]),
-        )
+
+        solution
+            .into_iter()
+            .take(distance)
+            .map(|mov| MOVES[mov as usize])
+            .collect()
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use {super::*, crate::alg::ApplyMove, std::str::FromStr};
+    use {
+        super::*,
+        crate::{alg::ApplyMove, rubiksNxNxN::Alg},
+    };
 
     #[cfg(feature = "rand")]
     use {
@@ -103,7 +106,7 @@ mod tests {
     fn solve_identity() {
         let solver = OptimalSolver::new();
         let identity_solution = solver.solve(&Rubiks2x2x2::IDENTITY);
-        assert_eq!(identity_solution.into_iter().count(), 0);
+        assert_eq!(identity_solution.len(), 0);
     }
 
     #[test]
@@ -122,8 +125,8 @@ mod tests {
         let solver = OptimalSolver::new();
         for mov in single_moves {
             let cube = Rubiks2x2x2::new().apply_move(mov);
-            let solution_moves = solver.solve(&cube).into_iter().collect::<Vec<_>>();
-            assert_eq!(&solution_moves, &[mov.inverse()]);
+            let solution_moves = solver.solve(&cube);
+            assert_eq!(solution_moves.as_slice(), &[mov.inverse()]);
         }
     }
 
@@ -132,11 +135,15 @@ mod tests {
         // At the time I wrote this test (2025-06-25), this was the world record
         // scramble and solution for the 2x2x2 Rubik's Cube.
         let solver = OptimalSolver::new();
-        let scramble = Alg::from_str("U' R' F' R2 U' R' U' F R U R").unwrap();
+        let scramble = "U' R' F' R2 U' R' U' F R U R".parse::<Alg>().unwrap();
         let cube = Rubiks2x2x2::from_alg(scramble);
         let actual = solver.solve(&cube);
-        let expected = Alg::from_str("R F R F").unwrap();
-        assert_eq!(actual, expected);
+        let expected = "R F R F"
+            .parse::<Alg>()
+            .unwrap()
+            .into_iter()
+            .collect::<Vec<_>>();
+        assert_eq!(actual.as_slice(), &expected);
     }
 
     #[test]
@@ -154,12 +161,12 @@ mod tests {
             "U2 F' U R' U' F U2 F R F R'",
         ]
         .into_iter()
-        .map(|alg| Rubiks2x2x2::new().apply_alg(Alg::from_str(alg).unwrap()));
+        .map(|alg| Rubiks2x2x2::new().apply_alg(alg.parse::<Alg>().unwrap()));
 
         for pos in positions {
             let solver = OptimalSolver::new();
             let solution = solver.solve(&pos);
-            assert_eq!(solution.iter().count(), 11);
+            assert_eq!(solution.len(), 11);
         }
     }
 
