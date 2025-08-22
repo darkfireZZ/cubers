@@ -1,4 +1,5 @@
 use crate::{
+    groups::{Orientation, Permutation},
     rubiks2x2x2::{self, Rubiks2x2x2},
     rubiksNxNxN::{Move, moves},
 };
@@ -53,8 +54,8 @@ impl OptimalSolver {
     pub fn solve(&self, cube: &Rubiks2x2x2) -> Vec<Move> {
         let cube = cube.to_fixed_isomorphic();
 
-        let mut orientation = move_table::orientation_to_index(&cube);
-        let mut permutation = move_table::permutation_to_index(&cube);
+        let mut orientation = orientation_to_index(&cube);
+        let mut permutation = permutation_to_index(&cube);
 
         let distance = self.distance_table.distance(orientation, permutation);
         let mut solution = [u8::MAX; rubiks2x2x2::MAX_SOLUTION_LENGTH];
@@ -85,6 +86,37 @@ impl OptimalSolver {
             .map(|mov| MOVES[mov as usize])
             .collect()
     }
+}
+
+// ======= helper functions ======= //
+
+fn orientation_to_index(cube: &Rubiks2x2x2) -> usize {
+    debug_assert!(cube.is_fixed());
+    let mut array = [0; 7];
+    array.copy_from_slice(&cube.orientation.as_array()[0..7]);
+    Orientation::<7, 3>::from_array_unchecked(array).to_index()
+}
+
+fn permutation_to_index(cube: &Rubiks2x2x2) -> usize {
+    debug_assert!(cube.is_fixed());
+    let mut array = [0; 7];
+    array.copy_from_slice(&cube.permutation.as_array()[0..7]);
+    Permutation::from_array_unchecked(array).to_index()
+}
+
+fn orientation_from_index(orientation: usize) -> Orientation<8, 3> {
+    let orientation = Orientation::<7, 3>::from_index(orientation);
+    let mut array = [0; 8];
+    array[0..7].copy_from_slice(orientation.as_array());
+    Orientation::from_array_unchecked(array)
+}
+
+fn permutation_from_index(permutation: usize) -> Permutation<8> {
+    let permutation = Permutation::<7>::from_index(permutation);
+    let mut array = [0; 8];
+    array[0..7].copy_from_slice(permutation.as_array());
+    array[7] = rubiks2x2x2::DLB;
+    Permutation::from_array_unchecked(array)
 }
 
 #[cfg(test)]

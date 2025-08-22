@@ -1,10 +1,7 @@
 use {
-    crate::{
-        groups::{Orientation, Permutation},
-        rubiks2x2x2::{
-            self, Rubiks2x2x2,
-            optimal_solver::{NUM_MOVES, NUM_ORIENTATIONS, NUM_PERMUTATIONS},
-        },
+    crate::rubiks2x2x2::{
+        self, Rubiks2x2x2,
+        optimal_solver::{self, NUM_MOVES, NUM_ORIENTATIONS, NUM_PERMUTATIONS},
     },
     std::sync::Arc,
 };
@@ -42,20 +39,20 @@ impl MoveTable {
         let mut orientation_table = vec![0; NUM_ORIENTATIONS * NUM_MOVES];
         for orientation in 0..NUM_ORIENTATIONS {
             for move_idx in 0..NUM_MOVES {
-                cube.orientation = orientation_from_index(orientation);
+                cube.orientation = optimal_solver::orientation_from_index(orientation);
                 cube *= moves[move_idx];
                 orientation_table[orientation * NUM_MOVES + move_idx] =
-                    orientation_to_index(&cube) as u16;
+                    optimal_solver::orientation_to_index(&cube) as u16;
             }
         }
 
         let mut permutation_table = vec![0; NUM_PERMUTATIONS * NUM_MOVES];
         for permutation in 0..NUM_PERMUTATIONS {
             for move_idx in 0..NUM_MOVES {
-                cube.permutation = permutation_from_index(permutation);
+                cube.permutation = optimal_solver::permutation_from_index(permutation);
                 cube *= moves[move_idx];
                 permutation_table[permutation * NUM_MOVES + move_idx] =
-                    permutation_to_index(&cube) as u16;
+                    optimal_solver::permutation_to_index(&cube) as u16;
             }
         }
 
@@ -76,35 +73,4 @@ impl MoveTable {
         debug_assert!(mov < NUM_MOVES);
         self.permutation_table[permutation * NUM_MOVES + mov] as usize
     }
-}
-
-// TODO: These functions should not live in this module
-
-pub fn orientation_to_index(cube: &Rubiks2x2x2) -> usize {
-    debug_assert!(cube.is_fixed());
-    let mut array = [0; 7];
-    array.copy_from_slice(&cube.orientation.as_array()[0..7]);
-    Orientation::<7, 3>::from_array_unchecked(array).to_index()
-}
-
-pub fn permutation_to_index(cube: &Rubiks2x2x2) -> usize {
-    debug_assert!(cube.is_fixed());
-    let mut array = [0; 7];
-    array.copy_from_slice(&cube.permutation.as_array()[0..7]);
-    Permutation::from_array_unchecked(array).to_index()
-}
-
-pub fn orientation_from_index(orientation: usize) -> Orientation<8, 3> {
-    let orientation = Orientation::<7, 3>::from_index(orientation);
-    let mut array = [0; 8];
-    array[0..7].copy_from_slice(orientation.as_array());
-    Orientation::from_array_unchecked(array)
-}
-
-pub fn permutation_from_index(permutation: usize) -> Permutation<8> {
-    let permutation = Permutation::<7>::from_index(permutation);
-    let mut array = [0; 8];
-    array[0..7].copy_from_slice(permutation.as_array());
-    array[7] = rubiks2x2x2::DLB;
-    Permutation::from_array_unchecked(array)
 }

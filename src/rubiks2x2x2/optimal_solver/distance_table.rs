@@ -150,8 +150,8 @@ impl DistanceTable {
     #[cfg(test)]
     pub fn distance_cube(&self, cube: &crate::rubiks2x2x2::Rubiks2x2x2) -> usize {
         let cube = cube.to_fixed_isomorphic();
-        let orientation = super::move_table::orientation_to_index(&cube);
-        let permutation = super::move_table::permutation_to_index(&cube);
+        let orientation = super::orientation_to_index(&cube);
+        let permutation = super::permutation_to_index(&cube);
         self.distance(orientation, permutation)
     }
 }
