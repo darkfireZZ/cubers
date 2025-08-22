@@ -763,7 +763,6 @@ mod tests {
         rand_chacha::ChaCha8Rng,
     };
 
-    // TODO: Use regular initialization for TwoPhaseSolver once implemented
     pub static SOLVER_INSTANCE: LazyLock<TwoPhaseSolver> = LazyLock::new(|| TwoPhaseSolver {
         move_table: MoveTable::new(),
         phase_1_pattern_db: two_phase::phase_1_pattern_database::tests::INSTANCE.clone(),
