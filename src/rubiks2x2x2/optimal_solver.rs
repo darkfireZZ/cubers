@@ -92,6 +92,7 @@ mod tests {
     use {
         super::*,
         crate::{alg::ApplyMove, rubiksNxNxN::Alg},
+        std::sync::LazyLock,
     };
 
     #[cfg(feature = "rand")]
@@ -100,11 +101,11 @@ mod tests {
         rand_chacha::ChaCha8Rng,
     };
 
-    // TODO: Use a LazyLock for a static OptimalSolver
+    pub static SOLVER_INSTANCE: LazyLock<OptimalSolver> = LazyLock::new(|| OptimalSolver::new());
 
     #[test]
     fn solve_identity() {
-        let solver = OptimalSolver::new();
+        let solver = SOLVER_INSTANCE.clone();
         let identity_solution = solver.solve(&Rubiks2x2x2::IDENTITY);
         assert_eq!(identity_solution.len(), 0);
     }
@@ -122,7 +123,7 @@ mod tests {
             moves::F2,
             moves::F3,
         ];
-        let solver = OptimalSolver::new();
+        let solver = SOLVER_INSTANCE.clone();
         for mov in single_moves {
             let cube = Rubiks2x2x2::new().apply_move(mov);
             let solution_moves = solver.solve(&cube);
@@ -134,7 +135,7 @@ mod tests {
     fn solve_zajder_world_record() {
         // At the time I wrote this test (2025-06-25), this was the world record
         // scramble and solution for the 2x2x2 Rubik's Cube.
-        let solver = OptimalSolver::new();
+        let solver = SOLVER_INSTANCE.clone();
         let scramble = "U' R' F' R2 U' R' U' F R U R".parse::<Alg>().unwrap();
         let cube = Rubiks2x2x2::from_alg(scramble);
         let actual = solver.solve(&cube);
@@ -148,6 +149,8 @@ mod tests {
 
     #[test]
     fn solve_11_move_state() {
+        let solver = SOLVER_INSTANCE.clone();
+
         let positions = [
             "R U' R2 U' F' R' U F2 R U' F",
             "R U2 R' U' F U2 R' F' R U' F2",
@@ -164,7 +167,6 @@ mod tests {
         .map(|alg| Rubiks2x2x2::new().apply_alg(alg.parse::<Alg>().unwrap()));
 
         for pos in positions {
-            let solver = OptimalSolver::new();
             let solution = solver.solve(&pos);
             assert_eq!(solution.len(), 11);
         }
@@ -174,7 +176,7 @@ mod tests {
     #[test]
     fn solve_random() {
         let count = 10000;
-        let solver = OptimalSolver::new();
+        let solver = SOLVER_INSTANCE.clone();
         let mut rng = ChaCha8Rng::seed_from_u64(55);
         for _ in 0..count {
             let cube = rng.random();
