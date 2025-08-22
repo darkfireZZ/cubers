@@ -1,3 +1,5 @@
+#![allow(clippy::inconsistent_digit_grouping)]
+
 use criterion::criterion_main;
 
 mod rubiks2x2x2;

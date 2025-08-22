@@ -1,8 +1,9 @@
 #![doc = include_str!("../README.md")]
 #![warn(missing_docs)]
 // Disable some default clippy lints
-#![allow(clippy::needless_range_loop, reason = "I don't like this lint")]
-#![allow(clippy::op_ref, reason = "Generates a bunch of false positives")]
+#![expect(clippy::needless_range_loop, reason = "I don't like this lint")]
+#![expect(clippy::op_ref, reason = "Generates a bunch of false positives")]
+#![allow(clippy::inconsistent_digit_grouping, reason = "Many false positives in cfg(test)")]
 // Enable clippy::pedantic lints, but disable some that are too aggressive
 #![warn(clippy::pedantic)]
 #![allow(

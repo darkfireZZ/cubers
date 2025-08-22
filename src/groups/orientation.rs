@@ -326,9 +326,9 @@ impl<const N: usize, const P: u8> Distribution<Orientation<N, P>> for StandardUn
         let mut sum: u64 = 0;
         for (idx, sample) in distr.sample_iter(rng).take(N - 1).enumerate() {
             array[idx] = sample;
-            sum += sample as u64;
+            sum += u64::from(sample);
         }
-        let sum_mod = (sum % (P as u64)) as u8;
+        let sum_mod = (sum % u64::from(P)) as u8;
         array[N - 1] = if sum_mod == 0 { sum_mod } else { P - sum_mod };
         Orientation::from_array_unchecked(array)
     }

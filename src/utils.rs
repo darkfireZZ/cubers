@@ -74,7 +74,7 @@ mod tests {
     }
 
     #[test]
-    #[should_panic]
+    #[should_panic(expected = "n out of range")]
     fn factorial_panicks() {
         factorial(FACTORIAL_MAX_N + 1);
     }

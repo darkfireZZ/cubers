@@ -286,14 +286,14 @@ pub(crate) mod tests {
 
     #[test]
     fn distribution() {
-        let pattern_db = &INSTANCE;
-
         // Data taken from https://kociemba.org/math/distribution.htm
         // Accessed 2025-08-06
         const EXPECTED_DISTRIBUTION: [usize; two_phase::MAX_PHASE_2_LENGTH + 1] = [
-            1, 3, 10, 52, 285, 1318, 5671, 26502, 115467, 470846, 1853056, 6535823, 18349792,
-            32843350, 34118883, 15974563, 1290346, 19777, 15,
+            1, 3, 10, 52, 285, 1318, 5671, 26_502, 115_467, 470_846, 1_853_056, 6_535_823, 18_349_792,
+            32_843_350, 34_118_883, 15_974_563, 1_290_346, 19_777, 15,
         ];
+
+        let pattern_db = &INSTANCE;
 
         let expected_out_of_distr: usize = EXPECTED_DISTRIBUTION
             .iter()

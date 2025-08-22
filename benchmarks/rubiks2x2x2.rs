@@ -52,7 +52,7 @@ pub fn random_face_moves(c: &mut Criterion) {
 
 pub fn distance_table_solver_new(c: &mut Criterion) {
     c.bench_function("rubiks2x2x2::OptimalSolver::new", |b| {
-        b.iter(|| OptimalSolver::new())
+        b.iter(OptimalSolver::new)
     });
 }
 
@@ -63,7 +63,7 @@ pub fn distance_table_solver_fixed(c: &mut Criterion) {
             let cubes = ChaCha8Rng::seed_from_u64(2025_06_29_22_53)
                 .random_iter()
                 .take(count as usize)
-                .map(|cube: Rubiks2x2x2| Rubiks2x2x2::from(cube.to_fixed_isomorphic()))
+                .map(|cube: Rubiks2x2x2| cube.to_fixed_isomorphic())
                 .collect::<Vec<_>>();
             let before = Instant::now();
             for cube in black_box(cubes) {

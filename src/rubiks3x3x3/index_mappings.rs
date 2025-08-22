@@ -325,7 +325,7 @@ mod tests {
                 edges.set_e_edge_permutation_index(idx);
                 let perm = edges.permutation.as_array();
                 for edge in E_EDGES {
-                    assert!(perm[FR..=BR].iter().find(|elem| **elem == edge).is_some());
+                    assert!(perm[FR..=BR].contains(&edge));
                 }
             }
         }
@@ -463,7 +463,7 @@ mod tests {
                 edges.set_ud_edge_permutation_index(idx);
                 let perm = edges.permutation.as_array();
                 for edge in edges::E_EDGES {
-                    assert!(perm[FR..=BR].iter().find(|elem| **elem == edge).is_some());
+                    assert!(perm[FR..=BR].contains(&edge));
                 }
             }
         }

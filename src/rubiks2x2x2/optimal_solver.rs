@@ -133,7 +133,7 @@ mod tests {
         rand_chacha::ChaCha8Rng,
     };
 
-    pub static SOLVER_INSTANCE: LazyLock<OptimalSolver> = LazyLock::new(|| OptimalSolver::new());
+    pub static SOLVER_INSTANCE: LazyLock<OptimalSolver> = LazyLock::new(OptimalSolver::new);
 
     #[test]
     fn solve_identity() {

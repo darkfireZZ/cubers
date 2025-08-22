@@ -345,13 +345,13 @@ pub(crate) mod tests {
 
     #[test]
     fn distribution() {
-        let pattern_db = &INSTANCE;
-
         // Data taken from https://kociemba.org/math/distribution.htm
         // Accessed 2025-08-06
         const EXPECTED_DISTRIBUTION: [usize; two_phase::MAX_PHASE_1_LENGTH + 1] = [
-            1, 1, 5, 44, 487, 5841, 68364, 776568, 7950748, 52098876, 76236234, 3771112, 129,
+            1, 1, 5, 44, 487, 5841, 68_364, 776_568, 7_950_748, 52_098_876, 76_236_234, 3_771_112, 129,
         ];
+
+        let pattern_db = &INSTANCE;
 
         let mut actual_distribution = [0; two_phase::MAX_PHASE_1_LENGTH + 1];
         for idx in 0..Phase1PatternDatabase::COUNT {

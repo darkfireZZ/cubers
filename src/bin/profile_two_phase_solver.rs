@@ -16,6 +16,7 @@ fn main() {
     solver.disable_timeout();
     solver.set_max_solution_length(19);
 
+    #[expect(clippy::inconsistent_digit_grouping)]
     let mut rng = ChaCha8Rng::seed_from_u64(2025_08_13_11_56);
     for _ in 0..REPS {
         let cube = rng.random();

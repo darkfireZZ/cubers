@@ -14,10 +14,10 @@ use {
     rand::{Rng, SeedableRng, distr::Uniform},
     rand_chacha::ChaCha8Rng,
     std::{
-        cell::LazyCell,
         fs::{self, File},
         hint::black_box,
         io::{self, BufReader, BufWriter},
+        sync::LazyLock,
         time::{Duration, Instant},
     },
 };
@@ -85,7 +85,7 @@ impl ValueFormatter for MovesFormatter {
 /// Each of the configuration takes at least 20 moves to solve (in half turn metric).
 /// The file with the scrambles was obtained from <https://cube20.org/distance20s/>, a website by
 /// Tomas Rokicki, Herbert Kociemba, Morley Davidson and John Dethridge.
-const HARD_CONFIGURATIONS_STR: &'static str = include_str!("hard_configurations_1000.txt");
+const HARD_CONFIGURATIONS_STR: &str = include_str!("hard_configurations_1000.txt");
 
 fn get_hard_3x3x3_configurations() -> Vec<Rubiks3x3x3> {
     HARD_CONFIGURATIONS_STR
@@ -176,11 +176,11 @@ fn init_two_phase_solver() -> io::Result<TwoPhaseSolver> {
     }
 }
 
-const SOLVER: LazyCell<TwoPhaseSolver> = LazyCell::new(|| init_two_phase_solver().unwrap());
+static SOLVER: LazyLock<TwoPhaseSolver> = LazyLock::new(|| init_two_phase_solver().unwrap());
 
 pub fn move_table_new(c: &mut Criterion) {
     c.bench_function("rubiks3x3x3::two_phase::MoveTable::new", |b| {
-        b.iter(|| MoveTable::new())
+        b.iter(MoveTable::new)
     });
 }
 
