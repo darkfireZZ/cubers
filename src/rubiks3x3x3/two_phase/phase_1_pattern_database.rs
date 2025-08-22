@@ -268,13 +268,13 @@ impl Phase1PatternDatabase {
         Ok(())
     }
 
-    #[allow(clippy::unnecessary_cast)]
+    #[allow(clippy::allow_attributes, clippy::unnecessary_cast)]
     fn get_distance(table: &[UintPacked], idx: usize) -> usize {
         debug_assert!(idx < Self::COUNT);
         ((table[idx / ENTRIES_PER_INT] >> ((idx % ENTRIES_PER_INT) * 4)) & 0b1111) as usize
     }
 
-    #[allow(clippy::unnecessary_cast)]
+    #[allow(clippy::allow_attributes, clippy::unnecessary_cast)]
     fn set_distance(table: &mut [UintPacked], idx: usize, value: usize) {
         debug_assert!(idx < Self::COUNT);
         debug_assert!(value <= two_phase::MAX_PHASE_1_LENGTH);

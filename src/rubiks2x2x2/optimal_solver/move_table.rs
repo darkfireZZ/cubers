@@ -18,8 +18,6 @@ pub struct MoveTable {
 
 impl MoveTable {
     /// Create a new [`MoveTable`].
-    #[allow(clippy::missing_panics_doc, reason = "never panics")]
-    #[allow(clippy::new_without_default)]
     #[must_use]
     pub fn new() -> Self {
         let moves = [

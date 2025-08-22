@@ -363,7 +363,7 @@ impl Rubiks2x2x2 {
     /// // ... and observe that fixing the cube is the same as removing the prior rotations.
     /// assert_eq!(cube_no_rot, fixed);
     /// ```
-    #[allow(clippy::missing_panics_doc, reason = "never panics")]
+    #[expect(clippy::missing_panics_doc, reason = "never panics")]
     #[must_use]
     // FIXME: This function is very slow and unoptimized
     pub fn to_fixed_isomorphic(&self) -> Self {

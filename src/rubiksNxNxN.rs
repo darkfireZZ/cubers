@@ -178,7 +178,6 @@ pub fn symmetry_conjugate_move(mov: Move, sym: CubeSymmetry) -> Move {
                 CubeSymmetry::Z2,
                 CubeSymmetry::Z3,
             ];
-            #[allow(clippy::cast_sign_loss)]
             let turns_idx = mov.turns().rem_euclid(4) as usize - 1;
             let rot_sym = CUBE_SYM_FROM_ROT[(axis as usize) * 3 + turns_idx];
             let res_sym = sym.inverse() * rot_sym * sym;
@@ -196,7 +195,6 @@ pub fn symmetry_conjugate_move(mov: Move, sym: CubeSymmetry) -> Move {
                 CubeSymmetry::Z2, /* S2 */
                 CubeSymmetry::Z3, /* S3 */
             ];
-            #[allow(clippy::cast_sign_loss)]
             let turns_idx = mov.turns().rem_euclid(4) as usize - 1;
             let rot_sym = CUBE_SYM_FROM_SLICE[(slice as usize) * 3 + turns_idx];
             let res_sym = sym.inverse() * rot_sym * sym;

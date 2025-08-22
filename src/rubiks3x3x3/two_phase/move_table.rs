@@ -50,7 +50,7 @@ impl MoveTable {
         two_phase::NUM_CORNER_PERMUTATIONS * two_phase::NUM_MOVES_PHASE_1;
 
     /// Create a new [`MoveTable`].
-    #[allow(clippy::new_without_default)]
+    #[expect(clippy::new_without_default)]
     #[must_use]
     pub fn new() -> Self {
         let mut corners = Corners::IDENTITY;

@@ -507,7 +507,7 @@ impl TwoPhaseSolver {
     }
 
     // TODO: This function shouldn't need distance as argument
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments)]
     fn search_phase_1(
         &self,
         phase_2_indices: &Phase2Indices,
@@ -671,7 +671,6 @@ impl TwoPhaseSolver {
         Phase1Result::Continue
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn search_phase_2(
         &self,
         solution: &mut [u8],

@@ -125,7 +125,7 @@ impl Alg {
     }
 
     /// Returns the number of moves in the [`Alg`].
-    #[allow(
+    #[expect(
         clippy::len_without_is_empty,
         reason = "is_empty is not very useful for an alg"
     )]

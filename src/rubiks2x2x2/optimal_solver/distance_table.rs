@@ -28,7 +28,6 @@ impl DistanceTable {
     const BREADTH_FIRST_INIT_DEPTH: u8 = 9;
 
     /// Create a new [`DistanceTable`].
-    #[allow(clippy::missing_panics_doc, reason = "never panics")]
     #[must_use]
     pub fn new(move_table: &MoveTable) -> Self {
         // Initialization is split into three phases as a performance optimization.

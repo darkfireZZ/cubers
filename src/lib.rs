@@ -17,6 +17,8 @@
     clippy::struct_field_names,
     clippy::too_many_lines
 )]
+// Enable some additional useful lints
+#![warn(clippy::allow_attributes)]
 
 // ======= public types ======= //
 
@@ -30,7 +32,7 @@ pub mod rubiks2x2x2;
 
 pub mod rubiks3x3x3;
 
-#[allow(non_snake_case)]
+#[expect(non_snake_case)]
 pub mod rubiksNxNxN;
 
 // This is currently public, because parts of it are used in doc tests.

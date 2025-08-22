@@ -37,7 +37,7 @@ pub struct OptimalSolver {
 impl OptimalSolver {
     /// Create a new [`OptimalSolver`].
     // TODO: Add more documentation
-    #[allow(clippy::new_without_default)]
+    #[expect(clippy::new_without_default)]
     #[must_use]
     pub fn new() -> Self {
         let move_table = MoveTable::new();

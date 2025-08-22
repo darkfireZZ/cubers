@@ -1,4 +1,4 @@
-#![allow(clippy::inconsistent_digit_grouping)]
+#![expect(clippy::inconsistent_digit_grouping)]
 
 use criterion::criterion_main;
 
