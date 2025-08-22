@@ -348,7 +348,8 @@ pub(crate) mod tests {
         // Data taken from https://kociemba.org/math/distribution.htm
         // Accessed 2025-08-06
         const EXPECTED_DISTRIBUTION: [usize; two_phase::MAX_PHASE_1_LENGTH + 1] = [
-            1, 1, 5, 44, 487, 5841, 68_364, 776_568, 7_950_748, 52_098_876, 76_236_234, 3_771_112, 129,
+            1, 1, 5, 44, 487, 5841, 68_364, 776_568, 7_950_748, 52_098_876, 76_236_234, 3_771_112,
+            129,
         ];
 
         let pattern_db = &INSTANCE;
