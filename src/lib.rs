@@ -17,8 +17,20 @@
     clippy::struct_field_names,
     clippy::too_many_lines
 )]
-// Enable some additional useful lints
-#![warn(clippy::allow_attributes)]
+// Enable some additional useful lints from the clippy::restrictions group
+#![warn(
+    clippy::allow_attributes,
+    clippy::assertions_on_result_states,
+    clippy::dbg_macro,
+    clippy::print_stderr,
+    clippy::print_stdout,
+    clippy::pub_without_shorthand,
+    clippy::todo,
+    clippy::undocumented_unsafe_blocks,
+    clippy::unimplemented,
+    clippy::unused_result_ok,
+    clippy::use_debug
+)]
 
 // ======= public types ======= //
 

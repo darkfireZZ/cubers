@@ -580,42 +580,42 @@ mod tests {
 
         #[test]
         fn lowercase_moves_not_supported() {
-            assert!(MoveKind::from_str("u").is_err());
-            assert!(MoveKind::from_str("r").is_err());
-            assert!(MoveKind::from_str("f").is_err());
-            assert!(MoveKind::from_str("d").is_err());
-            assert!(MoveKind::from_str("l").is_err());
-            assert!(MoveKind::from_str("b").is_err());
+            MoveKind::from_str("u").unwrap_err();
+            MoveKind::from_str("r").unwrap_err();
+            MoveKind::from_str("f").unwrap_err();
+            MoveKind::from_str("d").unwrap_err();
+            MoveKind::from_str("l").unwrap_err();
+            MoveKind::from_str("b").unwrap_err();
         }
 
         #[test]
         fn wide_move_max_num_layers() {
-            assert!(MoveKind::from_str("65535Fw").is_ok());
-            assert!(MoveKind::from_str("65536Fw").is_err());
+            MoveKind::from_str("65535Fw").unwrap();
+            MoveKind::from_str("65536Fw").unwrap_err();
         }
 
         #[test]
         fn invalid_wide_move() {
-            assert!(MoveKind::from_str("-1Bw").is_err());
-            assert!(MoveKind::from_str("0Bw").is_err());
-            assert!(MoveKind::from_str("1Lw").is_err());
-            assert!(MoveKind::from_str("65536Uw").is_err());
+            MoveKind::from_str("-1Bw").unwrap_err();
+            MoveKind::from_str("0Bw").unwrap_err();
+            MoveKind::from_str("1Lw").unwrap_err();
+            MoveKind::from_str("65536Uw").unwrap_err();
         }
 
         #[test]
         fn empty_string() {
-            assert!(MoveKind::from_str("").is_err());
+            MoveKind::from_str("").unwrap_err();
         }
 
         #[test]
         fn whitespace() {
-            assert!(MoveKind::from_str(" ").is_err());
-            assert!(MoveKind::from_str("\t").is_err());
-            assert!(MoveKind::from_str("\n").is_err());
+            MoveKind::from_str(" ").unwrap_err();
+            MoveKind::from_str("\t").unwrap_err();
+            MoveKind::from_str("\n").unwrap_err();
 
-            assert!(MoveKind::from_str("R ").is_err());
-            assert!(MoveKind::from_str("D\t").is_err());
-            assert!(MoveKind::from_str("\nB").is_err());
+            MoveKind::from_str("R ").unwrap_err();
+            MoveKind::from_str("D\t").unwrap_err();
+            MoveKind::from_str("\nB").unwrap_err();
         }
     }
 }

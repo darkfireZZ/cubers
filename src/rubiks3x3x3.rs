@@ -416,7 +416,7 @@ mod tests {
             Move::from_str("7Bw2").unwrap(),
         ];
         for mov in moves {
-            assert!(cube.try_apply_move(mov).is_err());
+            cube.try_apply_move(mov).unwrap_err();
         }
     }
 
