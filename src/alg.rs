@@ -1,3 +1,7 @@
+//! Unified interface for moves and sequences of moves ("algs") on different puzzles.
+
+// TODO: Extend module documentation
+
 mod apply_move;
 pub use apply_move::ApplyMove;
 

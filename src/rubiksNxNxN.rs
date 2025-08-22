@@ -8,6 +8,7 @@ use {
     move_kind::{Face, MoveKindInternal},
 };
 
+/// [`Move`](crate::alg::Move) constants for N×N×N cubes.
 pub mod moves;
 
 mod alg;
