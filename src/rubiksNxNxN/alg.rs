@@ -100,7 +100,7 @@ impl Alg {
 
     /// Conjugates this [`Alg`] by a cube symmetry `sym^(-1) * move * sym`.
     ///
-    /// Applies [`Move::symmetry_conjugate`] to each move in the [`Alg`].
+    /// Applies [`rubiksNxNxN::symmetry_conjugate_move`] to each move in the [`Alg`].
     ///
     /// # Examples
     ///

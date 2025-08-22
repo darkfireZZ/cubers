@@ -48,7 +48,7 @@ impl OptimalSolver {
         }
     }
 
-    /// Find an [`Alg`] that solves the given [`Rubiks2x2x2`] in the least number of moves
+    /// Find a sequence of moves that solves the given [`Rubiks2x2x2`] in the least number of moves
     /// possible (measured in the half turn metric).
     #[must_use]
     pub fn solve(&self, cube: &Rubiks2x2x2) -> Vec<Move> {
