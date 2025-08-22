@@ -152,7 +152,7 @@ pub fn random_face_moves(c: &mut Criterion) {
                     .collect::<Vec<_>>();
                 let mut cube = Rubiks3x3x3::new();
                 let before = Instant::now();
-                for mov in moves {
+                for mov in black_box(moves) {
                     cube.apply_move_mut(black_box(mov));
                 }
                 black_box(cube);

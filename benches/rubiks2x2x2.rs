@@ -40,7 +40,7 @@ pub fn random_face_moves(c: &mut Criterion) {
                 .collect::<Vec<_>>();
             let mut cube = Rubiks2x2x2::new();
             let before = Instant::now();
-            for mov in moves {
+            for mov in black_box(moves) {
                 cube.apply_move_mut(black_box(mov));
             }
             black_box(cube);
@@ -66,7 +66,7 @@ pub fn distance_table_solver_fixed(c: &mut Criterion) {
                 .map(|cube: Rubiks2x2x2| Rubiks2x2x2::from(cube.to_fixed_isomorphic()))
                 .collect::<Vec<_>>();
             let before = Instant::now();
-            for cube in cubes {
+            for cube in black_box(cubes) {
                 black_box(solver.solve(black_box(&cube)));
             }
             let after = Instant::now();
@@ -84,7 +84,7 @@ pub fn distance_table_solver_arbitrary(c: &mut Criterion) {
                 .take(count as usize)
                 .collect::<Vec<_>>();
             let before = Instant::now();
-            for cube in cubes {
+            for cube in black_box(cubes) {
                 black_box(solver.solve(black_box(&cube)));
             }
             let after = Instant::now();
