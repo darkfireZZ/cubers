@@ -4,11 +4,12 @@ use {
         measurement::{Measurement, ValueFormatter},
     },
     cubers::{
-        alg::Move,
+        alg::{ApplyMove, Move},
         rubiks3x3x3::{
             Rubiks3x3x3, TwoPhaseSolver,
             two_phase::{MoveTable, Phase1PatternDatabase, Phase2PatternDatabase},
         },
+        rubiksNxNxN::moves,
     },
     rand::{Rng, SeedableRng, distr::Uniform},
     rand_chacha::ChaCha8Rng,
@@ -94,68 +95,72 @@ fn get_hard_3x3x3_configurations() -> Vec<Rubiks3x3x3> {
                 .as_bytes()
                 .chunks(2)
                 .map(|chunk| match (chunk[0], chunk[1]) {
-                    (b'U', b'1') => Move::U1,
-                    (b'U', b'2') => Move::U2,
-                    (b'U', b'3') => Move::U3,
-                    (b'R', b'1') => Move::R1,
-                    (b'R', b'2') => Move::R2,
-                    (b'R', b'3') => Move::R3,
-                    (b'F', b'1') => Move::F1,
-                    (b'F', b'2') => Move::F2,
-                    (b'F', b'3') => Move::F3,
-                    (b'D', b'1') => Move::D1,
-                    (b'D', b'2') => Move::D2,
-                    (b'D', b'3') => Move::D3,
-                    (b'L', b'1') => Move::L1,
-                    (b'L', b'2') => Move::L2,
-                    (b'L', b'3') => Move::L3,
-                    (b'B', b'1') => Move::B1,
-                    (b'B', b'2') => Move::B2,
-                    (b'B', b'3') => Move::B3,
+                    (b'U', b'1') => moves::U1,
+                    (b'U', b'2') => moves::U2,
+                    (b'U', b'3') => moves::U3,
+                    (b'R', b'1') => moves::R1,
+                    (b'R', b'2') => moves::R2,
+                    (b'R', b'3') => moves::R3,
+                    (b'F', b'1') => moves::F1,
+                    (b'F', b'2') => moves::F2,
+                    (b'F', b'3') => moves::F3,
+                    (b'D', b'1') => moves::D1,
+                    (b'D', b'2') => moves::D2,
+                    (b'D', b'3') => moves::D3,
+                    (b'L', b'1') => moves::L1,
+                    (b'L', b'2') => moves::L2,
+                    (b'L', b'3') => moves::L3,
+                    (b'B', b'1') => moves::B1,
+                    (b'B', b'2') => moves::B2,
+                    (b'B', b'3') => moves::B3,
                     _ => unreachable!(),
                 });
-            Rubiks3x3x3::new().apply_alg(alg).unwrap()
+            Rubiks3x3x3::from_alg(alg)
         })
         .collect()
 }
 
 pub fn random_face_moves(c: &mut Criterion) {
     let moves = [
-        Move::U1,
-        Move::U2,
-        Move::U3,
-        Move::R1,
-        Move::R2,
-        Move::R3,
-        Move::F1,
-        Move::F2,
-        Move::F3,
-        Move::D1,
-        Move::D2,
-        Move::D3,
-        Move::L1,
-        Move::L2,
-        Move::L3,
-        Move::B1,
-        Move::B2,
-        Move::B3,
+        moves::U1,
+        moves::U2,
+        moves::U3,
+        moves::R1,
+        moves::R2,
+        moves::R3,
+        moves::F1,
+        moves::F2,
+        moves::F3,
+        moves::D1,
+        moves::D2,
+        moves::D3,
+        moves::L1,
+        moves::L2,
+        moves::L3,
+        moves::B1,
+        moves::B2,
+        moves::B3,
     ];
-    c.bench_function("rubiks3x3x3::Rubiks3x3x3::apply_move (face move)", |b| {
-        b.iter_custom(|count| {
-            let moves = ChaCha8Rng::seed_from_u64(2025_07_27_09_34)
-                .sample_iter(Uniform::new(0, moves.len()).unwrap())
-                .map(|move_idx: usize| moves[move_idx])
-                .take(count as usize)
-                .collect::<Vec<_>>();
-            let mut cube = Rubiks3x3x3::new();
-            let before = Instant::now();
-            for mov in moves {
-                cube = cube.apply_move(black_box(mov)).unwrap();
-            }
-            let after = Instant::now();
-            after - before
-        })
-    });
+    c.bench_function(
+        "rubiks3x3x3::Rubiks3x3x3::apply_move_mut (face move)",
+        |b| {
+            b.iter_custom(|count| {
+                let moves = ChaCha8Rng::seed_from_u64(2025_07_27_09_34)
+                    .sample_iter(Uniform::new(0, moves.len()).unwrap())
+                    .map(|move_idx: usize| moves[move_idx])
+                    .take(count as usize)
+                    .collect::<Vec<_>>();
+                let mut cube = Rubiks3x3x3::new();
+                let before = Instant::now();
+                for mov in moves {
+                    cube.apply_move_mut(black_box(mov));
+                }
+                black_box(cube);
+                let after = Instant::now();
+                after - before
+            })
+        },
+    );
 }
 
 fn init_two_phase_solver() -> io::Result<TwoPhaseSolver> {
