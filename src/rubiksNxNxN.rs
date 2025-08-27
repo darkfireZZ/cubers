@@ -15,7 +15,7 @@ mod alg;
 pub use alg::Alg;
 
 mod move_kind;
-pub use move_kind::{MoveKind, ParseMoveKindError};
+pub use move_kind::MoveKind;
 
 /// Type alias for a move on a general N×N×N cube.
 pub type Move = crate::alg::Move<MoveKind>;

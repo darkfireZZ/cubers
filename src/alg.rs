@@ -9,7 +9,7 @@ mod invalid_move;
 pub use invalid_move::InvalidMove;
 
 mod mov;
-pub use mov::{Move, ParseMoveError};
+pub use mov::Move;
 
 mod move_kind;
 pub use move_kind::MoveKind;

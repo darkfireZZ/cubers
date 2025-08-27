@@ -5,9 +5,8 @@
 
 use {
     crate::{
-        alg::ParseMoveError,
         groups::CubeSymmetry,
-        rubiksNxNxN::{self, Move, MoveKind},
+        rubiksNxNxN::{self, Move},
     },
     std::{
         error::Error,
@@ -161,7 +160,7 @@ impl FromStr for Alg {
             .split_ascii_whitespace()
             .map(str::parse)
             .collect::<Result<Vec<_>, _>>()
-            .map_err(|err| ParseAlgError { inner: err })?;
+            .map_err(|()| ParseAlgError {})?;
         Ok(Self { moves })
     }
 }
@@ -169,12 +168,13 @@ impl FromStr for Alg {
 /// Indicates a failure to parse an [`Alg`] from a string.
 #[derive(Clone, Debug)]
 pub struct ParseAlgError {
-    inner: ParseMoveError<MoveKind>,
+    // TODO: fields
 }
 
 impl Display for ParseAlgError {
     fn fmt(&self, f: &mut Formatter) -> fmt::Result {
-        Display::fmt(&self.inner, f)
+        // TODO: Improve
+        f.write_str("Failed to parse alg")
     }
 }
 

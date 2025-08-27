@@ -14,4 +14,12 @@ pub trait MoveKind: Copy {
     /// assert_eq!(cubers::rubiksNxNxN::MoveKind::ORDER, 4);
     /// ```
     const ORDER: i16;
+
+    /// Parse a [`MoveKind`] from a [`str`]. Used to implement [`Alg`](crate::rubiksNxNxN::Alg)
+    /// parsing.
+    ///
+    /// Consumes the prefix representing the [`MoveKind`] from `s`.
+    /// If the start of `s` is no valid representation of this move kind, the input is not
+    /// modified and [`None`] is returned.
+    fn parse(s: &mut &str) -> Option<Self>;
 }

@@ -2,7 +2,6 @@ use {
     crate::alg::MoveKind,
     std::{
         fmt::{self, Debug, Display, Formatter},
-        num::ParseIntError,
         str::FromStr,
     },
 };
@@ -87,6 +86,43 @@ impl<M: MoveKind> Move<M> {
             },
         }
     }
+
+    fn parse(s: &mut &str) -> Option<Self> {
+        let before = *s;
+
+        let kind = M::parse(s)?;
+        let Some(turns) = Self::parse_turns(s) else {
+            *s = before;
+            return None;
+        };
+
+        Some(Self::new(kind, turns))
+    }
+
+    fn parse_turns(s: &mut &str) -> Option<i16> {
+        let mut pos = 0;
+        let abs_turns;
+        if s.as_bytes().first().is_some_and(u8::is_ascii_digit) {
+            pos = s
+                .bytes()
+                .position(|c| !c.is_ascii_digit())
+                .unwrap_or(s.len());
+            abs_turns = s[..pos].parse().ok()?;
+        } else {
+            abs_turns = 1;
+        }
+
+        let sign = if s.as_bytes().get(pos) == Some(&b'\'') {
+            pos += 1;
+            -1
+        } else {
+            1
+        };
+
+        *s = &s[pos..];
+
+        Some(sign * abs_turns)
+    }
 }
 
 impl<M: Display + MoveKind> Display for Move<M> {
@@ -103,91 +139,12 @@ impl<M: Display + MoveKind> Display for Move<M> {
     }
 }
 
-impl<M: FromStr + MoveKind> FromStr for Move<M> {
-    type Err = ParseMoveError<M>;
+impl<M: MoveKind> FromStr for Move<M> {
+    // TODO: Implement error type
+    type Err = ();
 
     fn from_str(mut s: &str) -> Result<Self, Self::Err> {
-        let len = s.len();
-
-        let sign;
-        if s.ends_with('\'') {
-            s = &s[..len - 1];
-            sign = -1;
-        } else {
-            sign = 1;
-        }
-
-        let turns;
-        if s.ends_with(|c: char| char::is_ascii_digit(&c)) {
-            let index = s
-                .rfind(|c: char| !c.is_ascii_digit())
-                .map_or(0, |idx| idx + 1);
-            let turns_str = &s[index..];
-            s = &s[..index];
-            turns = turns_str.parse()?;
-        } else {
-            turns = 1;
-        }
-
-        let kind = s.parse().map_err(ParseMoveError::InvalidMoveKind)?;
-
-        Ok(Self::new(kind, turns * sign))
+        let mov = Self::parse(&mut s).ok_or(())?;
+        if s.is_empty() { Ok(mov) } else { Err(()) }
     }
-}
-
-// TODO: Make this error type opaque
-/// The error type returned if parsing a [`Move`] fails.
-pub enum ParseMoveError<M: FromStr + MoveKind> {
-    /// Indicates a failure to parse the move kind.
-    InvalidMoveKind(<M as FromStr>::Err),
-    /// Indicates a failure to parse the number of turns.
-    InvalidTurns(ParseIntError),
-}
-
-impl<M: FromStr + MoveKind> Clone for ParseMoveError<M>
-where
-    <M as FromStr>::Err: Clone,
-{
-    fn clone(&self) -> Self {
-        match self {
-            ParseMoveError::InvalidMoveKind(err) => ParseMoveError::InvalidMoveKind(err.clone()),
-            ParseMoveError::InvalidTurns(err) => ParseMoveError::InvalidTurns(err.clone()),
-        }
-    }
-}
-
-impl<M: FromStr + MoveKind> Display for ParseMoveError<M>
-where
-    <M as FromStr>::Err: Display,
-{
-    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
-        match self {
-            Self::InvalidMoveKind(err) => Display::fmt(err, f),
-            Self::InvalidTurns(err) => Display::fmt(err, f),
-        }
-    }
-}
-
-// We cannot derive `Debug` because `<M as FromStr>::Err` might not implement `Debug`.
-impl<M: FromStr + MoveKind> Debug for ParseMoveError<M>
-where
-    <M as FromStr>::Err: Debug,
-{
-    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
-        match self {
-            Self::InvalidMoveKind(err) => f.debug_tuple("InvalidMoveKind").field(err).finish(),
-            Self::InvalidTurns(err) => f.debug_tuple("InvalidTurns").field(err).finish(),
-        }
-    }
-}
-
-impl<M: FromStr + MoveKind> From<ParseIntError> for ParseMoveError<M> {
-    fn from(error: ParseIntError) -> Self {
-        Self::InvalidTurns(error)
-    }
-}
-
-impl<M: Debug + FromStr + MoveKind> std::error::Error for ParseMoveError<M> where
-    <M as FromStr>::Err: std::error::Error
-{
 }

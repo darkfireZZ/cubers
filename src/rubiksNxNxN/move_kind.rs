@@ -1,15 +1,12 @@
 use {
     crate::{
-        alg::{self, ApplyMove, InvalidMove, Move},
+        alg::{self, ApplyMove, InvalidMove},
         groups::CubeSymmetry,
         rubiks2x2x2::{Rubiks2x2x2, moves},
         rubiks3x3x3::{self, Rubiks3x3x3},
+        rubiksNxNxN::Move,
     },
-    std::{
-        error::Error,
-        fmt::{self, Debug, Display, Formatter},
-        str::FromStr,
-    },
+    std::fmt::{self, Debug, Display, Formatter},
 };
 
 // TODO: Add way to create a MoveKind apart from FromStr
@@ -90,6 +87,88 @@ impl MoveKind {
 
 impl alg::MoveKind for MoveKind {
     const ORDER: i16 = 4;
+
+    fn parse(s: &mut &str) -> Option<Self> {
+        let kind = match s.as_bytes().first()? {
+            /* face turns */
+            face @ (b'U' | b'R' | b'F' | b'D' | b'L' | b'B') => {
+                let face = match face {
+                    b'U' => Face::U,
+                    b'R' => Face::R,
+                    b'F' => Face::F,
+                    b'D' => Face::D,
+                    b'L' => Face::L,
+                    b'B' => Face::B,
+                    _ => unreachable!(),
+                };
+                if s.as_bytes().get(1) == Some(&b'w') {
+                    *s = &s[2..];
+                    MoveKindInternal::OuterBlockMove {
+                        face,
+                        num_layers: 2,
+                    }
+                } else {
+                    *s = &s[1..];
+                    MoveKindInternal::FaceTurn(face)
+                }
+            }
+            /* outer block moves */
+            b'0'..=b'9' => {
+                let face_pos = s.find(['U', 'R', 'F', 'L', 'D', 'B'])?;
+                let num_layers = s[..face_pos].parse().ok()?;
+                if num_layers < 2 {
+                    return None;
+                }
+                let face = match s.as_bytes().get(face_pos)? {
+                    b'U' => Face::U,
+                    b'R' => Face::R,
+                    b'F' => Face::F,
+                    b'D' => Face::D,
+                    b'L' => Face::L,
+                    b'B' => Face::B,
+                    _ => {
+                        return None;
+                    }
+                };
+                if *s.as_bytes().get(face_pos + 1)? != b'w' {
+                    return None;
+                }
+                *s = &s[face_pos + 2..];
+
+                MoveKindInternal::OuterBlockMove { face, num_layers }
+            }
+            /* rotations */
+            b'x' => {
+                *s = &s[1..];
+                MoveKindInternal::Rotation(Axis::X)
+            }
+            b'y' => {
+                *s = &s[1..];
+                MoveKindInternal::Rotation(Axis::Y)
+            }
+            b'z' => {
+                *s = &s[1..];
+                MoveKindInternal::Rotation(Axis::Z)
+            }
+            /* slice moves */
+            b'E' => {
+                *s = &s[1..];
+                MoveKindInternal::SliceTurn(Slice::E)
+            }
+            b'M' => {
+                *s = &s[1..];
+                MoveKindInternal::SliceTurn(Slice::M)
+            }
+            b'S' => {
+                *s = &s[1..];
+                MoveKindInternal::SliceTurn(Slice::S)
+            }
+            _ => {
+                return None;
+            }
+        };
+        Some(Self { inner: kind })
+    }
 }
 
 impl Debug for MoveKind {
@@ -103,91 +182,6 @@ impl Display for MoveKind {
         Display::fmt(&self.inner, f)
     }
 }
-
-impl FromStr for MoveKind {
-    type Err = ParseMoveKindError;
-
-    fn from_str(move_kind: &str) -> Result<Self, Self::Err> {
-        let error = || ParseMoveKindError {
-            invalid_move_kind: move_kind.to_owned(),
-        };
-        let kind = match move_kind.as_bytes().first().ok_or_else(error)? {
-            /* face turns */
-            face @ (b'U' | b'R' | b'F' | b'D' | b'L' | b'B') => {
-                let face = match face {
-                    b'U' => Face::U,
-                    b'R' => Face::R,
-                    b'F' => Face::F,
-                    b'D' => Face::D,
-                    b'L' => Face::L,
-                    b'B' => Face::B,
-                    _ => unreachable!(),
-                };
-                if &move_kind[1..] == "w" {
-                    MoveKindInternal::OuterBlockMove {
-                        face,
-                        num_layers: 2,
-                    }
-                } else if move_kind[1..].is_empty() {
-                    MoveKindInternal::FaceTurn(face)
-                } else {
-                    return Err(error());
-                }
-            }
-            /* outer block moves */
-            b'0'..=b'9' => {
-                let face_pos = move_kind
-                    .find(['U', 'R', 'F', 'L', 'D', 'B'])
-                    .ok_or_else(error)?;
-                let num_layers = move_kind[..face_pos].parse().map_err(|_| error())?;
-                if num_layers < 2 {
-                    return Err(error());
-                }
-                let face = match move_kind.as_bytes().get(face_pos).ok_or_else(error)? {
-                    b'U' => Face::U,
-                    b'R' => Face::R,
-                    b'F' => Face::F,
-                    b'D' => Face::D,
-                    b'L' => Face::L,
-                    b'B' => Face::B,
-                    _ => {
-                        return Err(error());
-                    }
-                };
-                if &move_kind[face_pos + 1..] != "w" {
-                    return Err(error());
-                }
-                MoveKindInternal::OuterBlockMove { face, num_layers }
-            }
-            /* rotations */
-            b'x' => MoveKindInternal::Rotation(Axis::X),
-            b'y' => MoveKindInternal::Rotation(Axis::Y),
-            b'z' => MoveKindInternal::Rotation(Axis::Z),
-            /* slice moves */
-            b'E' => MoveKindInternal::SliceTurn(Slice::E),
-            b'M' => MoveKindInternal::SliceTurn(Slice::M),
-            b'S' => MoveKindInternal::SliceTurn(Slice::S),
-            _ => {
-                return Err(error());
-            }
-        };
-        Ok(Self { inner: kind })
-    }
-}
-
-/// Indicates a failure to create a [`MoveKind`] from a string.
-#[derive(Clone, Debug)]
-pub struct ParseMoveKindError {
-    invalid_move_kind: String,
-}
-
-impl Display for ParseMoveKindError {
-    fn fmt(&self, f: &mut Formatter) -> fmt::Result {
-        write!(f, "invalid move kind: \"{}\"", self.invalid_move_kind)
-    }
-}
-
-impl Error for ParseMoveKindError {}
 
 /* ============== helper structs ============== */
 
@@ -293,10 +287,7 @@ impl Display for Slice {
 }
 
 impl ApplyMove<MoveKind> for Rubiks2x2x2 {
-    fn try_apply_move_mut(
-        &mut self,
-        mov: Move<MoveKind>,
-    ) -> Result<&mut Self, InvalidMove<MoveKind>> {
+    fn try_apply_move_mut(&mut self, mov: Move) -> Result<&mut Self, InvalidMove<MoveKind>> {
         let turn = match mov.kind().inner {
             MoveKindInternal::FaceTurn(face) => match (face, mov.turns()) {
                 (Face::U, 1) => moves::U1,
@@ -344,10 +335,7 @@ impl ApplyMove<MoveKind> for Rubiks2x2x2 {
 }
 
 impl ApplyMove<MoveKind> for rubiks3x3x3::Edges {
-    fn try_apply_move_mut(
-        &mut self,
-        mov: Move<MoveKind>,
-    ) -> Result<&mut Self, InvalidMove<MoveKind>> {
+    fn try_apply_move_mut(&mut self, mov: Move) -> Result<&mut Self, InvalidMove<MoveKind>> {
         let turn = match mov.kind().inner {
             MoveKindInternal::FaceTurn(face) => match (face, mov.turns()) {
                 (Face::U, 1) => Self::U1,
@@ -432,10 +420,7 @@ impl ApplyMove<MoveKind> for rubiks3x3x3::Edges {
 
 impl ApplyMove<MoveKind> for Rubiks3x3x3 {
     // FIXME: This function could be more thoroughly tested (especially wide moves and slice moves)
-    fn try_apply_move_mut(
-        &mut self,
-        mov: Move<MoveKind>,
-    ) -> Result<&mut Self, InvalidMove<MoveKind>> {
+    fn try_apply_move_mut(&mut self, mov: Move) -> Result<&mut Self, InvalidMove<MoveKind>> {
         self.edges.try_apply_move_mut(mov)?;
 
         match mov.kind().inner {
@@ -512,7 +497,7 @@ impl ApplyMove<MoveKind> for Rubiks3x3x3 {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use {super::*, std::str::FromStr};
 
     #[test]
     fn face_turn_to_string() {
@@ -540,22 +525,19 @@ mod tests {
 
     #[test]
     fn wide_move_to_string() {
-        assert_eq!(MoveKind::from_str("Uw").unwrap().to_string(), "Uw");
-        assert_eq!(MoveKind::from_str("Rw").unwrap().to_string(), "Rw");
-        assert_eq!(MoveKind::from_str("Fw").unwrap().to_string(), "Fw");
-        assert_eq!(MoveKind::from_str("Dw").unwrap().to_string(), "Dw");
-        assert_eq!(MoveKind::from_str("Lw").unwrap().to_string(), "Lw");
-        assert_eq!(MoveKind::from_str("Bw").unwrap().to_string(), "Bw");
+        assert_eq!(Move::from_str("Uw'").unwrap().to_string(), "Uw'");
+        assert_eq!(Move::from_str("Rw2").unwrap().to_string(), "Rw2");
+        assert_eq!(Move::from_str("Fw").unwrap().to_string(), "Fw");
+        assert_eq!(Move::from_str("Dw2").unwrap().to_string(), "Dw2");
+        assert_eq!(Move::from_str("Lw1").unwrap().to_string(), "Lw");
+        assert_eq!(Move::from_str("Bw'").unwrap().to_string(), "Bw'");
 
-        assert_eq!(MoveKind::from_str("2Uw").unwrap().to_string(), "Uw");
-        assert_eq!(MoveKind::from_str("3Rw").unwrap().to_string(), "3Rw");
-        assert_eq!(MoveKind::from_str("4Fw").unwrap().to_string(), "4Fw");
-        assert_eq!(MoveKind::from_str("7Dw").unwrap().to_string(), "7Dw");
-        assert_eq!(
-            MoveKind::from_str("12345Lw").unwrap().to_string(),
-            "12345Lw"
-        );
-        assert_eq!(MoveKind::from_str("2Bw").unwrap().to_string(), "Bw");
+        assert_eq!(Move::from_str("2Uw2").unwrap().to_string(), "Uw2");
+        assert_eq!(Move::from_str("3Rw2").unwrap().to_string(), "3Rw2");
+        assert_eq!(Move::from_str("4Fw").unwrap().to_string(), "4Fw");
+        assert_eq!(Move::from_str("7Dw'").unwrap().to_string(), "7Dw'");
+        assert_eq!(Move::from_str("12345Lw").unwrap().to_string(), "12345Lw");
+        assert_eq!(Move::from_str("2Bw3").unwrap().to_string(), "Bw'");
     }
 
     mod from_str {
@@ -563,59 +545,59 @@ mod tests {
 
         #[test]
         fn face_moves() {
-            assert_eq!(MoveKind::from_str("U").unwrap(), MoveKind::U);
-            assert_eq!(MoveKind::from_str("R").unwrap(), MoveKind::R);
-            assert_eq!(MoveKind::from_str("F").unwrap(), MoveKind::F);
-            assert_eq!(MoveKind::from_str("D").unwrap(), MoveKind::D);
-            assert_eq!(MoveKind::from_str("L").unwrap(), MoveKind::L);
-            assert_eq!(MoveKind::from_str("B").unwrap(), MoveKind::B);
+            assert_eq!(Move::from_str("U").unwrap().kind(), MoveKind::U);
+            assert_eq!(Move::from_str("R").unwrap().kind(), MoveKind::R);
+            assert_eq!(Move::from_str("F").unwrap().kind(), MoveKind::F);
+            assert_eq!(Move::from_str("D").unwrap().kind(), MoveKind::D);
+            assert_eq!(Move::from_str("L").unwrap().kind(), MoveKind::L);
+            assert_eq!(Move::from_str("B").unwrap().kind(), MoveKind::B);
         }
 
         #[test]
         fn slice_moves() {
-            assert_eq!(MoveKind::from_str("E").unwrap(), MoveKind::E);
-            assert_eq!(MoveKind::from_str("M").unwrap(), MoveKind::M);
-            assert_eq!(MoveKind::from_str("S").unwrap(), MoveKind::S);
+            assert_eq!(Move::from_str("E").unwrap().kind(), MoveKind::E);
+            assert_eq!(Move::from_str("M").unwrap().kind(), MoveKind::M);
+            assert_eq!(Move::from_str("S").unwrap().kind(), MoveKind::S);
         }
 
         #[test]
         fn lowercase_moves_not_supported() {
-            MoveKind::from_str("u").unwrap_err();
-            MoveKind::from_str("r").unwrap_err();
-            MoveKind::from_str("f").unwrap_err();
-            MoveKind::from_str("d").unwrap_err();
-            MoveKind::from_str("l").unwrap_err();
-            MoveKind::from_str("b").unwrap_err();
+            Move::from_str("u").unwrap_err();
+            Move::from_str("r").unwrap_err();
+            Move::from_str("f").unwrap_err();
+            Move::from_str("d").unwrap_err();
+            Move::from_str("l").unwrap_err();
+            Move::from_str("b").unwrap_err();
         }
 
         #[test]
         fn wide_move_max_num_layers() {
-            MoveKind::from_str("65535Fw").unwrap();
-            MoveKind::from_str("65536Fw").unwrap_err();
+            Move::from_str("65535Fw").unwrap();
+            Move::from_str("65536Fw").unwrap_err();
         }
 
         #[test]
         fn invalid_wide_move() {
-            MoveKind::from_str("-1Bw").unwrap_err();
-            MoveKind::from_str("0Bw").unwrap_err();
-            MoveKind::from_str("1Lw").unwrap_err();
-            MoveKind::from_str("65536Uw").unwrap_err();
+            Move::from_str("-1Bw").unwrap_err();
+            Move::from_str("0Bw").unwrap_err();
+            Move::from_str("1Lw").unwrap_err();
+            Move::from_str("65536Uw").unwrap_err();
         }
 
         #[test]
         fn empty_string() {
-            MoveKind::from_str("").unwrap_err();
+            Move::from_str("").unwrap_err();
         }
 
         #[test]
         fn whitespace() {
-            MoveKind::from_str(" ").unwrap_err();
-            MoveKind::from_str("\t").unwrap_err();
-            MoveKind::from_str("\n").unwrap_err();
+            Move::from_str(" ").unwrap_err();
+            Move::from_str("\t").unwrap_err();
+            Move::from_str("\n").unwrap_err();
 
-            MoveKind::from_str("R ").unwrap_err();
-            MoveKind::from_str("D\t").unwrap_err();
-            MoveKind::from_str("\nB").unwrap_err();
+            Move::from_str("R ").unwrap_err();
+            Move::from_str("D\t").unwrap_err();
+            Move::from_str("\nB").unwrap_err();
         }
     }
 }
