@@ -16,6 +16,7 @@ error() {
 cargo clippy --all-features --all-targets -- --deny warnings || error 'clippy failed'
 cargo fmt --check || error 'incorrect formatting'
 # Verify docs can be built without warnings
+RUSTDOCFLAGS="-D warnings" cargo doc --document-private-items || error 'errors in private docs'
 RUSTDOCFLAGS="-D warnings" cargo doc || error 'errors in docs'
 # Do the expensive tests at the end
 cargo test --all-features || error 'tests failed'
