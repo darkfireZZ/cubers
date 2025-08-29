@@ -19,40 +19,21 @@ use rand::{
     seq::SliceRandom,
 };
 
-// Permutation should not be publicly exposed, but it needs to be public for the doc tests to run.
-#[doc(hidden)]
+// FIXME: [`Permutation`] used to be public in early development.
+//        A bunch of doc-tests are left over from that time.
+//        But unfortunately the tests don't run anymore because they need [`Permutation`] to be
+//        public.
+//        Deleting the tests would be a waste, and using #[doc(hidden)] breaks the private
+//        documentation, which is why I opted to just `ignore` the tests.
+//
+//        Maybe there will be a more elegant solution available in future versions of rust or we
+//        just remove all the doc-tests and put them into the lib tests.
+
 /// The symmetric group of degree `N`.
 ///
 /// The result of the multiplication operation is the concatenation of the two permutations.
 /// That is, the right-hand side permutation is applied first and the left-hand side
 /// afterwards.
-///
-/// # Examples
-///
-/// ```
-/// # use cubers::groups::Permutation;
-/// let perm1 = Permutation::try_from([2, 1, 0, 4, 3]).unwrap();
-/// assert_eq!(perm1.to_string(), "[2 -> 0, 1 -> 1, 0 -> 2, 4 -> 3, 3 -> 4]");
-/// let perm2 = Permutation::try_from([4, 0, 3, 2, 1]).unwrap();
-/// assert_eq!(perm2.to_string(), "[4 -> 0, 0 -> 1, 3 -> 2, 2 -> 3, 1 -> 4]");
-/// let perm3 = Permutation::try_from([2, 3, 4, 0, 1]).unwrap();
-/// assert_eq!(perm3.to_string(), "[2 -> 0, 3 -> 1, 4 -> 2, 0 -> 3, 1 -> 4]");
-///
-/// let perm1mul2 = Permutation::try_from([3, 0, 4, 1, 2]).unwrap();
-/// assert_eq!(perm1 * perm2, perm1mul2);
-/// assert_eq!(perm1mul2.to_string(), "[3 -> 0, 0 -> 1, 4 -> 2, 1 -> 3, 2 -> 4]");
-///
-/// // Multiplication is associative
-/// assert_eq!((perm1 * perm2) * perm3, perm1 * (perm2 * perm3));
-///
-/// // Multiplication with the identity leaves the permutation unchanged.
-/// assert_eq!(perm1 * Permutation::IDENTITY, perm1);
-/// assert_eq!(Permutation::IDENTITY * perm1, perm1);
-///
-/// // Multiplication with the inverse produces the identity.
-/// assert_eq!(perm2 * perm2.inverse(), Permutation::IDENTITY);
-/// assert_eq!(perm2.inverse() * perm2, Permutation::IDENTITY);
-/// ```
 #[derive(Clone, Copy, Eq, PartialEq, Hash)]
 pub struct Permutation<const N: usize> {
     pub(crate) perm: [usize; N],
@@ -139,13 +120,13 @@ impl<const N: usize> Permutation<N> {
     /// # Examples
     ///
     /// The inverse of the identity is the identity:
-    /// ```
+    /// ```ignore
     /// # use cubers::groups::Permutation;
     /// assert_eq!(Permutation::<7>::IDENTITY.inverse(), Permutation::IDENTITY);
     /// ```
     ///
     /// The inverse of a swap is itself:
-    /// ```
+    /// ```ignore
     /// # use cubers::groups::Permutation;
     /// let swap = Permutation::try_from([1, 0]).unwrap();
     /// assert_eq!(swap.inverse(), swap);
@@ -154,7 +135,7 @@ impl<const N: usize> Permutation<N> {
     /// ```
     ///
     /// And here is another example:
-    /// ```
+    /// ```ignore
     /// # use cubers::groups::Permutation;
     /// let perm = Permutation::try_from([5, 2, 1, 0, 4, 3]).unwrap();
     /// let inverse = Permutation::try_from([3, 2, 1, 5, 4, 0]).unwrap();
@@ -222,7 +203,7 @@ impl<const N: usize> Permutation<N> {
     /// Maps this permutation to a unique index in `[0, N!)`.
     ///
     /// The identity permutation is mapped to the index 0.
-    /// ```
+    /// ```ignore
     /// # use cubers::groups::Permutation;
     /// let id = Permutation::<{ cubers::utils::FACTORIAL_MAX_N }>::IDENTITY;
     /// assert_eq!(id.to_index(), 0);
@@ -233,10 +214,11 @@ impl<const N: usize> Permutation<N> {
     /// Panics if `N!` does not fit in a [`usize`].
     /// [`utils::FACTORIAL_MAX_N`] can be used to determine if it does.
     ///
-    /// ```should_panic
+    /// ```should_panic, ignore
     /// # use cubers::groups::Permutation;
     /// Permutation::<{ cubers::utils::FACTORIAL_MAX_N + 1 }>::IDENTITY.to_index();
     /// ```
+    #[expect(clippy::wrong_self_convention)]
     #[must_use]
     pub const fn to_index(&self) -> usize {
         assert!(N <= utils::FACTORIAL_MAX_N, "N out of range");
@@ -262,7 +244,7 @@ impl<const N: usize> Permutation<N> {
     /// Maps this permutation to a unique index in `[0, N!)`.
     ///
     /// Index 0 is mapped to the identity permutation.
-    /// ```
+    /// ```ignore
     /// # use cubers::groups::Permutation;
     /// let expected = Permutation::<{ cubers::utils::FACTORIAL_MAX_N }>::IDENTITY;
     /// let actual = Permutation::from_index(0);
@@ -274,7 +256,7 @@ impl<const N: usize> Permutation<N> {
     /// Panics if `N!` does not fit in a [`usize`].
     /// [`utils::FACTORIAL_MAX_N`] can be used to determine if it does.
     ///
-    /// ```should_panic
+    /// ```should_panic, ignore
     /// # use cubers::groups::Permutation;
     /// Permutation::<{ cubers::utils::FACTORIAL_MAX_N + 1 }>::from_index(0);
     /// ```
@@ -301,7 +283,7 @@ impl<const N: usize> Permutation<N> {
     ///
     /// # Examples
     ///
-    /// ```
+    /// ```ignore
     /// # use cubers::groups::{Parity, Permutation};
     /// // The identity permutation is even
     /// assert_eq!(Permutation::<5>::IDENTITY.parity(), Parity::Even);
@@ -437,6 +419,47 @@ mod tests {
     } else {
         utils::FACTORIAL_MAX_N
     };
+
+    /// This used to be the struct-level doc-test when [`Permutation`] was public.
+    ///
+    /// If we ever decide to make [`Permutation`] public again, we could make this a doc-test
+    /// again.
+    #[test]
+    fn old_doc_test_struct_permutation() {
+        let perm1 = Permutation::try_from([2, 1, 0, 4, 3]).unwrap();
+        assert_eq!(
+            perm1.to_string(),
+            "[2 -> 0, 1 -> 1, 0 -> 2, 4 -> 3, 3 -> 4]"
+        );
+        let perm2 = Permutation::try_from([4, 0, 3, 2, 1]).unwrap();
+        assert_eq!(
+            perm2.to_string(),
+            "[4 -> 0, 0 -> 1, 3 -> 2, 2 -> 3, 1 -> 4]"
+        );
+        let perm3 = Permutation::try_from([2, 3, 4, 0, 1]).unwrap();
+        assert_eq!(
+            perm3.to_string(),
+            "[2 -> 0, 3 -> 1, 4 -> 2, 0 -> 3, 1 -> 4]"
+        );
+
+        let perm1mul2 = Permutation::try_from([3, 0, 4, 1, 2]).unwrap();
+        assert_eq!(perm1 * perm2, perm1mul2);
+        assert_eq!(
+            perm1mul2.to_string(),
+            "[3 -> 0, 0 -> 1, 4 -> 2, 1 -> 3, 2 -> 4]"
+        );
+
+        // Multiplication is associative
+        assert_eq!((perm1 * perm2) * perm3, perm1 * (perm2 * perm3));
+
+        // Multiplication with the identity leaves the permutation unchanged.
+        assert_eq!(perm1 * Permutation::IDENTITY, perm1);
+        assert_eq!(Permutation::IDENTITY * perm1, perm1);
+
+        // Multiplication with the inverse produces the identity.
+        assert_eq!(perm2 * perm2.inverse(), Permutation::IDENTITY);
+        assert_eq!(perm2.inverse() * perm2, Permutation::IDENTITY);
+    }
 
     #[test]
     fn index_mapping_bijective() {

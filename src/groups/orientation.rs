@@ -10,14 +10,22 @@ use {
     },
 };
 
+// FIXME: [`Orientation`] used to be public in early development.
+//        A bunch of doc-tests are left over from that time.
+//        But unfortunately the tests don't run anymore because they need [`Orientation`] to be
+//        public.
+//        Deleting the tests would be a waste, and using #[doc(hidden)] breaks the private
+//        documentation, which is why I opted to just `ignore` the tests.
+//
+//        Maybe there will be a more elegant solution available in future versions of rust or we
+//        just remove all the doc-tests and put them into the lib tests.
+
 #[cfg(feature = "rand")]
 use rand::{
     Rng,
     distr::{Distribution, StandardUniform, Uniform},
 };
 
-// Orientation should not be publicly exposed, but it needs to be public for the doc tests to run.
-#[doc(hidden)]
 /// Represents the direct product of `N` cyclic groups of order `P` with the additional constraint
 /// that all components sum up to a multiple of `P`.
 ///
@@ -81,7 +89,7 @@ impl<const N: usize, const P: u8> Orientation<N, P> {
     /// The components of the given array must sum up to a multiple of `P`.
     /// Otherwise an error is returned.
     ///
-    /// ```
+    /// ```ignore
     /// # use cubers::groups::Orientation;
     /// assert!(Orientation::<2, 2>::try_from([0, 1]).is_err());
     /// ```
@@ -155,7 +163,7 @@ impl<const N: usize, const P: u8> Orientation<N, P> {
     /// Maps this orientation to a unique index in `[0, P^(N-1))`.
     ///
     /// The identity orientation is mapped to the index 0.
-    /// ```
+    /// ```ignore
     /// # use cubers::groups::Orientation;
     /// let id = Orientation::<7, 7>::IDENTITY;
     /// assert_eq!(id.to_index(), 0);
@@ -166,7 +174,7 @@ impl<const N: usize, const P: u8> Orientation<N, P> {
     /// Panics if `P^(N-1) - 1` does not fit in a [`usize`].
     ///
     /// This is allowed:
-    /// ```
+    /// ```ignore
     /// # use cubers::groups::Orientation;
     /// let mut max_arr = [1; 65];
     /// max_arr[64] = 0;
@@ -177,10 +185,11 @@ impl<const N: usize, const P: u8> Orientation<N, P> {
     /// ```
     ///
     /// While this will panic:
-    /// ```should_panic
+    /// ```should_panic, ignore
     /// # use cubers::groups::Orientation;
     /// Orientation::<{ (usize::BITS + 2) as usize }, 2>::IDENTITY.to_index();
     /// ```
+    #[expect(clippy::wrong_self_convention)]
     #[must_use]
     pub fn to_index(&self) -> usize {
         assert!(
@@ -198,7 +207,7 @@ impl<const N: usize, const P: u8> Orientation<N, P> {
     /// Maps this orientation to a unique index in `[0, P^(N-1))`.
     ///
     /// Index 0 is mapped to the identity orientation.
-    /// ```
+    /// ```ignore
     /// # use cubers::groups::Orientation;
     /// let expected = Orientation::<9, 8>::IDENTITY;
     /// let actual = Orientation::from_index(0);
@@ -210,7 +219,7 @@ impl<const N: usize, const P: u8> Orientation<N, P> {
     /// Panics if `P^(N-1) - 1` does not fit in a [`usize`].
     ///
     /// This is allowed:
-    /// ```
+    /// ```ignore
     /// # use cubers::groups::Orientation;
     /// let mut max_arr = [1; 65];
     /// max_arr[64] = 0;
@@ -221,7 +230,7 @@ impl<const N: usize, const P: u8> Orientation<N, P> {
     /// ```
     ///
     /// While this will panic:
-    /// ```should_panic
+    /// ```should_panic, ignore
     /// # use cubers::groups::Orientation;
     /// Orientation::<{ (usize::BITS + 2) as usize }, 2>::from_index(0);
     /// ```

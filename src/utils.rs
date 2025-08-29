@@ -1,11 +1,8 @@
 //! Various utilities.
 
-pub(crate) mod serialization;
+pub mod serialization;
 
 /// The maximum `N` such that `N!` (`N` factorial) fits within a [`usize`].
-// This needs to be public because it is used in doc tests.
-// TODO: This should not be public.
-#[doc(hidden)]
 pub const FACTORIAL_MAX_N: usize = max_n_for_unique_index();
 
 const fn max_n_for_unique_index() -> usize {
@@ -26,7 +23,7 @@ const fn max_n_for_unique_index() -> usize {
 /// # Panics
 ///
 /// If `n > FACTORIAL_MAX_N`.
-pub(crate) const fn factorial(n: usize) -> usize {
+pub const fn factorial(n: usize) -> usize {
     assert!(n <= FACTORIAL_MAX_N, "n out of range");
 
     let mut i = 2;
@@ -44,7 +41,7 @@ pub(crate) const fn factorial(n: usize) -> usize {
 // FIXME: This may already produce wrong results even if the result fits in a [`usize`].
 /// Ignores overflows. Use only when you're sure the result (and the intermediate calculations)
 /// fit in a [`usize`].
-pub(crate) fn binomial_coefficient(n: usize, k: usize) -> usize {
+pub fn binomial_coefficient(n: usize, k: usize) -> usize {
     if k > n {
         return 0;
     }

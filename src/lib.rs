@@ -48,7 +48,4 @@ pub mod rubiks3x3x3;
 #[expect(non_snake_case)]
 pub mod rubiksNxNxN;
 
-// This is currently public, because parts of it are used in doc tests.
-// TODO: This should not be public.
-#[doc(hidden)]
-pub mod utils;
+pub(crate) mod utils;

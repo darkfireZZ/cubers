@@ -1,7 +1,5 @@
 use std::fmt::{self, Display, Formatter};
 
-// Parity should not be publicly exposed, but it needs to be public for the doc tests to run.
-#[doc(hidden)]
 /// The parity of a permutations.
 ///
 /// Returned by [`Permutation::parity`](crate::groups::Permutation::parity).

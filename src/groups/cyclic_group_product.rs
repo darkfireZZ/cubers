@@ -8,9 +8,16 @@ use {
     },
 };
 
-// CyclicGroupProduct should not be publicly exposed, but it needs to be public for the doc tests
-// to run.
-#[doc(hidden)]
+// FIXME: [`CyclicGroupProduct`] used to be public in early development.
+//        A bunch of doc-tests are left over from that time.
+//        But unfortunately the tests don't run anymore because they need [`CyclicGroupProduct`]
+//        to be public.
+//        Deleting the tests would be a waste, and using #[doc(hidden)] breaks the private
+//        documentation, which is why I opted to just `ignore` the tests.
+//
+//        Maybe there will be a more elegant solution available in future versions of rust or we
+//        just remove all the doc-tests and put them into the lib tests.
+
 /// Represents the direct product of `N` cyclic groups of order `P`.
 ///
 /// This type represents an abelian group of order `P^N`.
@@ -21,7 +28,7 @@ use {
 ///
 /// # Examples
 ///
-/// ```
+/// ```ignore
 /// # use cubers::groups::CyclicGroupProduct;
 /// let elem1 = CyclicGroupProduct::<3, 7>::from([0, 1, 2]);
 /// let elem2 = CyclicGroupProduct::from([6, 6, 6]);
@@ -88,13 +95,13 @@ impl<const N: usize, const P: u8> CyclicGroupProduct<N, P> {
     /// # Examples
     ///
     /// The inverse of the identity is the identity:
-    /// ```
+    /// ```ignore
     /// # use cubers::groups::CyclicGroupProduct;
     /// assert_eq!(CyclicGroupProduct::<7, 5>::IDENTITY.inverse(), CyclicGroupProduct::IDENTITY);
     /// ```
     ///
     /// And here is another example:
-    /// ```
+    /// ```ignore
     /// # use cubers::groups::CyclicGroupProduct;
     /// let a = CyclicGroupProduct::<8, 4>::from([0, 1, 2, 3, 2, 0, 3, 0]);
     /// let a_inverse = CyclicGroupProduct::from([0, 3, 2, 1, 2, 0, 1, 0]);
