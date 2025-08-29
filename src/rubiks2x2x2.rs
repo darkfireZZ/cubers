@@ -1,10 +1,16 @@
 //! 2x2x2 Rubik's Cube and related functionality
 //!
-//! The core class of this module is [`Rubiks2x2x2`], an efficient implementation of a 2x2x2
-//! Rubik's Cube.
+//! This module provides an efficient and fully featured implementation of the **2x2x2 Rubik's
+//! Cube**, also known as the *Pocket Cube*.
+//!
+//! The core struct is [`Rubiks2x2x2`], which represents a cube state that can be conveniently
+//! manipulated through moves, algorithms, and group operations.
 //! Please refer to the documentation of the struct for more details.
 //!
-// TODO: Add more documentation
+//! ## Solving
+//!
+//! This module also provides the [`OptimalSolver`], which is a fast solver capable of computing
+//! optimal half-turn metric solutions to 2x2x2 cube configurations.
 
 use {
     crate::groups::{Orientation, Permutation},
@@ -30,8 +36,30 @@ pub use optimal_solver::OptimalSolver;
 /// Every configuration of the 2x2x2 cube can be solved in 11 moves or fewer.
 pub const MAX_SOLUTION_LENGTH: usize = 11;
 
-// TODO: Add documentation
 /// A 2x2x2 Rubik's Cube.
+///
+/// # Examples
+///
+/// Start with a solved cube:
+/// ```
+/// # use cubers::rubiks2x2x2::Rubiks2x2x2;
+/// let cube = Rubiks2x2x2::new();
+/// assert!(cube.is_solved());
+/// ```
+///
+/// Apply an algorithm and undo it with its inverse:
+/// ```
+/// # use cubers::{alg::{self, Alg, ApplyMove}, rubiks2x2x2::Rubiks2x2x2};
+/// let sexy = Alg::parse("R U R' U'").expect("valid alg syntax");
+/// let cube = Rubiks2x2x2::from_alg(&sexy);
+/// assert_eq!(cube * cube.inverse(), Rubiks2x2x2::IDENTITY);
+/// // or alternatively
+/// let unsexy = cube.apply_alg(alg::inverse(&sexy));
+/// assert_eq!(unsexy, Rubiks2x2x2::IDENTITY);
+/// ```
+///
+/// # See also
+/// - [`OptimalSolver`] for computing optimal solutions to cube configurations.
 #[derive(Clone, Copy, Eq, PartialEq, Hash)]
 pub struct Rubiks2x2x2 {
     pub(crate) orientation: Orientation<8, 3>,
@@ -449,7 +477,6 @@ impl Default for Rubiks2x2x2 {
     }
 }
 
-// TODO: Should this generate "fixed" cubes?
 #[cfg(feature = "rand")]
 impl Distribution<Rubiks2x2x2> for StandardUniform {
     fn sample<R: Rng + ?Sized>(&self, rng: &mut R) -> Rubiks2x2x2 {
