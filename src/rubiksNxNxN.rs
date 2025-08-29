@@ -11,9 +11,6 @@ use {
 /// [`Move`](crate::alg::Move) constants for N×N×N cubes.
 pub mod moves;
 
-mod alg;
-pub use alg::Alg;
-
 mod move_kind;
 pub use move_kind::MoveKind;
 

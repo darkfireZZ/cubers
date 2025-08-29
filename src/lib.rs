@@ -2,6 +2,7 @@
 #![warn(missing_docs)]
 // Disable some default clippy lints
 #![expect(clippy::needless_range_loop, reason = "I don't like this lint")]
+#![expect(clippy::module_inception, reason = "I don't like this lint")]
 #![expect(clippy::op_ref, reason = "Generates a bunch of false positives")]
 #![allow(
     clippy::inconsistent_digit_grouping,

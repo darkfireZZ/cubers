@@ -123,7 +123,7 @@ fn permutation_from_index(permutation: usize) -> Permutation<8> {
 mod tests {
     use {
         super::*,
-        crate::{alg::ApplyMove, rubiksNxNxN::Alg},
+        crate::alg::{Alg, ApplyMove},
         std::sync::LazyLock,
     };
 
@@ -168,11 +168,10 @@ mod tests {
         // At the time I wrote this test (2025-06-25), this was the world record
         // scramble and solution for the 2x2x2 Rubik's Cube.
         let solver = SOLVER_INSTANCE.clone();
-        let scramble = "U' R' F' R2 U' R' U' F R U R".parse::<Alg>().unwrap();
+        let scramble = Alg::parse("U' R' F' R2 U' R' U' F R U R").unwrap();
         let cube = Rubiks2x2x2::from_alg(scramble);
         let actual = solver.solve(&cube);
-        let expected = "R F R F"
-            .parse::<Alg>()
+        let expected = Alg::parse("R F R F")
             .unwrap()
             .into_iter()
             .collect::<Vec<_>>();
@@ -196,7 +195,7 @@ mod tests {
             "U2 F' U R' U' F U2 F R F R'",
         ]
         .into_iter()
-        .map(|alg| Rubiks2x2x2::new().apply_alg(alg.parse::<Alg>().unwrap()));
+        .map(|alg| Rubiks2x2x2::new().apply_alg(Alg::parse(alg).unwrap()));
 
         for pos in positions {
             let solution = solver.solve(&pos);

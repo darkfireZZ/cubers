@@ -119,12 +119,12 @@ impl Rubiks3x3x3 {
     /// # Examples
     ///
     /// ```
-    /// # use cubers::{rubiksNxNxN::{self, Alg}, alg::ApplyMove, rubiks3x3x3::Rubiks3x3x3};
+    /// # use cubers::{alg::{Alg, ApplyMove}, rubiksNxNxN, rubiks3x3x3::Rubiks3x3x3};
     /// // The identity is solved.
     /// assert!(Rubiks3x3x3::IDENTITY.is_solved());
     ///
     /// // If we rotate a cube, it is still solved.
-    /// let alg = "x y2".parse::<Alg>().unwrap();
+    /// let alg = Alg::parse("x y2").unwrap();
     /// let rot_cube = Rubiks3x3x3::from_alg(&alg);
     /// assert!(rot_cube.is_solved());
     ///
@@ -144,13 +144,13 @@ impl Rubiks3x3x3 {
     /// # Examples
     ///
     /// ```
-    /// # use cubers::{rubiksNxNxN::Alg, alg::ApplyMove, rubiks3x3x3::Rubiks3x3x3};
+    /// # use cubers::{alg::{Alg, ApplyMove}, rubiks3x3x3::Rubiks3x3x3};
     /// // The inverse of the identity is the identity.
     /// assert_eq!(Rubiks3x3x3::IDENTITY.inverse(), Rubiks3x3x3::IDENTITY);
     ///
     /// // The inverse sexy move is the inverse of the sexy move (obviously)
-    /// let sexy_alg = "R U R' U'".parse::<Alg>().unwrap();
-    /// let inv_sexy_alg = "U R U' R'".parse::<Alg>().unwrap();
+    /// let sexy_alg = Alg::parse("R U R' U'").unwrap();
+    /// let inv_sexy_alg = Alg::parse("U R U' R'").unwrap();
     /// let sexy = Rubiks3x3x3::from_alg(&sexy_alg);
     /// let inv_sexy = Rubiks3x3x3::from_alg(&inv_sexy_alg);
     /// assert_eq!(sexy.inverse(), inv_sexy);
@@ -160,8 +160,8 @@ impl Rubiks3x3x3 {
     /// assert_eq!(inv_sexy * sexy, Rubiks3x3x3::IDENTITY);
     ///
     /// // The Ga and Gb perm PLLs are inverses of each other.
-    /// let ga_perm = "R2 U R' U R' U' R U' R2 U' D R' U R D'".parse::<Alg>().unwrap();
-    /// let gb_perm = "R' U' R U D' R2 U R' U R U' R U' R2 D ".parse::<Alg>().unwrap();
+    /// let ga_perm = Alg::parse("R2 U R' U R' U' R U' R2 U' D R' U R D'").unwrap();
+    /// let gb_perm = Alg::parse("R' U' R U D' R2 U R' U R U' R U' R2 D ").unwrap();
     /// let ga_cube = Rubiks3x3x3::from_alg(&ga_perm);
     /// let gb_cube = Rubiks3x3x3::from_alg(&gb_perm);
     /// assert_eq!(ga_cube.inverse(), gb_cube);
@@ -189,9 +189,9 @@ impl Rubiks3x3x3 {
     /// # Examples
     ///
     /// ```
-    /// # use {cubers::{rubiks3x3x3::Rubiks3x3x3, rubiksNxNxN::Alg, alg::ApplyMove}, std::str::FromStr};
+    /// # use cubers::{rubiks3x3x3::Rubiks3x3x3, alg::{Alg, ApplyMove}};
     /// // Cubes generated from algs are not reflected.
-    /// let alg = Alg::from_str("R' U R' U' y R' F' R2 U' R' U R' F R F").unwrap();
+    /// let alg = Alg::parse("R' U R' U' y R' F' R2 U' R' U R' F R F").unwrap();
     /// let v_perm = Rubiks3x3x3::from_alg(&alg);
     /// assert!(!v_perm.is_reflected());
     /// // The point reflection is a reflected cube.
@@ -355,8 +355,8 @@ mod tests {
     use {
         super::*,
         crate::{
-            alg::{ApplyMove, Move},
-            rubiksNxNxN::{self, Alg},
+            alg::{Alg, ApplyMove, Move},
+            rubiksNxNxN,
         },
         std::str::FromStr,
     };

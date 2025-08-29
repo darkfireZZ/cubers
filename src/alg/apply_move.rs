@@ -14,20 +14,20 @@ use {
 /// # Examples
 ///
 /// ```
-/// use cubers::{alg::ApplyMove, rubiksNxNxN::{self, Alg, Move}, rubiks3x3x3::Rubiks3x3x3};
+/// use cubers::{alg::{Alg, ApplyMove, Move}, rubiksNxNxN, rubiks3x3x3::Rubiks3x3x3};
 ///
 /// let mut cube = Rubiks3x3x3::new();
 ///
 /// // We can apply an alg to a cube in-place
-/// cube.apply_alg_mut("R U R' U'".parse::<Alg>().unwrap());
+/// cube.apply_alg_mut(Alg::parse("R U R' U'").unwrap());
 /// // ... or a single move.
 /// cube.apply_move_mut(rubiksNxNxN::moves::B2);
 /// // It is also possible to directly create a cube from an alg.
-/// let sune = Rubiks3x3x3::from_alg("R U R' U R U2 R'".parse::<Alg>().unwrap());
+/// let sune = Rubiks3x3x3::from_alg(Alg::parse("R U R' U R U2 R'").unwrap());
 /// // There are also fallible versions of the functions
-/// assert!(cube.try_apply_move_mut("7Rw'".parse::<Move>().unwrap()).is_err());
+/// assert!(cube.try_apply_move_mut("7Rw'".parse::<Move<_>>().unwrap()).is_err());
 /// // ... and versions that operate on shared references and return a clone.
-/// let new_cube = cube.apply_alg("R' F R F'".parse::<Alg>().unwrap());
+/// let new_cube = cube.apply_alg(Alg::parse("R' F R F'").unwrap());
 /// ```
 ///
 /// # Notes

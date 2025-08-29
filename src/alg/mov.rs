@@ -1,5 +1,5 @@
 use {
-    crate::alg::MoveKind,
+    crate::alg::{MoveKind, ParseAlgError, alg},
     std::{
         fmt::{self, Debug, Display, Formatter},
         str::FromStr,
@@ -87,41 +87,17 @@ impl<M: MoveKind> Move<M> {
         }
     }
 
-    fn parse(s: &mut &str) -> Option<Self> {
-        let before = *s;
-
-        let kind = M::parse(s)?;
-        let Some(turns) = Self::parse_turns(s) else {
-            *s = before;
-            return None;
-        };
-
-        Some(Self::new(kind, turns))
-    }
-
-    fn parse_turns(s: &mut &str) -> Option<i16> {
-        let mut pos = 0;
-        let abs_turns;
-        if s.as_bytes().first().is_some_and(u8::is_ascii_digit) {
-            pos = s
-                .bytes()
-                .position(|c| !c.is_ascii_digit())
-                .unwrap_or(s.len());
-            abs_turns = s[..pos].parse().ok()?;
+    fn parse(s: &mut &str) -> Result<Self, String> {
+        let kind = M::parse(s).ok_or_else(|| match s.chars().next() {
+            Some(next_char) => format!("expected move, found '{next_char}'"),
+            None => String::from("unexpected end, expected move"),
+        })?;
+        let turns = alg::parse_repetition(s)?;
+        if let Some(next_char) = s.chars().next() {
+            Err(format!("unexpected character: '{next_char}'"))
         } else {
-            abs_turns = 1;
+            Ok(Self::new(kind, turns))
         }
-
-        let sign = if s.as_bytes().get(pos) == Some(&b'\'') {
-            pos += 1;
-            -1
-        } else {
-            1
-        };
-
-        *s = &s[pos..];
-
-        Some(sign * abs_turns)
     }
 }
 
@@ -140,11 +116,13 @@ impl<M: Display + MoveKind> Display for Move<M> {
 }
 
 impl<M: MoveKind> FromStr for Move<M> {
-    // TODO: Implement error type
-    type Err = ();
+    type Err = ParseAlgError;
 
     fn from_str(mut s: &str) -> Result<Self, Self::Err> {
-        let mov = Self::parse(&mut s).ok_or(())?;
-        if s.is_empty() { Ok(mov) } else { Err(()) }
+        let orig = s;
+        Self::parse(&mut s).map_err(|msg| {
+            let offset = orig.len() - s.len();
+            ParseAlgError::new(orig.to_owned(), offset, msg)
+        })
     }
 }

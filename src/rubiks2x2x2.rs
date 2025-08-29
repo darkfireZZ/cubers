@@ -105,10 +105,10 @@ impl Rubiks2x2x2 {
     /// assert_eq!(Rubiks2x2x2::IDENTITY, Rubiks2x2x2::IDENTITY * Rubiks2x2x2::IDENTITY);
     /// ```
     ///
-    /// An [`Alg`](crate::rubiksNxNxN::Alg) that does not change the cube:
+    /// An [`Alg`](crate::alg::Alg) that does not change the cube:
     /// ```
-    /// # use cubers::{rubiksNxNxN::Alg, alg::ApplyMove, rubiks2x2x2::Rubiks2x2x2};
-    /// let alg: Alg = "R2 U2 R2 L2 D2 L2".parse().unwrap();
+    /// # use cubers::{alg::{Alg, ApplyMove}, rubiks2x2x2::Rubiks2x2x2};
+    /// let alg = Alg::parse("R2 U2 R2 L2 D2 L2").unwrap();
     /// assert_eq!(Rubiks2x2x2::from_alg(alg), Rubiks2x2x2::IDENTITY);
     /// ```
     pub const IDENTITY: Self = Self {
@@ -129,12 +129,12 @@ impl Rubiks2x2x2 {
     /// # Examples
     ///
     /// ```
-    /// # use cubers::{rubiksNxNxN::{self, Alg}, alg::ApplyMove, rubiks2x2x2::Rubiks2x2x2};
+    /// # use cubers::{alg::{Alg, ApplyMove}, rubiksNxNxN, rubiks2x2x2::Rubiks2x2x2};
     /// // The identity is solved.
     /// assert!(Rubiks2x2x2::IDENTITY.is_solved());
     ///
     /// // If we rotate a cube, it is still solved.
-    /// let alg = "x y2".parse::<Alg>().unwrap();
+    /// let alg = Alg::parse("x y2").unwrap();
     /// let rot_cube = Rubiks2x2x2::from_alg(&alg);
     /// assert!(rot_cube.is_solved());
     ///
@@ -152,13 +152,13 @@ impl Rubiks2x2x2 {
     /// # Examples
     ///
     /// ```
-    /// # use cubers::{rubiksNxNxN::Alg, alg::ApplyMove, rubiks2x2x2::Rubiks2x2x2};
+    /// # use cubers::{alg::{Alg, ApplyMove}, rubiks2x2x2::Rubiks2x2x2};
     /// // The inverse of the identity is the identity.
     /// assert_eq!(Rubiks2x2x2::IDENTITY.inverse(), Rubiks2x2x2::IDENTITY);
     ///
     /// // The inverse sexy move is the inverse of the sexy move (obviously)
-    /// let sexy_alg = "R U R' U'".parse::<Alg>().unwrap();
-    /// let inv_sexy_alg = "U R U' R'".parse::<Alg>().unwrap();
+    /// let sexy_alg = Alg::parse("R U R' U'").unwrap();
+    /// let inv_sexy_alg = Alg::parse("U R U' R'").unwrap();
     /// let sexy = Rubiks2x2x2::from_alg(&sexy_alg);
     /// let inv_sexy = Rubiks2x2x2::from_alg(&inv_sexy_alg);
     /// assert_eq!(sexy.inverse(), inv_sexy);
@@ -168,7 +168,7 @@ impl Rubiks2x2x2 {
     /// assert_eq!(inv_sexy * sexy, Rubiks2x2x2::IDENTITY);
     ///
     /// // The T perm is its own inverse
-    /// let alg = "R U R' U' R' F R2 U' R' U' R U R' F'".parse::<Alg>().unwrap();
+    /// let alg = Alg::parse("R U R' U' R' F R2 U' R' U' R U R' F'").unwrap();
     /// let t_perm = Rubiks2x2x2::from_alg(&alg);
     /// assert_eq!(t_perm.inverse(), t_perm);
     /// ```
@@ -225,9 +225,9 @@ impl Rubiks2x2x2 {
     /// # Examples
     ///
     /// ```
-    /// # use cubers::{rubiksNxNxN::Alg, alg::ApplyMove, rubiks2x2x2::Rubiks2x2x2};
+    /// # use cubers::{alg::{Alg, ApplyMove}, rubiks2x2x2::Rubiks2x2x2};
     /// assert_eq!(
-    ///     Rubiks2x2x2::from_alg("R' F R F'".parse::<Alg>().unwrap()),
+    ///     Rubiks2x2x2::from_alg(Alg::parse("R' F R F'").unwrap()),
     ///     Rubiks2x2x2::from_facelet_string("UFBRDURRRFFUDFDDLULLLBBB").unwrap(),
     /// );
     /// ```
@@ -288,8 +288,8 @@ impl Rubiks2x2x2 {
     /// # Examples
     ///
     /// ```
-    /// # use cubers::{rubiksNxNxN::Alg, alg::ApplyMove, rubiks2x2x2::Rubiks2x2x2};
-    /// let sledgehammer = Rubiks2x2x2::from_alg("R' F R F'".parse::<Alg>().unwrap());
+    /// # use cubers::{alg::{Alg, ApplyMove}, rubiks2x2x2::Rubiks2x2x2};
+    /// let sledgehammer = Rubiks2x2x2::from_alg(Alg::parse("R' F R F'").unwrap());
     /// assert_eq!(
     ///     sledgehammer.to_facelet_string(),
     ///     "UFBRDURRRFFUDFDDLULLLBBB",
@@ -343,11 +343,11 @@ impl Rubiks2x2x2 {
     /// # Examples
     ///
     /// ```
-    /// use cubers::{rubiksNxNxN::Alg, alg::ApplyMove, rubiks2x2x2::Rubiks2x2x2};
+    /// use cubers::{alg::{Alg, ApplyMove}, rubiks2x2x2::Rubiks2x2x2};
     ///
     /// // Set up a cube that can be solved using F' U' R'.
-    /// let scramble = "x2 y R U F".parse::<Alg>().unwrap();
-    /// let solution = "F' U' R'".parse::<Alg>().unwrap();
+    /// let scramble = Alg::parse("x2 y R U F").unwrap();
+    /// let solution = Alg::parse("F' U' R'").unwrap();
     /// let cube = Rubiks2x2x2::from_alg(&scramble);
     /// assert!(cube.apply_alg(&solution).is_solved());
     ///
@@ -358,7 +358,7 @@ impl Rubiks2x2x2 {
     ///
     /// // The difference between the original cube and the fixed one lies in a prior rotation:
     /// // We take the same cube, but without a prior rotation ...
-    /// let scramble_no_rot = "R U F".parse::<Alg>().unwrap();
+    /// let scramble_no_rot = Alg::parse("R U F").unwrap();
     /// let cube_no_rot = Rubiks2x2x2::from_alg(&scramble_no_rot);
     /// // ... and observe that fixing the cube is the same as removing the prior rotations.
     /// assert_eq!(cube_no_rot, fixed);
@@ -481,10 +481,9 @@ mod tests {
     use {
         super::*,
         crate::{
-            alg::ApplyMove,
-            rubiksNxNxN::{Alg, moves},
+            alg::{Alg, ApplyMove},
+            rubiksNxNxN::moves,
         },
-        std::str::FromStr,
     };
 
     #[cfg(feature = "rand")]
@@ -535,7 +534,7 @@ mod tests {
 
     #[test]
     fn sexy_move() {
-        let sexy_move = Alg::from_str("R U R' U'").unwrap();
+        let sexy_move: Alg<_> = "R U R' U'".parse().unwrap();
         let mut cube = Rubiks2x2x2::IDENTITY;
         for _ in 0..5 {
             cube = cube.apply_alg(&sexy_move);
@@ -559,7 +558,7 @@ mod tests {
         ];
 
         for alg in algs {
-            let alg = Alg::from_str(alg).unwrap();
+            let alg: Alg<_> = alg.parse().unwrap();
             let mut cube = Rubiks2x2x2::IDENTITY;
             for (i, mov) in alg.iter().enumerate() {
                 if i != 0 {
@@ -575,7 +574,7 @@ mod tests {
     fn zajder_world_record() {
         // At the time I wrote this test (2025-06-20), this was the world record
         // scramble and solution for the 2x2x2 Rubik's Cube.
-        let alg = Alg::from_str("U' R' F' R2 U' R' U' F R U R\nR F R F").unwrap();
+        let alg: Alg<_> = "U' R' F' R2 U' R' U' F R U R\nR F R F".parse().unwrap();
 
         let mut cube = Rubiks2x2x2::IDENTITY;
         for (i, mov) in alg.into_iter().enumerate() {
@@ -598,7 +597,7 @@ mod tests {
     #[test]
     fn alg_to_facelet_string() {
         let expected = "LDBRURFFLBURLURUFDDBFDLB";
-        let alg = Alg::from_str("R U D2 F B2 U' L'").unwrap();
+        let alg: Alg<_> = "R U D2 F B2 U' L'".parse().unwrap();
         let cube = Rubiks2x2x2::from_alg(alg);
         let actual = cube.to_facelet_string();
         assert_eq!(actual, expected);

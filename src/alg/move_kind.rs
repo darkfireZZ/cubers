@@ -15,7 +15,7 @@ pub trait MoveKind: Copy {
     /// ```
     const ORDER: i16;
 
-    /// Parse a [`MoveKind`] from a [`str`]. Used to implement [`Alg`](crate::rubiksNxNxN::Alg)
+    /// Parse a [`MoveKind`] from a [`str`]. Used to implement [`Alg`](crate::alg::Alg)
     /// parsing.
     ///
     /// Consumes the prefix representing the [`MoveKind`] from `s`.

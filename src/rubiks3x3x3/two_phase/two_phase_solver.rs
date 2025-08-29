@@ -4,7 +4,7 @@ use {
             self, CubeSymmetry, Rubiks3x3x3, index_mappings,
             two_phase::{self, MoveTable, Phase1PatternDatabase, Phase2PatternDatabase},
         },
-        rubiksNxNxN::Alg,
+        rubiksNxNxN::{self, Move},
         utils::serialization::HashingReader,
     },
     blake3::Hash,
@@ -51,8 +51,7 @@ impl Phase2Indices {
 /// # fn main() -> std::io::Result<()> {
 /// use {
 ///     cubers::{
-///         alg::ApplyMove,
-///         rubiksNxNxN::Alg,
+///         alg::{Alg, ApplyMove},
 ///         rubiks3x3x3::{Rubiks3x3x3, TwoPhaseSolver},
 ///     },
 ///     std::{
@@ -80,7 +79,7 @@ impl Phase2Indices {
 /// };
 ///
 /// // Using the solver is as easy as calling the solve method.
-/// let scramble: Alg = "R2 D2 R2 D2 U' F2 D L2 B2 R' D R B2 U2 L R2 D U2 F R2".parse().unwrap();
+/// let scramble = Alg::parse("R2 D2 R2 D2 U' F2 D L2 B2 R' D R B2 U2 L R2 D U2 F R2").unwrap();
 /// let cube = Rubiks3x3x3::from_alg(&scramble);
 /// let solution = solver.solve(&cube);
 /// assert!(cube.apply_alg(&solution).is_solved());
@@ -101,11 +100,11 @@ impl Phase2Indices {
 /// // On modern hardware however, 10ms is more than enough time for the solver to find the
 /// // optimal solution for the "sune" configuration.
 /// solver.set_timeout(Duration::from_millis(10));
-/// let sune: Alg = "R U R' U R U2 R'".parse().unwrap();
-/// let antisune: Alg = "R U2 R' U' R U' R'".parse().unwrap();
+/// let sune = Alg::parse("R U R' U R U2 R'").unwrap();
+/// let antisune = Alg::parse("R U2 R' U' R U' R'").unwrap();
 /// let cube = Rubiks3x3x3::from_alg(&antisune);
 /// let solution = solver.solve(&cube);
-/// assert_eq!(solution, sune);
+/// assert_eq!(solution, sune.into_iter().collect::<Vec<_>>());
 /// # Ok(())
 /// # }
 /// ```
@@ -375,7 +374,7 @@ impl TwoPhaseSolver {
     ///
     /// See the [`struct-level documentation`](TwoPhaseSolver) for more information and examples.
     #[must_use]
-    pub fn solve(&self, cube: &Rubiks3x3x3) -> Alg {
+    pub fn solve(&self, cube: &Rubiks3x3x3) -> Vec<Move> {
         let start_time = Instant::now();
 
         let cube = Rubiks3x3x3::from_symmetry(cube.centers.inverse()) * *cube;
@@ -485,24 +484,24 @@ impl TwoPhaseSolver {
 
         debug_assert_ne!(shortest_solution_len, NO_SOLUTION_FOUND);
 
-        let mut solution = Alg::from_moves(
-            shortest_solution[..shortest_solution_len]
-                .iter()
-                .map(|mov| two_phase::MOVES[*mov as usize]),
-        );
+        let solution = shortest_solution[..shortest_solution_len]
+            .iter()
+            .map(|mov| {
+                let mov = two_phase::MOVES[*mov as usize];
+                // Cube may have been rotated, transform the solution accordingly.
+                match shortest_solution_sym % 3 {
+                    0 => mov,
+                    1 => rubiksNxNxN::symmetry_conjugate_move(mov, sym_1),
+                    2 => rubiksNxNxN::symmetry_conjugate_move(mov, sym_2),
+                    _ => unreachable!(),
+                }
+            });
 
-        // We may not have solved the original cube, but a rotated / inverted isomorphic puzzle.
-        // This means we also need to transform the solution accordingly.
-        match shortest_solution_sym % 3 {
-            0 => (),
-            1 => solution.symmetry_conjugate(sym_1),
-            2 => solution.symmetry_conjugate(sym_2),
-            _ => unreachable!(),
-        }
+        // Cube may have been inverted, transform the solution accordingly.
         if shortest_solution_sym < 3 {
-            solution
+            solution.collect()
         } else {
-            solution.inverse()
+            solution.rev().map(Move::inverse).collect()
         }
     }
 
@@ -752,7 +751,7 @@ impl TwoPhaseSolver {
 mod tests {
     use {
         super::*,
-        crate::{alg::ApplyMove, rubiksNxNxN::Alg},
+        crate::alg::{Alg, ApplyMove},
         std::sync::LazyLock,
     };
 
@@ -811,10 +810,11 @@ mod tests {
         let mut solver = SOLVER_INSTANCE.clone();
         solver.disable_timeout();
         solver.set_optimal_solver();
-        let scramble: Alg = "R U R' U R U2 R' z".parse().unwrap();
+        let scramble: Alg<_> = "R U R' U R U2 R' z".parse().unwrap();
         let cube = Rubiks3x3x3::from_alg(&scramble);
         let solution = solver.solve(&cube);
-        assert_eq!(solution, "D R2 D' R' D R' D'".parse().unwrap());
+        let expected_solution: Alg<_> = "D R2 D' R' D R' D'".parse().unwrap();
+        assert_eq!(solution, expected_solution.into_iter().collect::<Vec<_>>());
     }
 
     #[test]
@@ -822,11 +822,12 @@ mod tests {
         let mut solver = SOLVER_INSTANCE.clone();
         solver.disable_timeout();
         solver.set_optimal_solver();
-        let scramble: Alg = "R U' L' U R' U' L U".parse().unwrap();
+        let scramble: Alg<_> = "R U' L' U R' U' L U".parse().unwrap();
         let cube = Rubiks3x3x3::from_alg(&scramble)
             * Rubiks3x3x3::from_symmetry(CubeSymmetry::YZ_PLANE_REFLECTION);
         let solution = solver.solve(&cube);
-        assert_eq!(solution, "B U' F' U B' U' F U".parse().unwrap());
+        let expected_solution: Alg<_> = "B U' F' U B' U' F U".parse().unwrap();
+        assert_eq!(solution, expected_solution.into_iter().collect::<Vec<_>>());
     }
 
     #[cfg(feature = "rand")]
@@ -848,10 +849,11 @@ mod tests {
                     moves.push(mov);
                 }
                 let solution = solver.solve(&cube);
-                let scramble = Alg::from_moves(moves);
+                let solution_alg = Alg::from_moves(&solution);
+                let scramble_alg = Alg::from_moves(moves);
                 assert!(
                     solution.len() <= len,
-                    "len: {len}, scramble: {scramble}, solution: {solution}"
+                    "len: {len}, scramble: {scramble_alg}, solution: {solution_alg}"
                 );
                 assert_eq!(cube.apply_alg(solution), Rubiks3x3x3::IDENTITY);
             }

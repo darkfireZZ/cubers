@@ -341,10 +341,9 @@ mod tests {
     use {
         super::*,
         crate::{
-            alg::ApplyMove,
-            rubiksNxNxN::{Alg, moves},
+            alg::{Alg, ApplyMove},
+            rubiksNxNxN::moves,
         },
-        std::str::FromStr,
     };
 
     #[cfg(feature = "rand")]
@@ -395,7 +394,7 @@ mod tests {
 
     #[test]
     fn sexy_move() {
-        let sexy_move = Alg::from_str("R U R' U'").unwrap();
+        let sexy_move: Alg<_> = "R U R' U'".parse().unwrap();
         let mut cube = Edges::IDENTITY;
         for _ in 0..2 {
             cube.apply_alg_mut(&sexy_move);
@@ -419,7 +418,7 @@ mod tests {
         ];
 
         for alg in algs {
-            let alg = Alg::from_str(alg).unwrap();
+            let alg: Alg<_> = alg.parse().unwrap();
             let mut cube = Edges::IDENTITY;
             for (i, mov) in alg.iter().enumerate() {
                 if i != 0 {
